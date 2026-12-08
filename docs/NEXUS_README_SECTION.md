@@ -3,6 +3,8 @@
 Nexus uses the optional `src/ai/client.ts` OpenAI-compatible client to request
 short gameplay hints. Authored `LevelFacts` and `getOfflineHint()` provide
 useful hints without a gateway; the game must remain playable with AI offline.
+The game-over result flow is implemented, but the declared `game:over`
+EventBus event is not emitted by the current game code.
 
 ## Local gateway setup
 

@@ -117,7 +117,7 @@ The existing typed bus events in `src/types.ts` are:
 | `score:changed` | `{ score: number }` | Refresh score for the snapshot/result UI. |
 | `level:started` | `{ levelId: string; name: string; hint?: string; lives: number; coins: number; score: number }` | Set level context and elapsed-time origin; reset hint state on restart or transition, without requesting a hint. |
 | `level:complete` | `{ levelId: string; coins: number; score: number; lives: number }` | Stop hint prompts and optionally show final analytics. |
-| `game:over` | `{ levelId: string; coins: number; score: number }` | Declared in `GameEvents`, but the current game does not emit it yet. Person 1 should wire it at game over if consumers need this notification. |
+| `game:over` | `{ levelId: string; coins: number; score: number }` | The event is declared in `GameEvents`, but the current game-over flow sends its result directly to `ResultScene` and does not emit this EventBus event. Do not rely on a `game:over` listener until an emitter is added. |
 | `toast` | `{ text: string }` | Existing short-message channel; do not use it as a substitute for the typed AI hint payload. |
 
 Person 1 must add these event contracts to the shared event type and emit
@@ -131,6 +131,9 @@ them at the appropriate gameplay sites:
 Emit `player:died` once for each life-losing death/hit that should count toward
 the run's death total, not once per animation frame. Keep `deaths` consistent
 with the counter used to build `PlayerSnapshot`.
+
+The game-over flow and result screen are implemented; the `game:over`
+EventBus contract is declared, but its emission is not currently implemented.
 
 ## When to request and reset
 
