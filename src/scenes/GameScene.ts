@@ -6,6 +6,7 @@ import { TUNING } from '@/config/physics';
 import { POWERUP_TUNING } from '@/config/powerups';
 import { SEASON_LABEL } from '@/config/seasons';
 import { resolveTheme } from '@/config/theme';
+import { Ambience } from '@/core/ambience';
 import { createBackground } from '@/core/background';
 import { bus } from '@/core/EventBus';
 import { TEX } from '@/core/textures';
@@ -68,6 +69,7 @@ export class GameScene extends Phaser.Scene {
   private shieldRing?: Phaser.GameObjects.Arc;
   private activePowerUps = new Map<PowerUpKind, number>();
   private nextPowerupEmitAt = 0;
+  private ambience?: Ambience;
   /** Last-seen platform positions, so we can compute their per-frame motion. */
   private platformPrev = new Map<MovingPlatform, { x: number; y: number }>();
 
@@ -97,6 +99,7 @@ export class GameScene extends Phaser.Scene {
 
     const theme = resolveTheme(def.theme);
     createBackground(this, theme, (def.map[0]?.length ?? 0) * GAME.TILE_SIZE);
+    this.ambience = new Ambience(this, theme);
 
     this.groups = {
       coins: this.physics.add.group({ allowGravity: false }),
@@ -155,6 +158,8 @@ export class GameScene extends Phaser.Scene {
       this.tuning?.destroy();
       this.tuning = undefined;
       this.shieldRing?.destroy();
+      this.ambience?.destroy();
+      this.ambience = undefined;
     });
   }
 

@@ -73,6 +73,23 @@ export type ThemeName =
   | 'autumn'
   | 'winter';
 
+/** Ambient weather. Purely visual — never touches gameplay physics. */
+export type WeatherKind = 'none' | 'rain' | 'snow' | 'dust' | 'leaves';
+
+export interface WeatherSpec {
+  kind: WeatherKind;
+  /** Particle tint. */
+  color: number;
+}
+
+export interface SunSpec {
+  visible: boolean;
+  color: number;
+  radius: number;
+  /** 0..1 glow strength. */
+  glow: number;
+}
+
 /** Theme colours + which tile textures to draw. */
 export interface Theme {
   sky: number;
@@ -80,6 +97,12 @@ export interface Theme {
   hillNear: number;
   cloud: number;
   accent: number;
+  sun: SunSpec;
+  /** Opacity of the cloud layer. */
+  cloudAlpha: number;
+  /** Horizontal spacing between cloud clusters; lower = denser sky. */
+  cloudSpacing: number;
+  weather: WeatherSpec;
 }
 
 /** Payloads for the global event bus. Add your own events here. */
