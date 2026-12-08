@@ -1,4 +1,7 @@
+import { HARDCORE } from '@/config/hardcore';
+import { POWERUP_TUNING } from '@/config/powerups';
 import { bus } from '@/core/EventBus';
+import { hardcore } from '@/systems/Hardcore';
 
 /**
  * Run state that must survive a scene restart: lives, coins, score.
@@ -15,8 +18,12 @@ class GameState {
   levelCoins = 0;
   currentLevelId = '';
 
+  get maxLives(): number {
+    return hardcore.active ? HARDCORE.lives : 3;
+  }
+
   startRun(levelId: string): void {
-    this.lives = 3;
+    this.lives = this.maxLives;
     this.coins = 0;
     this.score = 0;
     this.startLevel(levelId);
@@ -33,11 +40,24 @@ class GameState {
     this.levelCoins += 1;
     this.addScore(10);
     bus.emit('coins:changed', { coins: this.coins });
+
+    // Every 25 coins is a bonus life, except in hardcore.
+    if (!hardcore.active && this.coins % POWERUP_TUNING.extraLifeCoins === 0) {
+      this.gainLife(1);
+      bus.emit('toast', { text: `25 coins — +1 life (${this.lives}/${this.maxLives})` });
+    }
   }
 
   addScore(points: number): void {
-    this.score += points;
+    this.score = Math.max(0, this.score + points);
     bus.emit('score:changed', { score: this.score });
+  }
+
+  gainLife(amount = 1): boolean {
+    if (this.lives >= this.maxLives) return false;
+    this.lives = Math.min(this.maxLives, this.lives + amount);
+    bus.emit('lives:changed', { lives: this.lives });
+    return true;
   }
 
   /** Returns true when the player still has lives left. */

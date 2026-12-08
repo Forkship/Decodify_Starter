@@ -1,9 +1,19 @@
 import { registerEntity } from '@/core/Registry';
 import { Coin } from '@/entities/Coin';
+import { Boss } from '@/entities/enemies/Boss';
+import { Chaser } from '@/entities/enemies/Chaser';
+import { Jumper } from '@/entities/enemies/Jumper';
+import { Shooter } from '@/entities/enemies/Shooter';
 import { Goal } from '@/entities/Goal';
 import { MovingPlatform } from '@/entities/MovingPlatform';
 import { Npc } from '@/entities/Npc';
+import { PowerUp } from '@/entities/PowerUp';
+import { SeasonPickup } from '@/entities/SeasonPickup';
 import { Walker } from '@/entities/enemies/Walker';
+import type { PowerUpKind, Season } from '@/types';
+
+const POWERUP_KINDS: PowerUpKind[] = ['pepper', 'doublejump', 'shield', 'magnet', 'health'];
+const SEASON_DRINKS = ['bottle', 'coffee'] as const;
 
 /**
  * ┌──────────────────────────────────────────────────────────────────┐
@@ -25,7 +35,7 @@ registerEntity('coin', (scene, spec) => new Coin(scene, spec.x, spec.y));
 
 registerEntity('enemy.walker', (scene, spec) => new Walker(scene, spec.x, spec.y));
 
-registerEntity('goal', (scene, spec) => new Goal(scene, spec.x, spec.y));
+registerEntity('goal', (scene, spec) => new Goal(scene, spec.x, spec.y, spec.hidden === true));
 
 registerEntity('platform.moving', (scene, spec) => {
   return new MovingPlatform(scene, spec.x, spec.y, {
@@ -36,16 +46,105 @@ registerEntity('platform.moving', (scene, spec) => {
 });
 
 registerEntity('npc.keeper', (scene, spec) => {
+  const season = scene.levelDef?.season;
+  const seasonTexture = season ? `npc-${season}` : undefined;
+  const texture =
+    typeof spec.texture === 'string'
+      ? spec.texture
+      : seasonTexture && scene.textures.exists(seasonTexture)
+        ? seasonTexture
+        : undefined;
   return new Npc(scene, spec.x, spec.y, {
     name: String(spec.name ?? 'Keeper'),
     lines: Array.isArray(spec.lines) ? spec.lines.map(String) : [],
-    // Optional: `"texture": "npc-smith"` in level JSON after preloading
-    // `assets/npc-smith.png`. See docs/CHARACTERS.md.
-    texture: typeof spec.texture === 'string' ? spec.texture : undefined,
+    texture,
   });
 });
 
 /* ------------------------------------------------- PARTICIPANT ZONE ___ */
+
+registerEntity('pickup.bottle', (scene, spec) => {
+  return new SeasonPickup(scene, spec.x, spec.y, 'bottle');
+});
+
+registerEntity('pickup.coffee', (scene, spec) => {
+  return new SeasonPickup(scene, spec.x, spec.y, 'coffee');
+});
+
+registerEntity('powerup', (scene, spec) => {
+  const kind = String(spec.kind ?? 'health') as PowerUpKind;
+  return new PowerUp(
+    scene,
+    spec.x,
+    spec.y,
+    POWERUP_KINDS.includes(kind) ? kind : 'health',
+  );
+});
+
+/** JSON values arrive as `unknown`; keep only real numbers. */
+function numberOption(value: unknown): number | undefined {
+  if (typeof value === 'number') return Number.isFinite(value) ? value : undefined;
+  if (typeof value === 'string' && value.trim() !== '') {
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? parsed : undefined;
+  }
+  return undefined;
+}
+
+function textureOption(spec: Record<string, unknown>): string | undefined {
+  return typeof spec.texture === 'string' ? spec.texture : undefined;
+}
+
+/* Type 1: chases the player, refuses walls and ledges. */
+registerEntity('enemy.chaser', (scene, spec) => {
+  const data = spec as Record<string, unknown>;
+  return new Chaser(scene, spec.x, spec.y, {
+    tint: numberOption(data.tint),
+    speed: numberOption(data.speed),
+    speedMultiplier: numberOption(data.speedMultiplier),
+    texture: textureOption(data),
+  });
+});
+
+/* Type 2: stationary hopper that jumps toward the player (yellow). */
+registerEntity('enemy.jumper', (scene, spec) => {
+  const data = spec as Record<string, unknown>;
+  return new Jumper(scene, spec.x, spec.y, {
+    tint: numberOption(data.tint),
+    speed: numberOption(data.speed),
+    jumpVelocity: numberOption(data.jumpVelocity),
+    cooldownMs: numberOption(data.cooldownMs),
+    texture: textureOption(data),
+  });
+});
+
+/* Type 3: fires aimed projectiles; `mobile: true` shoots while patrolling (bluish). */
+registerEntity('enemy.shooter', (scene, spec) => {
+  const data = spec as Record<string, unknown>;
+  return new Shooter(scene, spec.x, spec.y, {
+    tint: numberOption(data.tint),
+    mobile: data.mobile === true,
+    speed: numberOption(data.speed),
+    fireCooldownMs: numberOption(data.fireCooldownMs),
+    range: numberOption(data.range),
+    projectileSpeed: numberOption(data.projectileSpeed),
+    texture: textureOption(data),
+  });
+});
+
+/* The Error: seasonal boss with three phases. */
+registerEntity('enemy.boss', (scene, spec) => {
+  const data = spec as Record<string, unknown>;
+  return new Boss(scene, spec.x, spec.y, {
+    tint: numberOption(data.tint),
+    texture: textureOption(data),
+  });
+});
+
+// Keep the seasonal typing explicit so a typo in a level file is caught by the
+// validator instead of silently becoming spring.
+export const SEASONS: Season[] = ['spring', 'summer', 'rainy', 'autumn', 'winter'];
+export const DRINKS = SEASON_DRINKS;
 
 // TODO(workshop): register your NPC here (challenge 1).
 // TODO(workshop): register your enemy here (challenge 2).

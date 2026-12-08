@@ -1,9 +1,11 @@
 import Phaser from 'phaser';
 import { DEPTH } from '@/config/game';
 import { TUNING } from '@/config/physics';
+import { SEASON_TUNING } from '@/config/seasons';
 import { input } from '@/systems/InputManager';
 import { approach } from '@/utils/math';
 import type { PlayerSpec } from '@/content/player';
+import { playSfx } from '@/core/audio';
 
 export const PLAYER_ANIM = {
   idle: 'player-idle',
@@ -32,6 +34,14 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
   readonly spec: PlayerSpec;
   dead = false;
+
+  /** Set by SeasonSystem / powerups before the controller updates. */
+  speedMultiplier = 1;
+  slippery = false;
+  windForce = 0;
+  /** Extra mid-air jumps available (double-jump powerup). */
+  airJumps = 0;
+  maxAirJumps = 0;
 
   private coyote = 0;
   private buffer = 0;
@@ -67,9 +77,13 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
     const dt = Math.min(delta, 40) / 1000;
     const onGround = this.body.blocked.down;
+    const maxRun = TUNING.maxRun * this.speedMultiplier;
+
+    // Refill air jumps on solid ground, even while a jump is buffered.
+    if (onGround) this.airJumps = this.maxAirJumps;
 
     // Terminal velocity is enforced here so the tuning panel can change it.
-    this.body.setMaxVelocity(TUNING.maxRun * 2.2, TUNING.maxFall);
+    this.body.setMaxVelocity(Math.max(maxRun * 2.2, TUNING.maxRun * 2.2), TUNING.maxFall);
 
     // --- coyote time + jump buffer -------------------------------------
     this.coyote = onGround ? TUNING.coyoteMs : Math.max(0, this.coyote - delta);
@@ -78,8 +92,14 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
     // --- horizontal movement -------------------------------------------
     const dir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
-    const target = dir * TUNING.maxRun;
-    const accel = onGround ? (dir !== 0 ? TUNING.runAccel : TUNING.runDecel) : TUNING.airAccel;
+    // Wind is a velocity offset on the movement target. Adding it to the
+    // velocity instead would be cancelled by ground friction every frame.
+    const target = dir * maxRun + this.windForce;
+
+    // Rainy ground is slippery: slow to speed up, slower to stop.
+    const groundAccel = this.slippery ? SEASON_TUNING.rainy.groundAccel : TUNING.runAccel;
+    const groundDecel = this.slippery ? SEASON_TUNING.rainy.groundDecel : TUNING.runDecel;
+    const accel = onGround ? (dir !== 0 ? groundAccel : groundDecel) : TUNING.airAccel;
     this.body.setVelocityX(approach(this.body.velocity.x, target, accel * dt));
 
     if (dir !== 0) {
@@ -96,9 +116,11 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
         this.buffer = 0;
         this.coyote = 0;
         this.jumpCutDone = false;
+        playSfx(this.scene, 'jump');
       } else if (this.tryAirJump()) {
         this.buffer = 0;
         this.jumpCutDone = false;
+        playSfx(this.scene, 'jump');
       }
     }
 
@@ -136,12 +158,16 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
    * See docs/CHALLENGES.md, challenge 8.
    */
   protected tryAirJump(): boolean {
-    return false;
+    if (this.airJumps <= 0) return false;
+    this.airJumps -= 1;
+    this.body.setVelocityY(-TUNING.jumpVelocity * 0.92);
+    return true;
   }
 
   springBounce(): void {
     this.body.setVelocityY(-TUNING.springVelocity);
     this.jumpCutDone = false;
+    playSfx(this.scene, 'jump');
   }
 
   /**

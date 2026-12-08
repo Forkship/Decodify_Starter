@@ -27,7 +27,10 @@ class InputManager {
 
   private onKeyDown = (event: KeyboardEvent): void => {
     if (CAPTURED.has(event.code)) {
-      event.preventDefault();
+      // Do NOT preventDefault here: Phaser's KeyboardManager ignores events
+      // that are already defaultPrevented, which would stop menus and scenes
+      // from ever seeing arrow/space/WASD keydowns. Phaser's own capture list
+      // already prevents page scrolling for the keys that need it.
       if (event.repeat) return;
       this.held.add(event.code);
       if (JUMP_KEYS.includes(event.code)) this.jumpQueued = true;
@@ -36,7 +39,6 @@ class InputManager {
 
   private onKeyUp = (event: KeyboardEvent): void => {
     if (CAPTURED.has(event.code)) {
-      event.preventDefault();
       this.held.delete(event.code);
     }
   };

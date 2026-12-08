@@ -7,16 +7,22 @@ import { input } from '@/systems/InputManager';
  *
  * They talk to the same InputManager as the keyboard, so the player code does
  * not know or care which one is in use. Add buttons here for new actions.
+ *
+ * Coordinates are the HUD's design space, which is zoomed to match gameplay.
  */
 export class TouchControls {
   private objects: Phaser.GameObjects.GameObject[] = [];
 
-  constructor(private scene: Phaser.Scene) {
+  constructor(
+    private scene: Phaser.Scene,
+    width: number = GAME.WIDTH,
+    height: number = GAME.HEIGHT,
+  ) {
     scene.input.addPointer(3);
 
-    this.makeButton(76, GAME.HEIGHT - 76, 38, '◀', 'left');
-    this.makeButton(168, GAME.HEIGHT - 76, 38, '▶', 'right');
-    this.makeButton(GAME.WIDTH - 84, GAME.HEIGHT - 92, 46, '⤒', 'jump');
+    this.makeButton(76, height - 76, 38, '◀', 'left');
+    this.makeButton(168, height - 76, 38, '▶', 'right');
+    this.makeButton(width - 84, height - 92, 46, '⤒', 'jump');
   }
 
   private makeButton(
@@ -29,7 +35,6 @@ export class TouchControls {
     const circle = this.scene.add
       .circle(x, y, radius, 0xffffff, 0.16)
       .setStrokeStyle(2, 0xffffff, 0.35)
-      .setScrollFactor(0)
       .setDepth(DEPTH.hud)
       .setInteractive({ useHandCursor: false });
 
@@ -40,7 +45,6 @@ export class TouchControls {
         color: '#ffffff',
       })
       .setOrigin(0.5)
-      .setScrollFactor(0)
       .setDepth(DEPTH.hud);
 
     const press = (down: boolean) => {

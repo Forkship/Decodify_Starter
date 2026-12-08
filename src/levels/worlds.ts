@@ -1,6 +1,11 @@
-import level11 from './world1/1-1.json';
-import level12 from './world1/1-2.json';
+import level11 from './world1/1-1 Spring.json';
+import level12 from './world1/1-2 Summer.json';
+import level13 from './world1/1-3 Rainy.json';
+import level14 from './world1/1-4 Autumn.json';
+import level15 from './world1/1-5 Winter.json';
+import level21 from './world2/2-1 The Error.json';
 import type { LevelDef } from '@/types';
+import { generateLevel } from '@/levels/generator';
 
 /**
  * The level list.
@@ -22,12 +27,19 @@ export interface World {
 export const WORLDS: World[] = [
   {
     id: 1,
-    name: 'Meadow World',
+    name: 'World 1  ·  Meadow.exe',
     levels: [
       level11 as unknown as LevelDef,
       level12 as unknown as LevelDef,
-      // TODO(workshop): add your level here (challenge 3).
+      level13 as unknown as LevelDef,
+      level14 as unknown as LevelDef,
+      level15 as unknown as LevelDef,
     ],
+  },
+  {
+    id: 2,
+    name: 'World 2  ·  Core.dll',
+    levels: [level21 as unknown as LevelDef],
   },
 ];
 
@@ -53,8 +65,51 @@ export function getLevel(id: string): LevelDef | undefined {
   return allLevels().find((level) => level.id === id);
 }
 
+/** Template for metadata; runtime play should use resolveRunLevel(). */
+export function getLevelTemplate(id: string): LevelDef | undefined {
+  return getLevel(id);
+}
+
+export function resolveRunLevel(id: string, seed?: number): LevelDef | undefined {
+  const template = getLevel(id);
+  if (!template) return undefined;
+  // Boss arena stays handcrafted.
+  if (template.id === '2-1' && template.world === 2) return template;
+  const runSeed = seed ?? Math.floor(Math.random() * 1_000_000_000);
+  return generateLevel(template, runSeed);
+}
+
+export function createRunSeed(): number {
+  return Math.floor(Math.random() * 1_000_000_000);
+}
+
 export function nextLevel(id: string): LevelDef | undefined {
   const levels = allLevels();
+  const index = levels.findIndex((level) => level.id === id);
+  return index >= 0 ? levels[index + 1] : undefined;
+}
+
+/** The Error is the only boss arena, and World 2 is presented as boss-only. */
+export function isBossLevel(level: LevelDef): boolean {
+  return level.objects?.some((object) => object.type === 'enemy.boss') ?? false;
+}
+
+/**
+ * Levels that actually appear in the level-select carousel for a world.
+ * World 2 is boss-only, so its ordinary test arenas are hidden.
+ */
+export function selectableLevels(worldId: number): LevelDef[] {
+  const world = WORLDS.find((entry) => entry.id === worldId);
+  if (!world) return [];
+  if (worldId !== 2) return world.levels.filter((level) => !isBossLevel(level));
+
+  const bosses = world.levels.filter(isBossLevel);
+  return bosses.length > 0 ? bosses : world.levels.slice(-1);
+}
+
+/** The next level a player can actually choose, following the boss-only rule. */
+export function nextSelectableLevel(id: string): LevelDef | undefined {
+  const levels = WORLDS.flatMap((world) => selectableLevels(world.id));
   const index = levels.findIndex((level) => level.id === id);
   return index >= 0 ? levels[index + 1] : undefined;
 }
