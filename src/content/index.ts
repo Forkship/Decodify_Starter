@@ -3,6 +3,8 @@ import { Coin } from '@/entities/Coin';
 import { Goal } from '@/entities/Goal';
 import { MovingPlatform } from '@/entities/MovingPlatform';
 import { Npc } from '@/entities/Npc';
+import { RelayGate } from '@/entities/RelayGate';
+import { RelaySwitch } from '@/entities/RelaySwitch';
 import { Walker } from '@/entities/enemies/Walker';
 
 /**
@@ -46,6 +48,22 @@ registerEntity('npc.keeper', (scene, spec) => {
 });
 
 /* ------------------------------------------------- PARTICIPANT ZONE ___ */
+
+function relayChannel(value: unknown): string {
+  return typeof value === 'string' ? value.trim() : '';
+}
+
+registerEntity(
+  'relay.switch',
+  (scene, spec) => new RelaySwitch(scene, spec.x, spec.y, relayChannel(spec.channel)),
+);
+
+registerEntity('relay.gate', (scene, spec) => {
+  const count = spec.requiredCount;
+  const requiredCount =
+    typeof count === 'number' && Number.isSafeInteger(count) && count > 0 ? count : 1;
+  return new RelayGate(scene, spec.x, spec.y, relayChannel(spec.channel), requiredCount);
+});
 
 // TODO(workshop): register your NPC here (challenge 1).
 // TODO(workshop): register your enemy here (challenge 2).
