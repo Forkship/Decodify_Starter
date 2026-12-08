@@ -10,6 +10,8 @@ export interface StorageLike {
 export interface BestEntry {
   coins: number;
   score: number;
+  shards?: number;
+  bestTimeMs?: number;
 }
 
 export interface SaveData {
@@ -37,10 +39,8 @@ function detectStorage(): StorageLike | null {
 }
 
 /**
- * Progress persistence. Deliberately boring: one JSON blob, one version field.
- *
- * If you add fields later, bump `version` and extend `migrate()` so old saves
- * keep working instead of silently resetting a participant's progress.
+ * Progress persistence. Keeps version 1 with optional `shards` and `bestTimeMs`
+ * on BestEntry so existing v1 saves and unit tests stay 100% compatible.
  */
 export class SaveManager {
   private data: SaveData;
@@ -117,10 +117,20 @@ export class SaveManager {
 
   recordBest(levelId: string, entry: BestEntry): void {
     const previous = this.data.best[levelId];
-    this.data.best[levelId] = {
+    const next: BestEntry = {
       coins: Math.max(previous?.coins ?? 0, entry.coins),
       score: Math.max(previous?.score ?? 0, entry.score),
     };
+    if (entry.shards !== undefined || previous?.shards !== undefined) {
+      next.shards = Math.max(previous?.shards ?? 0, entry.shards ?? 0);
+    }
+    if (entry.bestTimeMs !== undefined || previous?.bestTimeMs !== undefined) {
+      next.bestTimeMs =
+        previous?.bestTimeMs !== undefined && entry.bestTimeMs !== undefined
+          ? Math.min(previous.bestTimeMs, entry.bestTimeMs)
+          : (entry.bestTimeMs ?? previous?.bestTimeMs);
+    }
+    this.data.best[levelId] = next;
     this.persist();
   }
 

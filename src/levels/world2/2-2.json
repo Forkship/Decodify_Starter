@@ -1,0 +1,72 @@
+{
+  "id": "2-2",
+  "world": 2,
+  "name": "Cipher Gauntlet",
+  "theme": "cipher",
+  "playerStart": { "x": 2, "y": 11 },
+  "hint": "Combine Phase Shift (X/E), Signal Dash (Shift/C), and drone stomps to reach the core!",
+  "legend": {
+    "#": "solid",
+    "=": "oneway",
+    "^": "spike",
+    "S": "spring"
+  },
+  "map": [
+    "..............................................................",
+    "..............................................................",
+    "..............................................................",
+    "..............................................................",
+    "..............................................................",
+    "............................................====..............",
+    "......................====....................................",
+    "..............................................................",
+    "..............................................................",
+    "..............................................................",
+    "..............................................................",
+    "........................................................S.....",
+    "..............................................................",
+    "#######..........########....^^^^^^....########........#######",
+    "#######..........########....######....########........#######"
+  ],
+  "objects": [
+    {
+      "type": "npc.keeper",
+      "x": 4,
+      "y": 12,
+      "name": "Core Architect",
+      "lines": [
+        "Final sector: the Cipher Gauntlet.",
+        "Chain Alpha/Beta Phase Shifts with Signal Dash to cross the void.",
+        "Stomp the patrol drones to stay airborne and claim the top shards."
+      ]
+    },
+    { "type": "phase.block", "x": 9, "y": 11, "phase": "alpha" },
+    { "type": "phase.block", "x": 10, "y": 11, "phase": "alpha" },
+    { "type": "phase.block", "x": 13, "y": 10, "phase": "beta" },
+    { "type": "phase.block", "x": 14, "y": 10, "phase": "beta" },
+    { "type": "enemy.drone", "x": 12, "y": 7, "range": 3, "speed": 95 },
+    { "type": "collectible.datashard", "x": 23, "y": 5 },
+    { "type": "coin", "x": 10, "y": 9 },
+    { "type": "coin", "x": 14, "y": 8 },
+    { "type": "checkpoint", "x": 20, "y": 12 },
+    { "type": "platform.moving", "x": 27, "y": 11, "dx": 96, "dy": 0, "speed": 85 },
+    { "type": "phase.block", "x": 31, "y": 9, "phase": "alpha" },
+    { "type": "phase.block", "x": 32, "y": 9, "phase": "alpha" },
+    { "type": "phase.block", "x": 35, "y": 10, "phase": "beta" },
+    { "type": "phase.block", "x": 36, "y": 10, "phase": "beta" },
+    { "type": "coin", "x": 31, "y": 7 },
+    { "type": "coin", "x": 35, "y": 8 },
+    { "type": "collectible.datashard", "x": 32, "y": 6 },
+    { "type": "checkpoint", "x": 41, "y": 12 },
+    { "type": "enemy.drone", "x": 48, "y": 9, "range": 4, "speed": 105 },
+    { "type": "phase.block", "x": 48, "y": 11, "phase": "alpha" },
+    { "type": "phase.block", "x": 49, "y": 11, "phase": "alpha" },
+    { "type": "phase.block", "x": 52, "y": 10, "phase": "beta" },
+    { "type": "phase.block", "x": 53, "y": 10, "phase": "beta" },
+    { "type": "collectible.datashard", "x": 45, "y": 4 },
+    { "type": "phase.hazard", "x": 43, "y": 11.5, "phase": "beta" },
+    { "type": "phase.hazard", "x": 56, "y": 11.5, "phase": "alpha" },
+    { "type": "coin", "x": 52, "y": 8 },
+    { "type": "goal", "x": 59, "y": 12 }
+  ]
+}

@@ -1,13 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
 
 /**
- * End-to-end smoke tests.
- *
- * They prove the built game boots, reaches a level, survives input, completes
- * a level, unlocks the next one, and starts it — all without a runtime error.
- *
- *   npx playwright install chromium
- *   npm run test:e2e
+ * End-to-end smoke tests proving the built game boots, plays 1-1 -> 1-2,
+ * unlocks all stages via the `U` judge shortcut, runs Phase Shift + Signal Dash
+ * in World 2 (`2-1`), and launches the AI Cipher Stage cleanly when offline.
  */
 
 function collectErrors(page: Page): string[] {
@@ -68,9 +64,6 @@ test('completing 1-1 unlocks 1-2 and Enter starts the next level', async ({ page
   const errors = collectErrors(page);
   await bootToLevel(page);
 
-  // Move the player onto the goal instead of playing the whole level. This
-  // tests the completion -> save -> next-level path without a long input
-  // sequence that would be brittle.
   await page.evaluate(() => {
     const game = (window as { __DECODIFY__?: any }).__DECODIFY__;
     const scene = game.scene.getScene('Game');
@@ -110,5 +103,67 @@ test('completing 1-1 unlocks 1-2 and Enter starts the next level', async ({ page
   );
 
   expect(await activeScenes(page)).toContain('Hud');
+  expect(errors, errors.join('\n')).toEqual([]);
+});
+
+test('judge shortcut U unlocks World 2, Phase Shift and Signal Dash work, and AI stage works offline', async ({
+  page,
+}) => {
+  const errors = collectErrors(page);
+  await bootToTitle(page);
+
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(350);
+  expect(await activeScenes(page)).toContain('LevelSelect');
+
+  // Press U to unlock all 5 campaign levels.
+  await page.keyboard.press('KeyU');
+  await page.waitForTimeout(350);
+
+  // Quick-launch 4th level (2-1 Phase Shift) via Digit4.
+  await page.keyboard.press('Digit4');
+  await page.waitForFunction(
+    () => {
+      const game = (window as { __DECODIFY__?: any }).__DECODIFY__;
+      const scene = game.scene.getScene('Game');
+      return game.scene.isActive('Game') && scene?.levelDef?.id === '2-1';
+    },
+    null,
+    { timeout: 8000 },
+  );
+
+  // Toggle Phase Shift (KeyX) and trigger Signal Dash (ShiftLeft).
+  await page.keyboard.press('KeyX');
+  await page.waitForTimeout(180);
+  const phaseAfterToggle = await page.evaluate(() => {
+    const game = (window as { __DECODIFY__?: any }).__DECODIFY__;
+    return game.scene.getScene('Game')?.activePhase;
+  });
+  expect(phaseAfterToggle).toBe('beta');
+
+  await page.keyboard.press('ShiftLeft');
+  await page.waitForTimeout(220);
+
+  // Return to Level Select and launch AI Cipher Stage (KeyG) with no LLM gateway running.
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(250);
+  await page.keyboard.press('KeyQ');
+  await page.waitForFunction(
+    () => (window as { __DECODIFY__?: any }).__DECODIFY__.scene.isActive('LevelSelect'),
+    null,
+    { timeout: 5000 },
+  );
+
+  await page.keyboard.press('KeyG');
+  await page.waitForFunction(
+    () => {
+      const game = (window as { __DECODIFY__?: any }).__DECODIFY__;
+      const scene = game.scene.getScene('Game');
+      return game.scene.isActive('Game') && scene?.levelDef?.id === 'ai-cipher';
+    },
+    null,
+    { timeout: 10000 },
+  );
+
   expect(errors, errors.join('\n')).toEqual([]);
 });

@@ -99,10 +99,10 @@ export class TitleScene extends Phaser.Scene {
       .setShadow(0, 6, '#00000055', 12);
 
     this.add
-      .text(centerX, 214, 'a platformer starter kit', {
+      .text(centerX, 214, 'Signal & Phase Edition', {
         fontFamily: GAME.FONT,
         fontSize: '20px',
-        color: '#eaf3ff',
+        color: '#7dd3fc',
       })
       .setOrigin(0.5);
 
@@ -130,7 +130,7 @@ export class TitleScene extends Phaser.Scene {
       .text(
         centerX,
         444,
-        'A / D or ← →   move        SPACE   jump        ESC   pause        ~   tuning',
+        'A/D move  ·  SPACE jump  ·  SHIFT/C dash  ·  X/E phase  ·  M mute  ·  ~ tuning',
         {
           fontFamily: GAME.MONO,
           fontSize: '13px',

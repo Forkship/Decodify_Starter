@@ -1,0 +1,70 @@
+{
+  "id": "2-1",
+  "world": 2,
+  "name": "Phase Shift",
+  "theme": "cipher",
+  "playerStart": { "x": 2, "y": 11 },
+  "hint": "Press X or E to toggle Alpha/Beta Phase Blocks and pass through matching laser barriers!",
+  "legend": {
+    "#": "solid",
+    "=": "oneway",
+    "^": "spike",
+    "S": "spring"
+  },
+  "map": [
+    "........................................................",
+    "........................................................",
+    "........................................................",
+    "........................................................",
+    "........................................................",
+    "....................................====................",
+    "........................................................",
+    "........................................................",
+    "........................................................",
+    "........................................................",
+    "........................................................",
+    "........................................................",
+    "........................................................",
+    "########..........########..^^^^^^..########....########",
+    "########..........########..######..########....########"
+  ],
+  "objects": [
+    {
+      "type": "npc.keeper",
+      "x": 5,
+      "y": 12,
+      "name": "Cipher Node",
+      "lines": [
+        "Welcome to the Signal Core.",
+        "Press X or E to shift between Alpha (Cyan) and Beta (Magenta).",
+        "Ghosted laser gates are harmless — shift frequency to pass right through!"
+      ]
+    },
+    { "type": "phase.block", "x": 9, "y": 12, "phase": "alpha" },
+    { "type": "phase.block", "x": 10, "y": 12, "phase": "alpha" },
+    { "type": "phase.block", "x": 12, "y": 11, "phase": "beta" },
+    { "type": "phase.block", "x": 13, "y": 11, "phase": "beta" },
+    { "type": "phase.block", "x": 15, "y": 12, "phase": "alpha" },
+    { "type": "phase.block", "x": 16, "y": 12, "phase": "alpha" },
+    { "type": "coin", "x": 10, "y": 10 },
+    { "type": "coin", "x": 13, "y": 9 },
+    { "type": "collectible.datashard", "x": 13, "y": 7 },
+    { "type": "checkpoint", "x": 21, "y": 12 },
+    { "type": "phase.block", "x": 28, "y": 11, "phase": "alpha" },
+    { "type": "phase.block", "x": 29, "y": 11, "phase": "alpha" },
+    { "type": "phase.block", "x": 31, "y": 10, "phase": "beta" },
+    { "type": "phase.block", "x": 32, "y": 10, "phase": "beta" },
+    { "type": "phase.block", "x": 34, "y": 11, "phase": "alpha" },
+    { "type": "coin", "x": 29, "y": 9 },
+    { "type": "coin", "x": 32, "y": 8 },
+    { "type": "collectible.datashard", "x": 37, "y": 4 },
+    { "type": "enemy.drone", "x": 39, "y": 9, "range": 3, "speed": 90 },
+    { "type": "phase.block", "x": 44, "y": 11, "phase": "beta" },
+    { "type": "phase.block", "x": 45, "y": 11, "phase": "beta" },
+    { "type": "phase.block", "x": 46, "y": 11, "phase": "alpha" },
+    { "type": "collectible.datashard", "x": 45, "y": 8 },
+    { "type": "phase.hazard", "x": 49, "y": 11.5, "phase": "alpha" },
+    { "type": "coin", "x": 50, "y": 11 },
+    { "type": "goal", "x": 53, "y": 12 }
+  ]
+}

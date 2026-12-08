@@ -1,13 +1,12 @@
 import type { Theme, ThemeName } from '@/types';
 
 /**
- * Visual themes. A level picks one with `"theme": "cave"`.
+ * Visual themes. A level picks one with `"theme": "cipher"`.
  *
  * Colours are plain numbers so you can pass them straight to Phaser.
  * Add a theme here and it is instantly usable in any level JSON.
  */
 export const THEMES: Record<ThemeName, Theme> = {
-  // TODO(workshop): add your own theme here (challenge 7).
   meadow: {
     sky: 0x7dc4e8,
     hillFar: 0x9fd39a,
@@ -28,6 +27,13 @@ export const THEMES: Record<ThemeName, Theme> = {
     hillNear: 0x7c4f7e,
     cloud: 0xf0b8a8,
     accent: 0xe38f5c,
+  },
+  cipher: {
+    sky: 0x0b1324,
+    hillFar: 0x13223b,
+    hillNear: 0x1b3254,
+    cloud: 0x274770,
+    accent: 0x38bdf8,
   },
 };
 

@@ -1,13 +1,25 @@
 import Phaser from 'phaser';
 import { DEPTH, GAME } from '@/config/game';
-import type { Theme } from '@/types';
+import type { Theme, ThemeName } from '@/types';
 
 /**
- * Cheap parallax backdrop: three layers of shapes at different scroll factors.
- * No textures, no assets. Swap in tile sprites if you want a richer look.
+ * Theme-aware parallax backdrop:
+ *  - `cipher`: neon horizon grid, skyline silhouettes, signal towers, data stars
+ *  - `dusk` / `cave`: twilight starfield over layered hills
+ *  - `meadow`: classic sunlit hills and drifting clouds
  */
-export function createBackground(scene: Phaser.Scene, theme: Theme, widthPx: number): void {
+export function createBackground(
+  scene: Phaser.Scene,
+  theme: Theme,
+  widthPx: number,
+  themeName?: ThemeName,
+): void {
   scene.cameras.main.setBackgroundColor(theme.sky);
+
+  if (themeName === 'cipher') {
+    drawCipherBackdrop(scene, theme, widthPx);
+    return;
+  }
 
   // Sun / moon, pinned to the camera.
   const sun = scene.add
@@ -18,6 +30,22 @@ export function createBackground(scene: Phaser.Scene, theme: Theme, widthPx: num
   sun.fillCircle(GAME.WIDTH - 150, 110, 80);
   sun.fillStyle(0xffffff, 0.3);
   sun.fillCircle(GAME.WIDTH - 150, 110, 52);
+
+  if (themeName === 'dusk' || themeName === 'cave') {
+    const stars = scene.add
+      .graphics()
+      .setScrollFactor(0.05)
+      .setDepth(DEPTH.hills - 2);
+    stars.fillStyle(0xffffff, 0.65);
+    let s = 17;
+    for (let i = 0; i < 48; i++) {
+      s = (s * 48271) % 2147483647;
+      const sx = s % (GAME.WIDTH + 200);
+      s = (s * 48271) % 2147483647;
+      const sy = 20 + (s % 230);
+      stars.fillCircle(sx, sy, i % 3 === 0 ? 1.8 : 1.1);
+    }
+  }
 
   const farWidth = widthPx * 0.25 + GAME.WIDTH;
   const far = scene.add.graphics().setScrollFactor(0.25).setDepth(DEPTH.hills);
@@ -44,5 +72,73 @@ export function createBackground(scene: Phaser.Scene, theme: Theme, widthPx: num
     const y = 70 + ((seed = (seed * 7 + 5) % 11) / 11) * 110;
     clouds.fillEllipse(x, y, 150, 34);
     clouds.fillEllipse(x + 50, y - 12, 100, 30);
+  }
+}
+
+function drawCipherBackdrop(scene: Phaser.Scene, theme: Theme, widthPx: number): void {
+  // Subtle cyber grid pinned to camera
+  const grid = scene.add
+    .graphics()
+    .setScrollFactor(0)
+    .setDepth(DEPTH.hills - 3);
+  grid.lineStyle(1, 0x38bdf8, 0.08);
+  for (let x = 0; x <= GAME.WIDTH; x += 48) {
+    grid.lineBetween(x, 0, x, GAME.HEIGHT);
+  }
+  for (let y = 0; y <= GAME.HEIGHT; y += 48) {
+    grid.lineBetween(0, y, GAME.WIDTH, y);
+  }
+
+  // Signal nodes / stars
+  const stars = scene.add
+    .graphics()
+    .setScrollFactor(0.06)
+    .setDepth(DEPTH.hills - 2);
+  let s = 29;
+  for (let i = 0; i < 42; i++) {
+    s = (s * 48271) % 2147483647;
+    const sx = s % (GAME.WIDTH + 300);
+    s = (s * 48271) % 2147483647;
+    const sy = 28 + (s % 210);
+    stars.fillStyle(i % 2 === 0 ? 0x38bdf8 : 0xf472b6, 0.45);
+    stars.fillRect(sx, sy, 2, 2);
+  }
+
+  // Far cyber skyline
+  const farWidth = widthPx * 0.25 + GAME.WIDTH;
+  const far = scene.add.graphics().setScrollFactor(0.22).setDepth(DEPTH.hills);
+  let hSeed = 11;
+  for (let x = 0; x < farWidth + 160; x += 72) {
+    hSeed = (hSeed * 37 + 13) % 97;
+    const h = 110 + (hSeed % 120);
+    const w = 52;
+    far.fillStyle(theme.hillFar, 0.95);
+    far.fillRect(x, GAME.HEIGHT - h, w, h);
+    far.fillStyle(0x38bdf8, 0.28);
+    far.fillRect(x, GAME.HEIGHT - h, w, 2);
+    // Spire antenna
+    if (hSeed % 3 === 0) {
+      far.fillRect(x + w / 2 - 1, GAME.HEIGHT - h - 28, 2, 28);
+      far.fillStyle(0xf472b6, 0.65);
+      far.fillCircle(x + w / 2, GAME.HEIGHT - h - 28, 3);
+    }
+  }
+
+  // Near server monoliths
+  const nearWidth = widthPx * 0.42 + GAME.WIDTH;
+  const near = scene.add
+    .graphics()
+    .setScrollFactor(0.42)
+    .setDepth(DEPTH.hills + 1);
+  let nSeed = 5;
+  for (let x = 24; x < nearWidth + 180; x += 120) {
+    nSeed = (nSeed * 41 + 7) % 83;
+    const h = 72 + (nSeed % 80);
+    near.fillStyle(theme.hillNear, 0.92);
+    near.fillRect(x, GAME.HEIGHT - h, 68, h);
+    near.fillStyle(0x38bdf8, 0.16);
+    for (let wy = GAME.HEIGHT - h + 14; wy < GAME.HEIGHT - 20; wy += 16) {
+      near.fillRect(x + 10, wy, 48, 3);
+    }
   }
 }

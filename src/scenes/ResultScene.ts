@@ -7,7 +7,16 @@ import { save } from '@/systems/SaveManager';
 import { Button } from '@/ui/Button';
 import type { RunResult } from '@/types';
 
-/** End-of-level / game-over screen. */
+function formatTime(ms: number): string {
+  const totalTenths = Math.floor(Math.max(0, ms) / 100);
+  const tenths = totalTenths % 10;
+  const totalSec = Math.floor(totalTenths / 10);
+  const sec = totalSec % 60;
+  const min = Math.floor(totalSec / 60);
+  return `${String(min).padStart(2, '0')}:${String(sec).padStart(2, '0')}.${tenths}`;
+}
+
+/** End-of-level / game-over screen with shards and speedrun time. */
 export class ResultScene extends Phaser.Scene {
   private result!: RunResult;
 
@@ -23,16 +32,16 @@ export class ResultScene extends Phaser.Scene {
     const best = save.bestFor(data.levelId);
 
     this.add
-      .rectangle(0, 0, GAME.WIDTH, GAME.HEIGHT, complete ? 0x10251c : 0x26141a, 0.92)
+      .rectangle(0, 0, GAME.WIDTH, GAME.HEIGHT, complete ? 0x0d2129 : 0x26141a, 0.94)
       .setOrigin(0)
       .setDepth(DEPTH.background);
 
     this.add
-      .text(GAME.WIDTH / 2, 118, complete ? 'LEVEL COMPLETE' : 'GAME OVER', {
+      .text(GAME.WIDTH / 2, 96, complete ? 'STAGE DECODED' : 'SIGNAL LOST', {
         fontFamily: GAME.FONT,
-        fontSize: '54px',
+        fontSize: '50px',
         fontStyle: 'bold',
-        color: complete ? '#b7f0c8' : '#ffb4b4',
+        color: complete ? '#7ef2d0' : '#ffb4b4',
         stroke: '#0b1220',
         strokeThickness: 8,
       })
@@ -40,7 +49,7 @@ export class ResultScene extends Phaser.Scene {
       .setDepth(DEPTH.overlay);
 
     this.add
-      .text(GAME.WIDTH / 2, 172, level?.name ?? data.levelId, {
+      .text(GAME.WIDTH / 2, 148, level?.name ?? data.levelId, {
         fontFamily: GAME.FONT,
         fontSize: '20px',
         color: '#eaf3ff',
@@ -48,37 +57,41 @@ export class ResultScene extends Phaser.Scene {
       .setOrigin(0.5)
       .setDepth(DEPTH.overlay);
 
-    const lines = complete
-      ? [
-          `Coins collected   ${data.coins}`,
-          `Score             ${data.score}`,
-          `Lives remaining   ${data.lives}`,
-        ]
-      : [`Coins collected   ${data.coins}`, `Score             ${data.score}`];
+    const lines: string[] = [
+      `Coins collected   ${data.coins}`,
+      `Score             ${data.score}`,
+    ];
+    if (data.totalShards && data.totalShards > 0) {
+      lines.push(`Data Shards       ◆ ${data.shards ?? 0}/${data.totalShards}`);
+    }
+    if (data.timeMs !== undefined) {
+      lines.push(`Stage Time        ${formatTime(data.timeMs)}`);
+    }
+    if (complete) {
+      lines.push(`Lives remaining   ${data.lives}`);
+    }
 
     this.add
-      .text(GAME.WIDTH / 2, 236, lines.join('\n'), {
+      .text(GAME.WIDTH / 2, 192, lines.join('\n'), {
         fontFamily: GAME.MONO,
-        fontSize: '17px',
+        fontSize: '16px',
         color: '#dbe7ff',
         align: 'center',
-        lineSpacing: 8,
+        lineSpacing: 7,
       })
       .setOrigin(0.5, 0)
       .setDepth(DEPTH.overlay);
 
     if (complete && best) {
+      const bestParts = [`${best.coins} coins`, `${best.score} pts`];
+      if (best.shards !== undefined) bestParts.push(`◆${best.shards}`);
+      if (best.bestTimeMs !== undefined) bestParts.push(formatTime(best.bestTimeMs));
       this.add
-        .text(
-          GAME.WIDTH / 2,
-          316,
-          `best on this level   ${best.coins} coins  ·  ${best.score} pts`,
-          {
-            fontFamily: GAME.MONO,
-            fontSize: '13px',
-            color: '#9fb4cc',
-          },
-        )
+        .text(GAME.WIDTH / 2, 326, `best on this stage   ${bestParts.join('  ·  ')}`, {
+          fontFamily: GAME.MONO,
+          fontSize: '13px',
+          color: '#7dd3fc',
+        })
         .setOrigin(0.5)
         .setDepth(DEPTH.overlay);
     }

@@ -12,14 +12,6 @@ import type { LevelDef, TileKind } from '@/types';
 
 /**
  * Turns a level definition into a playable world.
- *
- * Responsibilities:
- *  - draw tiles
- *  - build *merged* static bodies for solid and one-way runs
- *  - place objects through the entity registry
- *  - answer `isSolidAt()` for enemies and other systems
- *
- * It knows nothing about the player, HUD, or scoring.
  */
 export class LevelManager {
   readonly tileSize: number;
@@ -32,6 +24,7 @@ export class LevelManager {
   readonly oneways: Phaser.Physics.Arcade.StaticGroup;
 
   goal?: Goal;
+  totalShards = 0;
 
   private solidGrid = new Set<string>();
   private spawned: Phaser.GameObjects.GameObject[] = [];
@@ -78,6 +71,7 @@ export class LevelManager {
   }
 
   private buildTiles(): void {
+    const isCipher = this.def.theme === 'cipher';
     for (let y = 0; y < this.heightTiles; y++) {
       for (let x = 0; x < this.widthTiles; x++) {
         const kind = this.kindAt(x, y);
@@ -90,9 +84,14 @@ export class LevelManager {
           case 'solid': {
             this.solidGrid.add(`${x},${y}`);
             const exposedTop = this.kindAt(x, y - 1) !== 'solid';
-            this.scene.add
-              .image(px, py, exposedTop ? TEX.tileGrass : TEX.tileDirt)
-              .setDepth(DEPTH.tiles);
+            const key = isCipher
+              ? exposedTop
+                ? TEX.tileCipherTop
+                : TEX.tileCipherBody
+              : exposedTop
+                ? TEX.tileGrass
+                : TEX.tileDirt;
+            this.scene.add.image(px, py, key).setDepth(DEPTH.tiles);
             break;
           }
           case 'oneway':
@@ -109,10 +108,6 @@ export class LevelManager {
     }
   }
 
-  /**
-   * One body per contiguous run of tiles, not one per tile. Fewer bodies means
-   * fewer collision checks and no "catching" on seams between tiles.
-   */
   private buildBodies(): void {
     for (let y = 0; y < this.heightTiles; y++) {
       this.buildRunsInRow(y, 'solid', false);
@@ -134,7 +129,6 @@ export class LevelManager {
       this.scene.physics.add.existing(rect, true);
       const body = rect.body as Phaser.Physics.Arcade.StaticBody;
       if (oneWay) {
-        // Only the top face collides: jump up through it, stand on top.
         body.checkCollision.down = false;
         body.checkCollision.left = false;
         body.checkCollision.right = false;
@@ -153,7 +147,9 @@ export class LevelManager {
   }
 
   private spawnObjects(): void {
+    this.totalShards = 0;
     for (const spec of this.def.objects ?? []) {
+      if (spec.type === 'collectible.datashard') this.totalShards += 1;
       const world = {
         ...spec,
         x: tileCenter(spec.x, this.tileSize),
