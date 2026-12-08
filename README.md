@@ -4,6 +4,12 @@ Decodify is a 2D Phaser 3 + TypeScript platformer starter kit for the **Decode D
 
 Two levels, three lives, coins, stompable enemies, springs, moving platforms, NPCs with dialogue, a level validator, and a live physics tuning panel already work out of the box. Every feature is either JSON data or a small module you can extend.
 
+## Signal Foundry
+
+Signal Foundry is the planned two-stage chapter for Decodify. Relay Yard (1-3) teaches players to activate a relay by touching it and to pass through the matching gate. Signal Tower (1-4) is designed around two relay routes that power a shared exit gate. The current starter build includes First Steps (1-1) and The Toolkit (1-2).
+
+The relay design uses the existing movement controls. The chapter is scoped to run offline without a runtime AI service. See the [integration and release plan](MASTERPLAN.md) for the build status, QA results, and submission handoff.
+
 ## Prerequisites and quickstart
 
 Install **Node 22.12+ LTS** before the hackathon starts (`node -v` to verify).

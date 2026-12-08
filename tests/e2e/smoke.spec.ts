@@ -51,6 +51,52 @@ async function bootToLevel(page: Page): Promise<void> {
   expect(scenes).toContain('Hud');
 }
 
+async function levelCards(page: Page) {
+  return page.evaluate(() => {
+    const game = (window as { __DECODIFY__?: Phaser.Game }).__DECODIFY__;
+    const scene = game?.scene.getScene('LevelSelect') as Phaser.Scene & {
+      cards: { level: { id: string }; locked: boolean; frame: Phaser.GameObjects.Rectangle }[];
+    };
+    return scene.cards.map(({ level, locked, frame }) => {
+      const { left, right } = frame.getBounds();
+      return { id: level.id, locked, insideCanvas: left >= 0 && right <= scene.scale.width };
+    });
+  });
+}
+
+test('judge shortcut unlocks every card and opens the final stage on a narrow screen', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 700 });
+  const errors = collectErrors(page);
+  await bootToTitle(page);
+  await page.keyboard.press('Enter');
+  await expect.poll(() => activeScenes(page)).toContain('LevelSelect');
+
+  const cards = await levelCards(page);
+  expect(cards.map(({ locked }) => locked)).toEqual([false, ...cards.slice(1).map(() => true)]);
+  expect(cards.length).toBeGreaterThan(1);
+  expect(cards.every(({ insideCanvas }) => insideCanvas)).toBe(true);
+
+  await page.keyboard.press('u');
+  await expect
+    .poll(() => levelCards(page))
+    .toEqual(cards.map((card) => ({ ...card, locked: false })));
+
+  await page.keyboard.press(String(cards.length));
+  await expect.poll(() => activeScenes(page)).toContain('Game');
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const game = (window as { __DECODIFY__?: Phaser.Game }).__DECODIFY__;
+        const scene = game?.scene.getScene('Game') as Phaser.Scene & { levelDef?: { id: string } };
+        return scene.levelDef?.id;
+      }),
+    )
+    .toBe(cards.at(-1)?.id);
+  expect(errors, errors.join('\n')).toEqual([]);
+});
+
 test('boots, starts 1-1, and survives movement input', async ({ page }) => {
   const errors = collectErrors(page);
   await bootToLevel(page);
