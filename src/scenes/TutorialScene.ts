@@ -1,0 +1,154 @@
+import Phaser from 'phaser';
+import { SCENES } from '@/config/game';
+import { addCreamPanel, addHintBar } from '@/ui/CreamPanel';
+import { MenuBackdrop } from '@/ui/menuBackdrop';
+import { MenuButton } from '@/ui/MenuButton';
+import {
+  addDivider,
+  addHeading,
+  addKeyCap,
+  groundHeight,
+  MENU,
+  MENU_FONT,
+  uiScale,
+} from '@/ui/menuTheme';
+
+interface ControlRow {
+  action: string;
+  keys: Array<{ label: string; text?: boolean }>;
+}
+
+/**
+ * Figma Tutorial screen: the four core controls on cream keycaps, plus a short
+ * reminder of the level goal. Responsive full-screen layout.
+ */
+export class TutorialScene extends Phaser.Scene {
+  private backdrop?: MenuBackdrop;
+
+  constructor() {
+    super(SCENES.TUTORIAL);
+  }
+
+  create(): void {
+    this.build();
+    this.scale.on(Phaser.Scale.Events.RESIZE, this.build, this);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.scale.off(Phaser.Scale.Events.RESIZE, this.build, this);
+      this.backdrop?.destroy();
+    });
+  }
+
+  private build = (): void => {
+    const w = this.scale.width;
+    const h = this.scale.height;
+    if (w < 10 || h < 10) return;
+
+    this.backdrop?.destroy();
+    this.children.removeAll(true);
+    this.input.keyboard?.removeAllListeners();
+    this.backdrop = new MenuBackdrop(this, w, h);
+
+    const u = uiScale(w, h);
+    const groundY = h - groundHeight(h);
+    const headingY = Phaser.Math.Clamp(h * 0.1, 48 * u, 92 * u);
+    const cx = w / 2;
+
+    addHeading(this, cx, headingY, 'TUTORIAL', u);
+
+    const menu = new MenuButton(this, 126 * u, headingY, '<  Menu', {
+      width: 174 * u,
+      height: 52 * u,
+      fontSize: Math.round(16 * u),
+      onClick: () => this.scene.start(SCENES.TITLE),
+    });
+    menu.setDepth(30);
+
+    const panelTop = headingY + 82 * u;
+    const panelBottom = groundY - 46 * u;
+    const panelW = Math.min(724 * u, w - 70 * u);
+    const panelH = Math.min(474 * u, panelBottom - panelTop);
+    const panelY = panelTop + panelH / 2;
+    addCreamPanel(this, cx, panelY, panelW, panelH, 10);
+
+    const leftX = cx - panelW * 0.41;
+    const rightX = cx + panelW * 0.41;
+    const headerY = panelTop + 48 * u;
+
+    this.add
+      .text(leftX, headerY, 'ACTION', {
+        fontFamily: MENU_FONT,
+        fontSize: `${Math.max(8, Math.round(12 * u))}px`,
+        color: MENU.inkSoft,
+      })
+      .setOrigin(0, 0.5)
+      .setDepth(14);
+
+    this.add
+      .text(rightX, headerY, 'BUTTON', {
+        fontFamily: MENU_FONT,
+        fontSize: `${Math.max(8, Math.round(12 * u))}px`,
+        color: MENU.inkSoft,
+      })
+      .setOrigin(1, 0.5)
+      .setDepth(14);
+
+    addDivider(this, cx, headerY + 27 * u, panelW * 0.82, u, 13);
+
+    const rows: ControlRow[] = [
+      { action: 'Move left', keys: [{ label: 'A' }, { label: 'or', text: true }, { label: 'LEFT' }] },
+      { action: 'Move right', keys: [{ label: 'D' }, { label: 'or', text: true }, { label: 'RIGHT' }] },
+      { action: 'Jump', keys: [{ label: 'SPACE' }] },
+      { action: 'Pause', keys: [{ label: 'ESC' }] },
+    ];
+
+    const firstRowY = headerY + 62 * u;
+    const rowGap = Math.min(72 * u, (panelH - 190 * u) / 3);
+
+    rows.forEach((row, index) => {
+      const y = firstRowY + index * rowGap;
+
+      this.add
+        .text(leftX, y, row.action, {
+          fontFamily: MENU_FONT,
+          fontSize: `${Math.max(9, Math.round(18 * u))}px`,
+          color: MENU.ink,
+        })
+        .setOrigin(0, 0.5)
+        .setDepth(14);
+
+      this.drawKeys(row, rightX, y, u);
+    });
+
+    addHintBar(this, cx, groundY - 20 * u, [
+      { key: 'ESC', text: 'Back' },
+    ], u, { depth: 14, color: MENU.inkSoft });
+
+    this.input.keyboard?.on('keydown-ESC', () => this.scene.start(SCENES.TITLE));
+    this.input.keyboard?.on('keydown-ENTER', () => this.scene.start(SCENES.TITLE));
+    this.input.keyboard?.on('keydown-SPACE', () => this.scene.start(SCENES.TITLE));
+  };
+
+  private drawKeys(row: ControlRow, rightX: number, y: number, u: number): void {
+    let cursor = rightX;
+
+    for (let index = row.keys.length - 1; index >= 0; index--) {
+      const key = row.keys[index];
+      if (key.text) {
+        const text = this.add
+          .text(cursor - 10 * u, y, key.label, {
+            fontFamily: MENU_FONT,
+            fontSize: `${Math.max(8, Math.round(11 * u))}px`,
+            color: MENU.ink,
+          })
+          .setOrigin(0.5)
+          .setDepth(14);
+        cursor -= text.width + 20 * u;
+        continue;
+      }
+
+      const capWidth = Math.max(28 * u, key.label.length * 11 * u * 0.72 + 20 * u);
+      addKeyCap(this, cursor - capWidth / 2, y, key.label, u, 14);
+      cursor -= capWidth + 16 * u;
+    }
+  }
+}
