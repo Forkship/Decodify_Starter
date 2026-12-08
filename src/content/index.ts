@@ -3,6 +3,7 @@ import { Coin } from '@/entities/Coin';
 import { Goal } from '@/entities/Goal';
 import { MovingPlatform } from '@/entities/MovingPlatform';
 import { Npc } from '@/entities/Npc';
+import { Glitch } from '@/entities/enemies/Glitch';
 import { Walker } from '@/entities/enemies/Walker';
 
 /**
@@ -56,6 +57,8 @@ registerEntity('npc.keeper', (scene, spec) => {
 // Pattern:
 //   import { MyThing } from '@/entities/MyThing';
 //   registerEntity('my.thing', (scene, spec) => new MyThing(scene, spec.x, spec.y));
+
+registerEntity('enemy.glitch', (scene, spec) => new Glitch(scene, spec.x, spec.y));
 
 /**
  * A second NPC type. Copy this pattern for your own characters.

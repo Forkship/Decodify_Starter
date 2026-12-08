@@ -16,6 +16,7 @@ import { seededRandom } from '@/utils/math';
 export const TEX = {
   hero: 'hero',
   walker: 'walker',
+  glitch: 'glitch',
   npc: 'npc',
   coin: 'coin',
   goal: 'goal',
@@ -310,6 +311,46 @@ function drawWalker(ctx: Ctx): void {
   frame(32, 2, -1);
 }
 
+function drawGlitch(ctx: Ctx): void {
+  // two 32x32 frames: 0 = dormant cube phantom, 1 = corrupted lunge form
+  ctx.clearRect(0, 0, 64, 32);
+
+  // Frame 0: dormant floating glitch block with scanline offset
+  ctx.fillStyle = '#3b2d66';
+  rounded(ctx, 5, 6, 22, 22, 5);
+  ctx.fill();
+  ctx.fillStyle = '#6c4df6';
+  rounded(ctx, 7, 8, 18, 16, 4);
+  ctx.fill();
+  // scanline glitch slices
+  ctx.fillStyle = '#7ef2d0';
+  ctx.fillRect(4, 12, 8, 2);
+  ctx.fillRect(19, 20, 9, 2);
+  // sleepy slits
+  ctx.fillStyle = '#d8f3ff';
+  ctx.fillRect(10, 14, 4, 2);
+  ctx.fillRect(18, 14, 4, 2);
+
+  // Frame 1: jagged aggressive form with glowing eyes & spikes
+  const ox = 32;
+  ctx.fillStyle = '#ff2e63';
+  ctx.fillRect(ox + 5, 5, 22, 23);
+  ctx.fillStyle = '#252a34';
+  ctx.fillRect(ox + 7, 8, 18, 18);
+  // RGB split glitch bars
+  ctx.fillStyle = '#08d9d6';
+  ctx.fillRect(ox + 3, 10, 6, 3);
+  ctx.fillStyle = '#ff2e63';
+  ctx.fillRect(ox + 23, 19, 6, 3);
+  // sharp eyes
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(ox + 10, 13, 4, 4);
+  ctx.fillRect(ox + 18, 13, 4, 4);
+  ctx.fillStyle = '#ff2e63';
+  ctx.fillRect(ox + 11, 14, 2, 2);
+  ctx.fillRect(ox + 19, 14, 2, 2);
+}
+
 function drawHero(ctx: Ctx): void {
   const ink = '#241a12';
   const body = '#f7a83c';
@@ -440,6 +481,7 @@ export function createGameTextures(scene: Phaser.Scene): void {
   makeCanvas(scene, TEX.goal, 32, 96, drawGoal);
   makeCanvas(scene, TEX.npc, 32, 32, drawNpc);
   makeCanvas(scene, TEX.walker, 64, 32, drawWalker);
+  makeCanvas(scene, TEX.glitch, 64, 32, drawGlitch);
   makeCanvas(scene, TEX.particle, 8, 8, (ctx) => {
     circle(ctx, 4, 4, 4);
     ctx.fillStyle = '#ffffff';
@@ -453,6 +495,7 @@ export function createGameTextures(scene: Phaser.Scene): void {
   addStripFrames(scene, TEX.hero, HERO_FRAME_COUNT, HERO_FRAME_SIZE);
 
   addStripFrames(scene, TEX.walker, 2, 32);
+  addStripFrames(scene, TEX.glitch, 2, 32);
 }
 
 function addStripFrames(scene: Phaser.Scene, key: string, count: number, size: number): void {

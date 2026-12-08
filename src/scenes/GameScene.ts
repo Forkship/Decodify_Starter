@@ -215,6 +215,7 @@ export class GameScene extends Phaser.Scene {
       return;
     }
 
+    if (!enemy.harmful) return;
     if (!player.hurt(enemy.x, this.time.now)) return;
     playSfx('hurt');
     this.burst(player.x, player.y, 0xff6b6b, 5);
