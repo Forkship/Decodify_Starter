@@ -157,11 +157,13 @@ export class ResultScene extends Phaser.Scene {
       .setStrokeStyle(2, 0x7ef2d0, 0.6)
       .setDepth(DEPTH.overlay + 10);
 
+    const season = getLevel(this.result.levelId)?.season;
+    const portraitKey = season && this.textures.exists(`npc-${season}`) ? `npc-${season}` : TEX.npc;
     const portrait = this.add
-      .image(GAME.WIDTH / 2 - 280, 326, TEX.npc)
+      .image(GAME.WIDTH / 2 - 280, 326, portraitKey)
       .setScale(3)
-      .setTint(entry.tint)
       .setDepth(DEPTH.overlay + 11);
+    if (portraitKey === TEX.npc) portrait.setTint(entry.tint);
 
     const name = this.add
       .text(GAME.WIDTH / 2 - 222, 252, entry.npc, {

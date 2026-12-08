@@ -40,6 +40,13 @@ export class PreloadScene extends Phaser.Scene {
   }
 
   preload(): void {
+    // Seasonal NPC portraits (32x32). Used automatically by npc.keeper.
+    this.load.image('npc-spring', 'assets/npc_assets/npc_spring_32x32.png');
+    this.load.image('npc-summer', 'assets/npc_assets/npc_summer_32x32.png');
+    this.load.image('npc-rainy', 'assets/npc_assets/npc_rainy_32x32.png');
+    this.load.image('npc-autumn', 'assets/npc_assets/npc_autumn_32x32.png');
+    this.load.image('npc-winter', 'assets/npc_assets/npc_winter_32x32.png');
+
     // Ready-made examples live in public/assets/demo-*.png. Uncomment to try
     // them before drawing your own (see docs/CHARACTERS.md).
     // this.load.spritesheet('demo-hero', 'assets/demo-hero.png', {
