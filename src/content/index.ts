@@ -1,6 +1,7 @@
 import { registerEntity } from '@/core/Registry';
 import { Coin } from '@/entities/Coin';
 import { CrumblePlatform } from '@/entities/CrumblePlatform';
+import { DashCrystal } from '@/entities/DashCrystal';
 import { FirewallGate } from '@/entities/FirewallGate';
 import { Goal } from '@/entities/Goal';
 import { MovingPlatform } from '@/entities/MovingPlatform';
@@ -94,6 +95,8 @@ registerEntity('portal', (scene, spec) => {
     target: typeof spec.target === 'string' ? spec.target : undefined,
   });
 });
+
+registerEntity('pickup.dashcrystal', (scene, spec) => new DashCrystal(scene, spec.x, spec.y));
 
 /**
  * A second NPC type. Copy this pattern for your own characters.

@@ -19,6 +19,7 @@ export const TEX = {
   glitch: 'glitch',
   npc: 'npc',
   coin: 'coin',
+  dashCrystal: 'dash-crystal',
   goal: 'goal',
   portal: 'portal',
   spring: 'spring',
@@ -344,6 +345,62 @@ function drawCoin(ctx: Ctx): void {
   ctx.stroke();
   ctx.fillStyle = '#b8790a';
   ctx.fillRect(11, 7, 2, 10);
+}
+
+function drawDashCrystal(ctx: Ctx): void {
+  ctx.clearRect(0, 0, 48, 24);
+
+  const drawFacet = (ox: number, shimmer: boolean) => {
+    const cx = ox + 12;
+    const cy = 12;
+
+    // Soft turquoise glow halo
+    circle(ctx, cx, cy, shimmer ? 10 : 9);
+    ctx.fillStyle = shimmer ? 'rgba(126, 242, 208, 0.28)' : 'rgba(6, 214, 160, 0.2)';
+    ctx.fill();
+
+    // Outer cyan diamond
+    ctx.fillStyle = '#06d6a0';
+    ctx.beginPath();
+    ctx.moveTo(cx, 2);
+    ctx.lineTo(ox + 20, cy);
+    ctx.lineTo(cx, 22);
+    ctx.lineTo(ox + 4, cy);
+    ctx.closePath();
+    ctx.fill();
+
+    // Bright upper/right highlight facet
+    ctx.fillStyle = '#7ef2d0';
+    ctx.beginPath();
+    ctx.moveTo(cx, 2);
+    ctx.lineTo(ox + 20, cy);
+    ctx.lineTo(cx, cy);
+    ctx.closePath();
+    ctx.fill();
+
+    // Specular glint core
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.moveTo(cx, 5);
+    ctx.lineTo(ox + 15, cy);
+    ctx.lineTo(cx, 13);
+    ctx.lineTo(ox + 9, cy);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.strokeStyle = shimmer ? '#ffffff' : '#0b4f44';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(cx, 2);
+    ctx.lineTo(ox + 20, cy);
+    ctx.lineTo(cx, 22);
+    ctx.lineTo(ox + 4, cy);
+    ctx.closePath();
+    ctx.stroke();
+  };
+
+  drawFacet(0, false);
+  drawFacet(24, true);
 }
 
 function drawGoal(ctx: Ctx): void {
@@ -679,6 +736,7 @@ export function createGameTextures(scene: Phaser.Scene): void {
   makeCanvas(scene, TEX.terminal, 64, 32, drawTerminal);
   makeCanvas(scene, TEX.firewall, 64, 32, drawFirewall);
   makeCanvas(scene, TEX.coin, 24, 24, drawCoin);
+  makeCanvas(scene, TEX.dashCrystal, 48, 24, drawDashCrystal);
   makeCanvas(scene, TEX.goal, 32, 96, drawGoal);
   makeCanvas(scene, TEX.portal, 64, 48, drawPortal);
   makeCanvas(scene, TEX.npc, 32, 32, drawNpc);
@@ -702,6 +760,7 @@ export function createGameTextures(scene: Phaser.Scene): void {
   addStripFrames(scene, TEX.terminal, 2, 32);
   addStripFrames(scene, TEX.firewall, 2, 32);
   addStripFrames(scene, TEX.portal, 2, 32, 48);
+  addStripFrames(scene, TEX.dashCrystal, 2, 24);
 }
 
 function addStripFrames(

@@ -9,6 +9,7 @@ export type SfxName =
   | 'win'
   | 'unlock'
   | 'portal'
+  | 'crystal'
   | 'crumbleWarn'
   | 'crumbleFall';
 
@@ -165,6 +166,16 @@ export function playSfx(name: SfxName): void {
           duration: 0.16,
           gain: 0.09,
           offset: 0.035,
+        });
+        break;
+      case 'crystal':
+        tone(audio, { type: 'sine', fromHz: 783.99, toHz: 1567.98, duration: 0.12, gain: 0.13 });
+        tone(audio, {
+          type: 'triangle',
+          fromHz: 1046.5,
+          duration: 0.14,
+          gain: 0.09,
+          offset: 0.045,
         });
         break;
       case 'crumbleWarn':
