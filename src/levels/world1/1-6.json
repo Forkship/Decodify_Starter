@@ -12,7 +12,7 @@
     "=": "oneway",
     "^": "spike"
   },
-  "hint": "Power the intake relay I, then climb to the core relay C. Both gates guard the way out.",
+  "hint": "Open intake I. Power both C relays, one on the high deck and one in the lower gallery.",
   "map": [
     ".....................................................",
     ".....................................................",
@@ -38,7 +38,10 @@
       "x": 4,
       "y": 14,
       "name": "Keeper",
-      "lines": ["The intake is still live. Open it first, then bring the core online."]
+      "lines": [
+        "Open the intake first. The core needs power from both decks.",
+        "The coin trail leads down to the lower gallery relay."
+      ]
     },
     {
       "type": "coin",
@@ -132,7 +135,8 @@
       "type": "relay.gate",
       "x": 44,
       "y": 14,
-      "channel": "C"
+      "channel": "C",
+      "requiredCount": 2
     },
     {
       "type": "coin",
@@ -152,6 +156,37 @@
     {
       "type": "goal",
       "x": 50,
+      "y": 14
+    },
+    {
+      "type": "relay.switch",
+      "x": 39,
+      "y": 14,
+      "channel": "C"
+    },
+    {
+      "type": "coin",
+      "x": 37,
+      "y": 14
+    },
+    {
+      "type": "coin",
+      "x": 38,
+      "y": 14
+    },
+    {
+      "type": "coin",
+      "x": 40,
+      "y": 14
+    },
+    {
+      "type": "coin",
+      "x": 41,
+      "y": 14
+    },
+    {
+      "type": "coin",
+      "x": 42,
       "y": 14
     }
   ]

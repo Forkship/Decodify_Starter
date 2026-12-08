@@ -12,7 +12,7 @@
     "=": "oneway",
     "^": "spike"
   },
-  "hint": "Follow the coin arcs across the gaps. The lift and ledges both reach the S relay.",
+  "hint": "Collect both S relays. Follow the jump arcs, then take the lift or step across the canyon.",
   "map": [
     "........................................................",
     "........................................................",
@@ -141,7 +141,8 @@
       "type": "relay.gate",
       "x": 40,
       "y": 14,
-      "channel": "S"
+      "channel": "S",
+      "requiredCount": 2
     },
     {
       "type": "coin",
@@ -162,6 +163,35 @@
       "type": "goal",
       "x": 53,
       "y": 14
+    },
+    {
+      "type": "relay.switch",
+      "x": 14,
+      "y": 14,
+      "channel": "S"
+    },
+    {
+      "type": "platform.moving",
+      "x": 35.5,
+      "y": 9,
+      "dx": 2.5,
+      "dy": -1,
+      "speed": 60
+    },
+    {
+      "type": "coin",
+      "x": 37,
+      "y": 8
+    },
+    {
+      "type": "coin",
+      "x": 38,
+      "y": 8
+    },
+    {
+      "type": "coin",
+      "x": 39,
+      "y": 8
     }
   ]
 }
