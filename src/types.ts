@@ -47,9 +47,11 @@ export interface LevelDef {
   objects?: SpawnSpec[];
   /** Short line shown when the level starts. */
   hint?: string;
+  /** Slippery ground: slow acceleration and long slides. */
+  ice?: boolean;
 }
 
-export type ThemeName = 'meadow' | 'cave' | 'dusk';
+export type ThemeName = 'meadow' | 'cave' | 'dusk' | 'frost' | 'ember';
 
 /** Theme colours + which tile textures to draw. */
 export interface Theme {
@@ -58,6 +60,19 @@ export interface Theme {
   hillNear: number;
   cloud: number;
   accent: number;
+  /** Texture keys for the exposed-top and inner ground tiles. */
+  tileTop?: string;
+  tileDirt?: string;
+  /** Twinkling stars in the sky (night themes). */
+  stars?: boolean;
+  /** Ambient particles drifting through the level. */
+  ambient?: 'snow' | 'embers' | 'fireflies';
+  /** Colour of the liquid/void filling pits. */
+  pit?: number;
+  /** Pit liquid glows and bubbles (lava). */
+  pitGlow?: boolean;
+  /** Which background music mood to play. */
+  mood?: 'meadow' | 'dusk' | 'frost' | 'ember';
 }
 
 /** Payloads for the global event bus. Add your own events here. */
@@ -74,6 +89,7 @@ export interface GameEvents {
     score: number;
   };
   'level:complete': { levelId: string; coins: number; score: number; lives: number };
+  'powerup:changed': { doubleJump: boolean };
   'game:over': { levelId: string; coins: number; score: number };
   toast: { text: string };
   'tuning:changed': { key: string; value: number };
@@ -83,7 +99,13 @@ export interface GameEvents {
 export interface RunResult {
   outcome: 'complete' | 'gameover';
   levelId: string;
+  /** Coins collected in this level. */
   coins: number;
+  /** Coins available in this level. */
+  totalCoins: number;
   score: number;
   lives: number;
+  /** 0 on game over; 1 = finished, 2 = 60% coins, 3 = every coin. */
+  stars: number;
+  timeMs: number;
 }

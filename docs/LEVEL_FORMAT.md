@@ -254,3 +254,38 @@ you also add them to a world's `levels` array.
 CLI runs; it catches ragged rows, unknown legend characters, spawns inside
 walls, and a missing goal. The AI walkthrough in [AI.md](AI.md) uses this as the
 type guard for a generated level.
+
+---
+
+## Decodify Quest additions
+
+### Level flag
+
+| Field | Meaning |
+| ----- | ------- |
+| `"ice": true` | Slippery ground. Slow acceleration and long slides (`iceAccel` / `iceDecel` in `TUNING`). |
+
+### Extra themes
+
+`dusk` (night, fireflies), `frost` (snow, ice tiles), `ember` (lava, rising embers) join `meadow` and `cave`.
+
+### Extra object types
+
+All positions are in tiles; `y` is the row the object stands in.
+
+```json
+{ "type": "enemy.slime",      "x": 28, "y": 13, "range": 5 }
+{ "type": "enemy.bat",        "x": 20, "y": 12, "range": 3 }
+{ "type": "hazard.saw",       "x": 42, "y": 13, "range": 3, "axis": "x" }
+{ "type": "hazard.vent",      "x": 8,  "y": 13, "offset": 136 }
+{ "type": "platform.falling", "x": 56, "y": 12, "width": 3 }
+{ "type": "platform.moving",  "x": 32, "y": 11.78, "dx": 2, "dy": 0, "speed": 27 }
+{ "type": "checkpoint",       "x": 38, "y": 13 }
+{ "type": "pickup.heart",     "x": 74, "y": 13 }
+{ "type": "pickup.skygem",    "x": 72, "y": 11 }
+```
+
+- `range` is a distance in tiles. `axis` is `"x"` (left/right) or `"y"` (downward).
+- `offset` for vents is a phase in 60 Hz frames, so neighbouring vents do not fire together.
+- `platform.falling` aligns its left edge to tile `x` and its surface to the top of row `y`.
+- Spikes (`^`) and springs (`S`) are map characters, not objects.

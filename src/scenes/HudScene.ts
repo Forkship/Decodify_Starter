@@ -3,7 +3,9 @@ import { DEPTH, GAME, SCENES } from '@/config/game';
 import { bus } from '@/core/EventBus';
 import { TEX } from '@/core/textures';
 import { getLevel } from '@/levels/worlds';
+import { audio } from '@/systems/Audio';
 import { gameState } from '@/systems/GameState';
+import { formatTime } from '@/utils/stars';
 import { TouchControls } from '@/ui/TouchControls';
 
 /**
@@ -16,6 +18,10 @@ export class HudScene extends Phaser.Scene {
   private coinsText!: Phaser.GameObjects.Text;
   private scoreText!: Phaser.GameObjects.Text;
   private livesText!: Phaser.GameObjects.Text;
+  private timeText!: Phaser.GameObjects.Text;
+  private gemText!: Phaser.GameObjects.Text;
+  private muteText!: Phaser.GameObjects.Text;
+  private lastLives = -1;
   private toast!: Phaser.GameObjects.Text;
   private touch?: TouchControls;
   private unsubscribers: Array<() => void> = [];
@@ -43,9 +49,34 @@ export class HudScene extends Phaser.Scene {
       .setDepth(DEPTH.hud);
 
     this.scoreText = this.add
-      .text(136, 27, '', { fontFamily: GAME.MONO, fontSize: '14px', color: '#dbe7ff' })
+      .text(128, 27, '', { fontFamily: GAME.MONO, fontSize: '14px', color: '#dbe7ff' })
       .setOrigin(0, 0.5)
       .setDepth(DEPTH.hud);
+
+    this.timeText = this.add
+      .text(262, 27, '0:00', { fontFamily: GAME.MONO, fontSize: '14px', color: '#b9e6ff' })
+      .setOrigin(0, 0.5)
+      .setDepth(DEPTH.hud);
+
+    this.gemText = this.add
+      .text(GAME.WIDTH - 150, 27, '◆ DOUBLE JUMP', {
+        fontFamily: GAME.MONO,
+        fontSize: '12px',
+        color: '#9be7ff',
+      })
+      .setOrigin(1, 0.5)
+      .setDepth(DEPTH.hud)
+      .setAlpha(0);
+
+    this.muteText = this.add
+      .text(GAME.WIDTH - 12, GAME.HEIGHT - 10, '', {
+        fontFamily: GAME.MONO,
+        fontSize: '11px',
+        color: '#dbe7ff',
+      })
+      .setOrigin(1, 1)
+      .setDepth(DEPTH.hud)
+      .setAlpha(0.7);
 
     this.add
       .text(GAME.WIDTH / 2, 16, level?.name ?? '', {
@@ -94,6 +125,7 @@ export class HudScene extends Phaser.Scene {
       bus.on('score:changed', () => this.refreshStats()),
       bus.on('lives:changed', () => this.refreshStats()),
       bus.on('toast', ({ text }) => this.showToast(text)),
+      bus.on('powerup:changed', ({ doubleJump }) => this.showGem(doubleJump)),
     );
 
     if (level?.hint) {
@@ -112,12 +144,40 @@ export class HudScene extends Phaser.Scene {
     });
   }
 
+  override update(): void {
+    this.timeText.setText(formatTime(gameState.levelMs));
+    this.muteText.setText(audio.muted ? 'M  sound off' : 'M  mute');
+  }
+
+  private showGem(active: boolean): void {
+    this.tweens.killTweensOf(this.gemText);
+    this.gemText.setAlpha(active ? 0 : 0);
+    if (!active) return;
+    this.tweens.add({ targets: this.gemText, alpha: 1, duration: 300 });
+    this.tweens.add({ targets: this.gemText, scale: { from: 1.4, to: 1 }, duration: 260 });
+  }
+
   private refreshStats(): void {
-    this.coinsText.setText(`${gameState.coins}`);
+    this.coinsText.setText(`${gameState.levelCoins}/${gameState.totalCoins}`);
     this.scoreText.setText(`SCORE ${gameState.score}`);
     const filled = '♥'.repeat(gameState.lives);
-    const empty = '♡'.repeat(Math.max(0, 3 - gameState.lives));
+    const empty = '♡'.repeat(Math.max(0, gameState.maxLives - gameState.lives));
     this.livesText.setText(filled + empty);
+
+    // Pop the hearts whenever the count changes.
+    if (this.lastLives >= 0 && gameState.lives !== this.lastLives) {
+      const gained = gameState.lives > this.lastLives;
+      this.tweens.killTweensOf(this.livesText);
+      this.livesText.setScale(1);
+      this.tweens.add({
+        targets: this.livesText,
+        scale: gained ? 1.4 : 0.8,
+        duration: 120,
+        yoyo: true,
+        ease: 'Sine.easeOut',
+      });
+    }
+    this.lastLives = gameState.lives;
   }
 
   private showToast(text: string): void {

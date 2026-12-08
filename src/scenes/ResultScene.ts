@@ -2,7 +2,9 @@ import Phaser from 'phaser';
 import { DEPTH, GAME, SCENES } from '@/config/game';
 import { bus } from '@/core/EventBus';
 import { getLevel, nextLevel } from '@/levels/worlds';
+import { audio } from '@/systems/Audio';
 import { gameState } from '@/systems/GameState';
+import { formatTime } from '@/utils/stars';
 import { save } from '@/systems/SaveManager';
 import { Button } from '@/ui/Button';
 import type { RunResult } from '@/types';
@@ -48,21 +50,54 @@ export class ResultScene extends Phaser.Scene {
       .setOrigin(0.5)
       .setDepth(DEPTH.overlay);
 
+    // Stars pop in one by one.
+    if (complete) {
+      for (let i = 0; i < 3; i++) {
+        const earned = i < data.stars;
+        const star = this.add
+          .text(GAME.WIDTH / 2 + (i - 1) * 64, 204, '★', {
+            fontFamily: GAME.FONT,
+            fontSize: '44px',
+            color: earned ? '#ffd166' : '#3a4256',
+          })
+          .setOrigin(0.5)
+          .setDepth(DEPTH.overlay)
+          .setScale(0);
+        this.tweens.add({
+          targets: star,
+          scale: 1,
+          duration: 260,
+          delay: 250 + i * 260,
+          ease: 'Back.easeOut',
+          onStart: () => {
+            if (earned) audio.play('star');
+          },
+        });
+      }
+    } else {
+      audio.startMusic('menu');
+    }
+
     const lines = complete
       ? [
-          `Coins collected   ${data.coins}`,
+          `Coins collected   ${data.coins}/${data.totalCoins}`,
+          `Hearts left       ${data.lives}`,
+          `Time              ${formatTime(data.timeMs)}`,
           `Score             ${data.score}`,
-          `Lives remaining   ${data.lives}`,
         ]
-      : [`Coins collected   ${data.coins}`, `Score             ${data.score}`];
+      : [
+          `Coins collected   ${data.coins}/${data.totalCoins}`,
+          `Time              ${formatTime(data.timeMs)}`,
+          `Score             ${data.score}`,
+        ];
 
     this.add
-      .text(GAME.WIDTH / 2, 236, lines.join('\n'), {
+      .text(GAME.WIDTH / 2, 240, lines.join('\n'), {
         fontFamily: GAME.MONO,
-        fontSize: '17px',
+        fontSize: '16px',
         color: '#dbe7ff',
         align: 'center',
-        lineSpacing: 8,
+        lineSpacing: 5,
       })
       .setOrigin(0.5, 0)
       .setDepth(DEPTH.overlay);
@@ -71,8 +106,10 @@ export class ResultScene extends Phaser.Scene {
       this.add
         .text(
           GAME.WIDTH / 2,
-          316,
-          `best on this level   ${best.coins} coins  ·  ${best.score} pts`,
+          334,
+          `best   ${'★'.repeat(best.stars ?? 0)}  ${best.coins} coins  ·  ${best.score} pts${
+            best.timeMs !== undefined ? `  ·  ${formatTime(best.timeMs)}` : ''
+          }`,
           {
             fontFamily: GAME.MONO,
             fontSize: '13px',
@@ -84,17 +121,17 @@ export class ResultScene extends Phaser.Scene {
     }
 
     if (complete && next) {
-      new Button(this, GAME.WIDTH / 2, 392, `Next: ${next.name}`, {
+      new Button(this, GAME.WIDTH / 2, 398, `Next: ${next.name}`, {
         primary: true,
         onClick: () => this.startNext(next.id),
       });
-      new Button(this, GAME.WIDTH / 2, 452, 'Retry this level', { onClick: () => this.retry() });
+      new Button(this, GAME.WIDTH / 2, 458, 'Retry this level', { onClick: () => this.retry() });
     } else {
-      new Button(this, GAME.WIDTH / 2, 392, complete ? 'Back to level select' : 'Try again', {
+      new Button(this, GAME.WIDTH / 2, 398, complete ? 'Back to level select' : 'Try again', {
         primary: !complete,
         onClick: () => (complete ? this.toSelect() : this.retry()),
       });
-      new Button(this, GAME.WIDTH / 2, 452, 'Level select', { onClick: () => this.toSelect() });
+      new Button(this, GAME.WIDTH / 2, 458, 'Level select', { onClick: () => this.toSelect() });
     }
 
     this.add
@@ -118,7 +155,8 @@ export class ResultScene extends Phaser.Scene {
   }
 
   private startNext(levelId: string): void {
-    gameState.startLevel(levelId);
+    // Every world starts with a fresh set of hearts and a fresh score.
+    gameState.startRun(levelId);
     this.scene.start(SCENES.GAME, { levelId });
   }
 

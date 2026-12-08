@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { DEPTH, GAME } from '@/config/game';
 import { TEX } from '@/core/textures';
+import { audio } from '@/systems/Audio';
 import type { GameScene } from '@/scenes/GameScene';
 
 export interface NpcOptions {
@@ -72,6 +73,7 @@ export class Npc extends Phaser.Physics.Arcade.Sprite {
 
     const line = this.lines[this.lineIndex % this.lines.length];
     this.lineIndex += 1;
+    audio.play('talk');
     this.showBubble(line);
   }
 

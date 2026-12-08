@@ -37,7 +37,14 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   private buffer = 0;
   private jumpCutDone = true;
   private invulnUntil = 0;
+  /** Horizontal control is locked until this time after taking a hit. */
+  private stunUntil = 0;
   private facing = 1;
+  private wasGrounded = false;
+  private prevVy = 0;
+
+  /** Slippery ground: slow acceleration, long slides. Set per level. */
+  iceMode = false;
 
   constructor(scene: Phaser.Scene, x: number, y: number, spec: PlayerSpec) {
     super(scene, x, y, spec.texture, spec.anims.idle[0] ?? 0);
@@ -79,8 +86,14 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     // --- horizontal movement -------------------------------------------
     const dir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
     const target = dir * TUNING.maxRun;
-    const accel = onGround ? (dir !== 0 ? TUNING.runAccel : TUNING.runDecel) : TUNING.airAccel;
-    this.body.setVelocityX(approach(this.body.velocity.x, target, accel * dt));
+    const groundAccel = this.iceMode ? TUNING.iceAccel : TUNING.runAccel;
+    const groundDecel = this.iceMode ? TUNING.iceDecel : TUNING.runDecel;
+    const accel = onGround ? (dir !== 0 ? groundAccel : groundDecel) : TUNING.airAccel;
+    // After a hit the knockback is allowed to carry the hero clear of the
+    // danger instead of being cancelled by air drag or opposing input.
+    if (time >= this.stunUntil) {
+      this.body.setVelocityX(approach(this.body.velocity.x, target, accel * dt));
+    }
 
     if (dir !== 0) {
       this.facing = dir;
@@ -96,9 +109,11 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
         this.buffer = 0;
         this.coyote = 0;
         this.jumpCutDone = false;
+        this.onJump(false);
       } else if (this.tryAirJump()) {
         this.buffer = 0;
         this.jumpCutDone = false;
+        this.onJump(true);
       }
     }
 
@@ -120,6 +135,37 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
     // --- invulnerability blink -------------------------------------------
     this.setAlpha(this.isInvulnerable(time) ? 0.45 + 0.25 * Math.sin(time / 55) : 1);
+
+    // --- landing detection -------------------------------------------------
+    if (onGround && !this.wasGrounded && this.prevVy > 220) this.onLand(this.prevVy);
+    this.wasGrounded = onGround;
+    this.prevVy = this.body.velocity.y;
+  }
+
+  /** Hook: the player just jumped. `air` is true for a mid-air jump. */
+  protected onJump(_air: boolean): void {}
+
+  /** Hook: the player touched down at `impact` px/s of fall speed. */
+  protected onLand(_impact: number): void {}
+
+  /** Give temporary invulnerability (used after respawning). */
+  grantInvulnerability(time: number, ms: number): void {
+    this.invulnUntil = Math.max(this.invulnUntil, time + ms);
+  }
+
+  /** Teleport back to a respawn point and stand up. */
+  respawnAt(x: number, y: number, time: number): void {
+    this.dead = false;
+    this.body.checkCollision.none = false;
+    this.body.setAllowGravity(true);
+    this.body.reset(x, y);
+    this.body.setVelocity(0, 0);
+    this.prevVy = 0;
+    this.wasGrounded = false;
+    this.stunUntil = 0;
+    this.clearTint();
+    this.setAlpha(1);
+    this.grantInvulnerability(time, 1600);
   }
 
   /** A stomp bounce. Refills the jump so chaining feels good. */
@@ -151,6 +197,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     if (this.dead || this.isInvulnerable(time)) return false;
 
     this.invulnUntil = time + TUNING.invulnMs;
+    this.stunUntil = time + 300;
     const away = this.x < fromX ? -1 : 1;
     this.body.setVelocity(away * TUNING.knockbackX, -TUNING.knockbackY);
     this.play(PLAYER_ANIM.hurt, true);

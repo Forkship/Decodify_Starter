@@ -35,6 +35,14 @@ describe('SaveManager', () => {
     expect(save.bestFor('1-1')).toEqual({ coins: 10, score: 900 });
   });
 
+  it('tracks the best stars and fastest time', () => {
+    const save = new SaveManager(memoryStorage());
+    save.recordBest('1-1', { coins: 5, score: 100, stars: 2, timeMs: 90_000 });
+    save.recordBest('1-1', { coins: 3, score: 50, stars: 1, timeMs: 60_000 });
+
+    expect(save.bestFor('1-1')).toEqual({ coins: 5, score: 100, stars: 2, timeMs: 60_000 });
+  });
+
   it('resets to defaults', () => {
     const save = new SaveManager(memoryStorage());
     save.unlock('1-2');
