@@ -3,10 +3,9 @@ import level12 from './world1/1-2 Summer.json';
 import level13 from './world1/1-3 Rainy.json';
 import level14 from './world1/1-4 Autumn.json';
 import level15 from './world1/1-5 Winter.json';
-import level21 from './world2/2-1 Static Rain.json';
-import level22 from './world2/2-2 Signal Wind.json';
-import level23 from './world2/2-3 The Error.json';
+import level21 from './world2/2-1 The Error.json';
 import type { LevelDef } from '@/types';
+import { generateLevel } from '@/levels/generator';
 
 /**
  * The level list.
@@ -40,11 +39,7 @@ export const WORLDS: World[] = [
   {
     id: 2,
     name: 'World 2  ·  Core.dll',
-    levels: [
-      level21 as unknown as LevelDef,
-      level22 as unknown as LevelDef,
-      level23 as unknown as LevelDef,
-    ],
+    levels: [level21 as unknown as LevelDef],
   },
 ];
 
@@ -68,6 +63,24 @@ export function allLevels(): LevelDef[] {
 
 export function getLevel(id: string): LevelDef | undefined {
   return allLevels().find((level) => level.id === id);
+}
+
+/** Template for metadata; runtime play should use resolveRunLevel(). */
+export function getLevelTemplate(id: string): LevelDef | undefined {
+  return getLevel(id);
+}
+
+export function resolveRunLevel(id: string, seed?: number): LevelDef | undefined {
+  const template = getLevel(id);
+  if (!template) return undefined;
+  // Boss arena stays handcrafted.
+  if (template.id === '2-1' && template.world === 2) return template;
+  const runSeed = seed ?? Math.floor(Math.random() * 1_000_000_000);
+  return generateLevel(template, runSeed);
+}
+
+export function createRunSeed(): number {
+  return Math.floor(Math.random() * 1_000_000_000);
 }
 
 export function nextLevel(id: string): LevelDef | undefined {

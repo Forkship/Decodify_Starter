@@ -8,6 +8,11 @@ import type { GameScene } from '@/scenes/GameScene';
 
 type BossMode = 'attack' | 'stunned';
 
+export interface BossOptions {
+  tint?: number;
+  texture?: string;
+}
+
 /**
  * "The Error": patrols, throws null/NaN in an arc, then stuns itself for a
  * short window. Only a stomp during the stun deals damage. Each lost HP flips
@@ -25,12 +30,15 @@ export class Boss extends Enemy {
   private dir = -1;
   private shotSide = 0;
 
-  constructor(scene: GameScene, x: number, y: number) {
-    super(scene, x, y, TEX.boss, 0);
+  constructor(scene: GameScene, x: number, y: number, options: BossOptions = {}) {
+    const key = options.texture ?? (scene.textures.exists('asset-boss-main') ? 'asset-boss-main' : TEX.boss);
+    super(scene, x, y, key, 0);
     this.points = 500;
+    if (this.width > 72 || this.height > 72) this.setDisplaySize(72, 72);
     this.body.setSize(56, 56);
-    this.body.setOffset(4, 4);
+    this.body.setOffset(Math.max(0, (this.displayWidth - 56) / 2), Math.max(0, (this.displayHeight - 56) / 2));
     this.body.setCollideWorldBounds(true);
+    if (typeof options.tint === 'number') this.setTint(options.tint);
     scene.groups.enemies.add(this);
 
     this.modeUntil = scene.time.now + BOSS_TUNING.attackMs;

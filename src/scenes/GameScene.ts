@@ -13,7 +13,7 @@ import { TEX } from '@/core/textures';
 import { createPlayer } from '@/content/player';
 import type { Coin } from '@/entities/Coin';
 import type { Enemy } from '@/entities/Enemy';
-import type { Boss } from '@/entities/enemies/Boss';
+import { Boss } from '@/entities/enemies/Boss';
 import type { Goal } from '@/entities/Goal';
 import type { MovingPlatform } from '@/entities/MovingPlatform';
 import type { Npc } from '@/entities/Npc';
@@ -24,7 +24,7 @@ import { Projectile } from '@/entities/Projectile';
 import { SeasonPickup } from '@/entities/SeasonPickup';
 import type { Spring } from '@/entities/Spring';
 import { hardcore } from '@/systems/Hardcore';
-import { getLevel, nextSelectableLevel } from '@/levels/worlds';
+import { createRunSeed, getLevel, nextSelectableLevel, resolveRunLevel } from '@/levels/worlds';
 import { gameState } from '@/systems/GameState';
 import { input } from '@/systems/InputManager';
 import { LevelManager } from '@/systems/LevelManager';
@@ -46,6 +46,7 @@ export interface WorldGroups {
 
 interface GameSceneData {
   levelId?: string;
+  seed?: number;
 }
 
 /**
@@ -61,6 +62,7 @@ export class GameScene extends Phaser.Scene {
   player!: Player;
   levelDef!: LevelDef;
   seasonSystem!: SeasonSystem;
+  runSeed = 0;
 
   private finished = false;
   private dying = false;
@@ -81,7 +83,8 @@ export class GameScene extends Phaser.Scene {
 
   create(data: GameSceneData): void {
     const levelId = data.levelId ?? gameState.currentLevelId;
-    const def = getLevel(levelId);
+    this.runSeed = data.seed ?? createRunSeed();
+    const def = resolveRunLevel(levelId, this.runSeed) ?? getLevel(levelId);
     if (!def) {
       this.scene.start(SCENES.LEVEL_SELECT);
       return;
@@ -109,7 +112,7 @@ export class GameScene extends Phaser.Scene {
       hazards: this.physics.add.staticGroup(),
       platforms: this.physics.add.group({ allowGravity: false }),
       powerups: this.physics.add.group({ allowGravity: false }),
-      projectiles: this.physics.add.group({ allowGravity: false }),
+      projectiles: this.physics.add.group({ allowGravity: true }),
     };
 
     this.level = new LevelManager(this, def);
@@ -126,9 +129,7 @@ export class GameScene extends Phaser.Scene {
 
     this.boss = this.groups.enemies
       .getChildren()
-      .find((child) => child instanceof Phaser.GameObjects.Sprite && child.texture?.key === TEX.boss) as
-      | Boss
-      | undefined;
+      .find((child): child is Boss => child instanceof Boss);
 
     this.seasonSystem = new SeasonSystem(this, def.season ?? 'spring');
 
@@ -299,7 +300,7 @@ export class GameScene extends Phaser.Scene {
     this.input.keyboard?.on('keydown-ESC', () => this.pauseGame());
     this.input.keyboard?.on('keydown-P', () => this.pauseGame());
     this.input.keyboard?.on('keydown-R', () => {
-      if (!this.finished) this.scene.restart({ levelId: this.levelDef.id });
+      if (!this.finished) this.scene.restart({ levelId: this.levelDef.id, seed: this.runSeed });
     });
     this.input.keyboard?.on('keydown-H', () => {
       if (hardcore.active) return;
@@ -476,7 +477,7 @@ export class GameScene extends Phaser.Scene {
     this.cameras.main.shake(140, 0.009);
 
     this.time.delayedCall(780, () => {
-      if (alive) this.scene.restart({ levelId: this.levelDef.id });
+      if (alive) this.scene.restart({ levelId: this.levelDef.id, seed: this.runSeed });
       else this.gameOver();
     });
   }

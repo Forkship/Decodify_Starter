@@ -46,12 +46,18 @@ registerEntity('platform.moving', (scene, spec) => {
 });
 
 registerEntity('npc.keeper', (scene, spec) => {
+  const season = scene.levelDef?.season;
+  const seasonTexture = season ? `npc-${season}` : undefined;
+  const texture =
+    typeof spec.texture === 'string'
+      ? spec.texture
+      : seasonTexture && scene.textures.exists(seasonTexture)
+        ? seasonTexture
+        : undefined;
   return new Npc(scene, spec.x, spec.y, {
     name: String(spec.name ?? 'Keeper'),
     lines: Array.isArray(spec.lines) ? spec.lines.map(String) : [],
-    // Optional: `"texture": "npc-smith"` in level JSON after preloading
-    // `assets/npc-smith.png`. See docs/CHARACTERS.md.
-    texture: typeof spec.texture === 'string' ? spec.texture : undefined,
+    texture,
   });
 });
 
@@ -74,9 +80,6 @@ registerEntity('powerup', (scene, spec) => {
     POWERUP_KINDS.includes(kind) ? kind : 'health',
   );
 });
-
-/* The Error: our full boss fight. */
-registerEntity('enemy.boss', (scene, spec) => new Boss(scene, spec.x, spec.y));
 
 /** JSON values arrive as `unknown`; keep only real numbers. */
 function numberOption(value: unknown): number | undefined {
@@ -125,6 +128,15 @@ registerEntity('enemy.shooter', (scene, spec) => {
     fireCooldownMs: numberOption(data.fireCooldownMs),
     range: numberOption(data.range),
     projectileSpeed: numberOption(data.projectileSpeed),
+    texture: textureOption(data),
+  });
+});
+
+/* The Error: seasonal boss with three phases. */
+registerEntity('enemy.boss', (scene, spec) => {
+  const data = spec as Record<string, unknown>;
+  return new Boss(scene, spec.x, spec.y, {
+    tint: numberOption(data.tint),
     texture: textureOption(data),
   });
 });

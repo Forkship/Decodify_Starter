@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Post-level story beats. Kept as plain data so a writer can edit dialogue
  * without touching the ResultScene.
  */
@@ -14,7 +14,7 @@ export const LORE: Record<string, LoreEntry> = {
     tint: 0x7ef2d0,
     lines: [
       'The world compiled fine for years. Then patch v2.0 hit prod on a Friday.',
-      'Spring is the only season that still works. Enjoy it — it is load-bearing.',
+      'Spring is the only season that still works. Enjoy it â€” it is load-bearing.',
       'Something in Core.dll is still calling functions that do not exist.',
     ],
   },
@@ -55,24 +55,6 @@ export const LORE: Record<string, LoreEntry> = {
     ],
   },
   '2-1': {
-    npc: 'Bug Hunter',
-    tint: 0xff8ba5,
-    lines: [
-      'This used to be a clean build. Now the rain and the spikes are in the same commit.',
-      'It is not a regression. It is a resident process with opinions.',
-      'Do not merge its branch. Do not read its stack trace after midnight.',
-    ],
-  },
-  '2-2': {
-    npc: 'Bug Hunter',
-    tint: 0xff8ba5,
-    lines: [
-      'Wind plus springs. Someone wired the physics constants to a random seed.',
-      'We are close. The error is throwing nulls because it cannot throw exceptions.',
-      'Whatever happens in the arena, do not let it rewrite your save file.',
-    ],
-  },
-  '2-3': {
     npc: 'Garbage Collector',
     tint: 0x9a6cff,
     lines: [
