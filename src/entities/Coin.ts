@@ -14,8 +14,8 @@ export class Coin extends Phaser.Physics.Arcade.Image {
 
   collected = false;
 
-  constructor(scene: GameScene, x: number, y: number) {
-    super(scene, x, y, TEX.coin);
+  constructor(scene: GameScene, x: number, y: number, texture: string = TEX.coin) {
+    super(scene, x, y, texture);
     scene.add.existing(this);
     scene.physics.add.existing(this);
 

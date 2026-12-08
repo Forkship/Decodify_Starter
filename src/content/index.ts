@@ -1,27 +1,23 @@
 import { registerEntity } from '@/core/Registry';
+import { ArchiveGuide } from '@/entities/ArchiveGuide';
+import { Checkpoint } from '@/entities/Checkpoint';
 import { Coin } from '@/entities/Coin';
+import { DataShard } from '@/entities/DataShard';
 import { Goal } from '@/entities/Goal';
 import { MovingPlatform } from '@/entities/MovingPlatform';
 import { Npc } from '@/entities/Npc';
+import { PhaseBlock } from '@/entities/PhaseBlock';
+import { PhaseHazard } from '@/entities/PhaseHazard';
+import { ResonanceShard } from '@/entities/ResonanceShard';
+import { SignalDrone } from '@/entities/enemies/SignalDrone';
 import { Walker } from '@/entities/enemies/Walker';
-
-/**
- * ┌──────────────────────────────────────────────────────────────────┐
- * │  YOUR GAME LIVES HERE                                            │
- * └──────────────────────────────────────────────────────────────────┘
- *
- * Every object in a level JSON is created by a factory registered below.
- * `"type": "coin"` in JSON -> the coin factory -> `new Coin(...)`.
- *
- * The built-ins are registered first. Add your own in the PARTICIPANT ZONE.
- *
- * The factory receives pixel coordinates (the level loader has already
- * converted the tile position for you).
- */
+import type { Phase } from '@/types';
 
 /* ------------------------------------------------------------ built-ins */
 
 registerEntity('coin', (scene, spec) => new Coin(scene, spec.x, spec.y));
+
+registerEntity('pickup.echo-shard', (scene, spec) => new ResonanceShard(scene, spec.x, spec.y));
 
 registerEntity('enemy.walker', (scene, spec) => new Walker(scene, spec.x, spec.y));
 
@@ -39,47 +35,49 @@ registerEntity('npc.keeper', (scene, spec) => {
   return new Npc(scene, spec.x, spec.y, {
     name: String(spec.name ?? 'Keeper'),
     lines: Array.isArray(spec.lines) ? spec.lines.map(String) : [],
-    // Optional: `"texture": "npc-smith"` in level JSON after preloading
-    // `assets/npc-smith.png`. See docs/CHARACTERS.md.
     texture: typeof spec.texture === 'string' ? spec.texture : undefined,
   });
 });
 
-/* ------------------------------------------------- PARTICIPANT ZONE ___ */
+registerEntity('npc.archive-guide', (scene, spec) => {
+  return new ArchiveGuide(scene, spec.x, spec.y, {
+    name: String(spec.name ?? 'Aster'),
+    lines: Array.isArray(spec.lines) ? spec.lines.map(String) : [],
+  });
+});
 
-// TODO(workshop): register your NPC here (challenge 1).
-// TODO(workshop): register your enemy here (challenge 2).
-// TODO(workshop): register your collectible here (challenge 6).
-//
-// One line each. The walkthroughs are in docs/CHALLENGES.md.
-//
-// Pattern:
-//   import { MyThing } from '@/entities/MyThing';
-//   registerEntity('my.thing', (scene, spec) => new MyThing(scene, spec.x, spec.y));
+/* ------------------------------------------------- DECODIFY CUSTOM ENTITIES */
 
-/**
- * A second NPC type. Copy this pattern for your own characters.
- *
- *   import { Npc } from '@/entities/Npc';
- *
- *   registerEntity('npc.smith', (scene, spec) =>
- *     new Npc(scene, spec.x, spec.y, {
- *       name: 'Smith',
- *       lines: ['I fix things.', 'Mostly things I broke.'],
- *     }),
- *   );
- *
- * Then in any level JSON:
- *
- *   { "type": "npc.smith", "x": 12, "y": 13 }
- */
+registerEntity('phase.block', (scene, spec) => {
+  const phase: Phase = spec.phase === 'beta' ? 'beta' : 'alpha';
+  return new PhaseBlock(scene, spec.x, spec.y, phase);
+});
 
-/**
- * Your first enemy. Copy `Walker` (src/entities/enemies/Walker.ts) to a new
- * file, change how it moves, then register it here.
- *
- *   import { MySlime } from '@/entities/enemies/MySlime';
- *   registerEntity('enemy.slime', (scene, spec) => new MySlime(scene, spec.x, spec.y));
- */
+registerEntity('phase.hazard', (scene, spec) => {
+  const phase: Phase = spec.phase === 'beta' ? 'beta' : 'alpha';
+  return new PhaseHazard(scene, spec.x, spec.y, phase);
+});
 
-// Nothing else needed: importing this file runs the registrations.
+registerEntity('checkpoint', (scene, spec) => {
+  const cp = new Checkpoint(scene, spec.x, spec.y);
+  if (scene.isCheckpointActive(cp.respawnX, cp.respawnY)) {
+    cp.activate(true);
+  }
+  return cp;
+});
+
+registerEntity('collectible.datashard', (scene, spec) => {
+  const shardId = `${Math.round(spec.x)}:${Math.round(spec.y)}`;
+  const shard = new DataShard(scene, spec.x, spec.y, shardId);
+  if (scene.isShardCollected(shardId)) {
+    shard.markAlreadyCollected();
+  }
+  return shard;
+});
+
+registerEntity('enemy.drone', (scene, spec) => {
+  return new SignalDrone(scene, spec.x, spec.y, {
+    rangePx: typeof spec.range === 'number' ? spec.range * 32 : undefined,
+    speed: typeof spec.speed === 'number' ? spec.speed : undefined,
+  });
+});

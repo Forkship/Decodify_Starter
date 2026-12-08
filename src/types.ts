@@ -8,6 +8,9 @@
 /** The kinds of tile the level loader understands. */
 export type TileKind = 'solid' | 'oneway' | 'spike' | 'spring';
 
+/** Active signal frequency for Phase Shift mechanics. */
+export type Phase = 'alpha' | 'beta';
+
 /** A point in **tile** units (fractional values are allowed). */
 export interface TilePoint {
   x: number;
@@ -49,7 +52,7 @@ export interface LevelDef {
   hint?: string;
 }
 
-export type ThemeName = 'meadow' | 'cave' | 'dusk';
+export type ThemeName = 'meadow' | 'cave' | 'dusk' | 'cipher' | 'crystal' | 'eclipse';
 
 /** Theme colours + which tile textures to draw. */
 export interface Theme {
@@ -58,6 +61,8 @@ export interface Theme {
   hillNear: number;
   cloud: number;
   accent: number;
+  /** Optional star colour for night worlds. */
+  sparkle?: number;
 }
 
 /** Payloads for the global event bus. Add your own events here. */
@@ -65,6 +70,12 @@ export interface GameEvents {
   'coins:changed': { coins: number };
   'lives:changed': { lives: number };
   'score:changed': { score: number };
+  'shards:changed': { shards: number; total: number };
+  'phase:changed': { phase: Phase };
+  'phase:blocked': Record<string, never>;
+  'dash:changed': { ready: boolean };
+  'audio:muted': { muted: boolean };
+  'timer:tick': { elapsedMs: number };
   'level:started': {
     levelId: string;
     name: string;
@@ -86,4 +97,8 @@ export interface RunResult {
   coins: number;
   score: number;
   lives: number;
+  shards?: number;
+  totalShards?: number;
+  timeMs?: number;
+  isNewBest?: boolean;
 }
