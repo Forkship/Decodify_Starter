@@ -116,17 +116,17 @@ test('judge shortcut U unlocks World 2, Phase Shift and Signal Dash work, and AI
   await page.waitForTimeout(350);
   expect(await activeScenes(page)).toContain('LevelSelect');
 
-  // Press U to unlock all 5 campaign levels.
+  // Press U to unlock all 7 campaign levels.
   await page.keyboard.press('KeyU');
   await page.waitForTimeout(350);
 
-  // Quick-launch 4th level (2-1 Phase Shift) via Digit4.
-  await page.keyboard.press('Digit4');
+  // Quick-launch 6th level (3-1 Phase Shift) via Digit6.
+  await page.keyboard.press('Digit6');
   await page.waitForFunction(
     () => {
       const game = (window as { __DECODIFY__?: any }).__DECODIFY__;
       const scene = game.scene.getScene('Game');
-      return game.scene.isActive('Game') && scene?.levelDef?.id === '2-1';
+      return game.scene.isActive('Game') && scene?.levelDef?.id === '3-1';
     },
     null,
     { timeout: 8000 },

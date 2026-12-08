@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { DEPTH, GAME } from '@/config/game';
 import { createEntity } from '@/core/Registry';
-import { TEX } from '@/core/textures';
+import { TEX, tileTexturesFor } from '@/core/textures';
 import { levelHeight, levelWidth, kindForChar } from '@/data/legend';
 import { Spring } from '@/entities/Spring';
 import { Spikes } from '@/entities/Spikes';
@@ -71,7 +71,7 @@ export class LevelManager {
   }
 
   private buildTiles(): void {
-    const isCipher = this.def.theme === 'cipher';
+    const tileTextures = tileTexturesFor(this.def.theme);
     for (let y = 0; y < this.heightTiles; y++) {
       for (let x = 0; x < this.widthTiles; x++) {
         const kind = this.kindAt(x, y);
@@ -84,18 +84,13 @@ export class LevelManager {
           case 'solid': {
             this.solidGrid.add(`${x},${y}`);
             const exposedTop = this.kindAt(x, y - 1) !== 'solid';
-            const key = isCipher
-              ? exposedTop
-                ? TEX.tileCipherTop
-                : TEX.tileCipherBody
-              : exposedTop
-                ? TEX.tileGrass
-                : TEX.tileDirt;
-            this.scene.add.image(px, py, key).setDepth(DEPTH.tiles);
+            this.scene.add
+              .image(px, py, exposedTop ? tileTextures.grass : tileTextures.dirt)
+              .setDepth(DEPTH.tiles);
             break;
           }
           case 'oneway':
-            this.scene.add.image(px, py, TEX.tileOneway).setDepth(DEPTH.oneway);
+            this.scene.add.image(px, py, tileTextures.oneway).setDepth(DEPTH.oneway);
             break;
           case 'spike':
             this.spawned.push(new Spikes(this.scene, px, py));

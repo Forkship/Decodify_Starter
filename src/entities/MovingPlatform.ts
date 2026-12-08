@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { DEPTH, GAME } from '@/config/game';
 import { TEX } from '@/core/textures';
+import { resolveTheme } from '@/config/theme';
 import type { GameScene } from '@/scenes/GameScene';
 
 export interface MovingPlatformOptions {
@@ -28,6 +29,7 @@ export class MovingPlatform extends Phaser.Physics.Arcade.Image {
     scene.add.existing(this);
     scene.physics.add.existing(this);
     this.setDepth(DEPTH.platforms);
+    this.setTint(resolveTheme(scene.levelDef.theme).accent);
 
     // Join the physics group *before* configuring the body. A Physics Group
     // applies its own defaults (immovable: false) when a body is added, so

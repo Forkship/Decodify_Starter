@@ -5,6 +5,7 @@ import { generateCipherStage } from '@/ai/decodifyAi';
 import { createBackground } from '@/core/background';
 import { registerLevel, WORLDS, type World } from '@/levels/worlds';
 import { save } from '@/systems/SaveManager';
+import { audio } from '@/systems/AudioManager';
 import { gameState } from '@/systems/GameState';
 import type { LevelDef } from '@/types';
 
@@ -32,14 +33,16 @@ export class LevelSelectScene extends Phaser.Scene {
   create(): void {
     this.cards = [];
     this.aiBusy = false;
+    audio.attachScene(this);
+    audio.startMenuBgm();
 
     const theme = resolveTheme('cipher');
     createBackground(this, theme, GAME.WIDTH, 'cipher');
 
     this.add
-      .text(GAME.WIDTH / 2, 42, 'Choose a Level', {
+      .text(GAME.WIDTH / 2, 28, 'THE ARCHIVE · CHOOSE A STAGE', {
         fontFamily: GAME.FONT,
-        fontSize: '36px',
+        fontSize: '30px',
         fontStyle: 'bold',
         color: '#ffffff',
         stroke: '#0b1220',
@@ -48,27 +51,27 @@ export class LevelSelectScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     this.add
-      .text(GAME.WIDTH / 2, 76, 'Beat a stage to unlock the next  ·  Press U to unlock all', {
+      .text(GAME.WIDTH / 2, 56, 'Beat a stage to unlock the next  ·  Press U to unlock all', {
         fontFamily: GAME.FONT,
-        fontSize: '14px',
+        fontSize: '13px',
         color: '#cbd5e1',
       })
       .setOrigin(0.5);
 
-    const rowBaseY = 112;
-    const rowSpacing = 172;
+    const rowBaseY = 84;
+    const rowSpacing = 120;
     WORLDS.forEach((world, worldIndex) => {
       const labelY = rowBaseY + worldIndex * rowSpacing;
       this.add
         .text(GAME.WIDTH / 2, labelY, `WORLD ${world.id} — ${world.name.toUpperCase()}`, {
           fontFamily: GAME.MONO,
-          fontSize: '13px',
-          color: '#7dd3fc',
+          fontSize: '12px',
+          color: worldIndex === 1 ? '#8fffea' : '#7dd3fc',
         })
         .setOrigin(0.5);
 
       world.levels.forEach((level, localIndex) => {
-        this.createCard(world, level, localIndex, labelY + 80);
+        this.createCard(world, level, localIndex, labelY + 56);
       });
     });
 
@@ -77,8 +80,8 @@ export class LevelSelectScene extends Phaser.Scene {
     this.add
       .text(
         GAME.WIDTH / 2,
-        GAME.HEIGHT - 22,
-        '← →  select    ENTER  play    1-9  quick play    G  AI stage    U  unlock all    ESC  back',
+        GAME.HEIGHT - 20,
+        '← →  select    ENTER  play    1-7  quick play    G  AI stage    U  unlock all    ESC  back',
         { fontFamily: GAME.MONO, fontSize: '12px', color: '#cbd5e1' },
       )
       .setOrigin(0.5);
@@ -108,9 +111,9 @@ export class LevelSelectScene extends Phaser.Scene {
 
   private createCard(world: World, level: LevelDef, localIndex: number, y: number): void {
     const unlocked = save.isUnlocked(level.id);
-    const width = 228;
-    const height = 124;
-    const gap = 26;
+    const width = world.levels.length >= 3 ? 216 : 254;
+    const height = 84;
+    const gap = 22;
     const total = world.levels.length * width + (world.levels.length - 1) * gap;
     const x = GAME.WIDTH / 2 - total / 2 + width / 2 + localIndex * (width + gap);
 
@@ -118,38 +121,38 @@ export class LevelSelectScene extends Phaser.Scene {
     frame.setStrokeStyle(2, 0xffffff, 0.2);
 
     const number = this.add
-      .text(0, -height / 2 + 8, level.id, {
+      .text(0, -height / 2 + 6, level.id, {
         fontFamily: GAME.MONO,
-        fontSize: '12px',
+        fontSize: '11px',
         color: '#94a3b8',
       })
       .setOrigin(0.5, 0);
 
     const name = this.add
-      .text(0, -16, level.name, {
+      .text(0, -10, level.name, {
         fontFamily: GAME.FONT,
-        fontSize: '20px',
+        fontSize: '17px',
         color: unlocked ? '#ffffff' : '#7d8ea6',
         align: 'center',
-        wordWrap: { width: width - 24 },
+        wordWrap: { width: width - 20 },
       })
       .setOrigin(0.5);
 
     const best = save.bestFor(level.id);
     const shardNote = best?.shards !== undefined ? ` · ◆${best.shards}` : '';
     const stats = this.add
-      .text(0, 18, best ? `${best.coins}c · ${best.score}pts${shardNote}` : 'not played yet', {
+      .text(0, 12, best ? `${best.coins}c · ${best.score}pts${shardNote}` : 'not played yet', {
         fontFamily: GAME.MONO,
-        fontSize: '11px',
+        fontSize: '10px',
         color: '#b9c9dd',
         align: 'center',
       })
       .setOrigin(0.5);
 
     const badge = this.add
-      .text(0, height / 2 - 20, unlocked ? 'PLAY' : 'LOCKED', {
+      .text(0, height / 2 - 14, unlocked ? 'PLAY' : 'LOCKED', {
         fontFamily: GAME.FONT,
-        fontSize: '13px',
+        fontSize: '12px',
         fontStyle: 'bold',
         color: unlocked ? '#7ef2d0' : '#c98a8a',
       })
@@ -170,9 +173,9 @@ export class LevelSelectScene extends Phaser.Scene {
   }
 
   private createAiButton(): void {
-    const y = GAME.HEIGHT - 64;
+    const y = GAME.HEIGHT - 54;
     const bg = this.add
-      .rectangle(GAME.WIDTH / 2, y, 320, 34, 0x0f2942, 0.95)
+      .rectangle(GAME.WIDTH / 2, y, 320, 32, 0x0f2942, 0.95)
       .setStrokeStyle(2, 0x38bdf8, 0.9)
       .setInteractive({ useHandCursor: true });
 

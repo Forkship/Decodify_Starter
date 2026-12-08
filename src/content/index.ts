@@ -1,4 +1,5 @@
 import { registerEntity } from '@/core/Registry';
+import { ArchiveGuide } from '@/entities/ArchiveGuide';
 import { Checkpoint } from '@/entities/Checkpoint';
 import { Coin } from '@/entities/Coin';
 import { DataShard } from '@/entities/DataShard';
@@ -7,6 +8,7 @@ import { MovingPlatform } from '@/entities/MovingPlatform';
 import { Npc } from '@/entities/Npc';
 import { PhaseBlock } from '@/entities/PhaseBlock';
 import { PhaseHazard } from '@/entities/PhaseHazard';
+import { ResonanceShard } from '@/entities/ResonanceShard';
 import { SignalDrone } from '@/entities/enemies/SignalDrone';
 import { Walker } from '@/entities/enemies/Walker';
 import type { Phase } from '@/types';
@@ -14,6 +16,8 @@ import type { Phase } from '@/types';
 /* ------------------------------------------------------------ built-ins */
 
 registerEntity('coin', (scene, spec) => new Coin(scene, spec.x, spec.y));
+
+registerEntity('pickup.echo-shard', (scene, spec) => new ResonanceShard(scene, spec.x, spec.y));
 
 registerEntity('enemy.walker', (scene, spec) => new Walker(scene, spec.x, spec.y));
 
@@ -32,6 +36,13 @@ registerEntity('npc.keeper', (scene, spec) => {
     name: String(spec.name ?? 'Keeper'),
     lines: Array.isArray(spec.lines) ? spec.lines.map(String) : [],
     texture: typeof spec.texture === 'string' ? spec.texture : undefined,
+  });
+});
+
+registerEntity('npc.archive-guide', (scene, spec) => {
+  return new ArchiveGuide(scene, spec.x, spec.y, {
+    name: String(spec.name ?? 'Aster'),
+    lines: Array.isArray(spec.lines) ? spec.lines.map(String) : [],
   });
 });
 

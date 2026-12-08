@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { seededRandom } from '@/utils/math';
+import type { ThemeName } from '@/types';
 
 export const TEX = {
   hero: 'hero',
@@ -8,6 +9,7 @@ export const TEX = {
   npc: 'npc',
   coin: 'coin',
   shard: 'data-shard',
+  echoShard: 'resonance-shard',
   goal: 'goal',
   spring: 'spring',
   spike: 'spike',
@@ -22,9 +24,96 @@ export const TEX = {
   tileGrass: 'tile-grass',
   tileDirt: 'tile-dirt',
   tileOneway: 'tile-oneway',
+  tileGrassCave: 'tile-grass-cave',
+  tileDirtCave: 'tile-dirt-cave',
+  tileOnewayCave: 'tile-oneway-cave',
+  tileGrassDusk: 'tile-grass-dusk',
+  tileDirtDusk: 'tile-dirt-dusk',
+  tileOnewayDusk: 'tile-oneway-dusk',
+  tileGrassCrystal: 'tile-grass-crystal',
+  tileDirtCrystal: 'tile-dirt-crystal',
+  tileOnewayCrystal: 'tile-oneway-crystal',
+  tileGrassEclipse: 'tile-grass-eclipse',
+  tileDirtEclipse: 'tile-dirt-eclipse',
+  tileOnewayEclipse: 'tile-oneway-eclipse',
   tileCipherTop: 'tile-cipher-top',
   tileCipherBody: 'tile-cipher-body',
+  tileOnewayCipher: 'tile-oneway-cipher',
 } as const;
+
+export interface TileTextureSet {
+  grass: string;
+  dirt: string;
+  oneway: string;
+}
+
+interface TilePalette {
+  dirt: string;
+  grass: string;
+  grassLight: string;
+  platform: string;
+  platformLight: string;
+}
+
+const TILE_SKINS: Record<Exclude<ThemeName, 'cipher'>, { keys: TileTextureSet; colors: TilePalette }> = {
+  meadow: {
+    keys: { grass: TEX.tileGrass, dirt: TEX.tileDirt, oneway: TEX.tileOneway },
+    colors: {
+      dirt: '#7a5230',
+      grass: '#4fae56',
+      grassLight: '#6fd272',
+      platform: '#c98a4b',
+      platformLight: '#e8ab63',
+    },
+  },
+  cave: {
+    keys: { grass: TEX.tileGrassCave, dirt: TEX.tileDirtCave, oneway: TEX.tileOnewayCave },
+    colors: {
+      dirt: '#34364f',
+      grass: '#6470a3',
+      grassLight: '#8b9bd1',
+      platform: '#696895',
+      platformLight: '#9c9bd1',
+    },
+  },
+  dusk: {
+    keys: { grass: TEX.tileGrassDusk, dirt: TEX.tileDirtDusk, oneway: TEX.tileOnewayDusk },
+    colors: {
+      dirt: '#69434b',
+      grass: '#b55a68',
+      grassLight: '#e17c79',
+      platform: '#a85d59',
+      platformLight: '#e49a72',
+    },
+  },
+  crystal: {
+    keys: { grass: TEX.tileGrassCrystal, dirt: TEX.tileDirtCrystal, oneway: TEX.tileOnewayCrystal },
+    colors: {
+      dirt: '#28324d',
+      grass: '#3e9da1',
+      grassLight: '#74e4d1',
+      platform: '#4a668d',
+      platformLight: '#7fcde0',
+    },
+  },
+  eclipse: {
+    keys: { grass: TEX.tileGrassEclipse, dirt: TEX.tileDirtEclipse, oneway: TEX.tileOnewayEclipse },
+    colors: {
+      dirt: '#4b3442',
+      grass: '#906043',
+      grassLight: '#e4ac60',
+      platform: '#765044',
+      platformLight: '#d99b57',
+    },
+  },
+};
+
+export function tileTexturesFor(theme?: string): TileTextureSet {
+  if (theme === 'cipher') {
+    return { grass: TEX.tileCipherTop, dirt: TEX.tileCipherBody, oneway: TEX.tileOnewayCipher };
+  }
+  return (theme && theme in TILE_SKINS ? TILE_SKINS[theme as Exclude<ThemeName, 'cipher'>] : TILE_SKINS.meadow).keys;
+}
 
 export const HERO_FRAME_SIZE = 32;
 export const HERO_FRAME_COUNT = 8;
@@ -66,8 +155,8 @@ function circle(ctx: Ctx, x: number, y: number, r: number): void {
 
 /* ------------------------------------------------------------------ tiles */
 
-function drawDirt(ctx: Ctx): void {
-  ctx.fillStyle = '#7a5230';
+function drawDirt(ctx: Ctx, palette: TilePalette): void {
+  ctx.fillStyle = palette.dirt;
   ctx.fillRect(0, 0, 32, 32);
 
   ctx.fillStyle = 'rgba(0, 0, 0, 0.10)';
@@ -88,17 +177,17 @@ function drawDirt(ctx: Ctx): void {
   ctx.strokeRect(0.5, 0.5, 31, 31);
 }
 
-function drawGrassTop(ctx: Ctx): void {
-  drawDirt(ctx);
+function drawGrassTop(ctx: Ctx, palette: TilePalette): void {
+  drawDirt(ctx, palette);
 
-  ctx.fillStyle = '#4fae56';
+  ctx.fillStyle = palette.grass;
   ctx.fillRect(0, 0, 32, 9);
-  ctx.fillStyle = '#6fd272';
+  ctx.fillStyle = palette.grassLight;
   ctx.fillRect(0, 0, 32, 4);
   ctx.fillStyle = 'rgba(0, 0, 0, 0.12)';
   ctx.fillRect(0, 9, 32, 2);
 
-  ctx.fillStyle = '#4fae56';
+  ctx.fillStyle = palette.grass;
   for (let i = 0; i < 4; i++) {
     const x = 3 + i * 8;
     ctx.fillRect(x, 9, 3, 3);
@@ -126,11 +215,11 @@ function drawCipherTop(ctx: Ctx): void {
   ctx.fillRect(0, 0, 32, 2);
 }
 
-function drawOneway(ctx: Ctx): void {
+function drawOneway(ctx: Ctx, palette: TilePalette): void {
   ctx.clearRect(0, 0, 32, 32);
-  ctx.fillStyle = '#c98a4b';
+  ctx.fillStyle = palette.platform;
   ctx.fillRect(0, 6, 32, 8);
-  ctx.fillStyle = '#e8ab63';
+  ctx.fillStyle = palette.platformLight;
   ctx.fillRect(0, 6, 32, 3);
   ctx.fillStyle = 'rgba(0, 0, 0, 0.18)';
   ctx.fillRect(0, 12, 32, 2);
@@ -273,6 +362,22 @@ function drawDataShard(ctx: Ctx): void {
   ctx.fill();
   ctx.fillStyle = '#ffffff';
   ctx.fillRect(12, 10, 4, 4);
+}
+
+function drawEchoShard(ctx: Ctx): void {
+  ctx.clearRect(0, 0, 24, 24);
+  ctx.save();
+  ctx.translate(12, 12);
+  ctx.rotate(Math.PI / 4);
+  ctx.fillStyle = '#1e6c78';
+  ctx.fillRect(-6, -9, 12, 18);
+  ctx.fillStyle = '#69ead6';
+  ctx.fillRect(-4, -8, 8, 15);
+  ctx.fillStyle = '#d3fff8';
+  ctx.fillRect(-3, -7, 3, 8);
+  ctx.fillStyle = '#399cb0';
+  ctx.fillRect(1, 0, 3, 6);
+  ctx.restore();
 }
 
 function drawCheckpoint(ctx: Ctx, active: boolean): void {
@@ -512,11 +617,22 @@ function drawHero(ctx: Ctx): void {
 /* ------------------------------------------------------------------- entry */
 
 export function createGameTextures(scene: Phaser.Scene): void {
-  makeCanvas(scene, TEX.tileDirt, 32, 32, drawDirt);
-  makeCanvas(scene, TEX.tileGrass, 32, 32, drawGrassTop);
+  for (const { keys, colors } of Object.values(TILE_SKINS)) {
+    makeCanvas(scene, keys.dirt, 32, 32, (ctx) => drawDirt(ctx, colors));
+    makeCanvas(scene, keys.grass, 32, 32, (ctx) => drawGrassTop(ctx, colors));
+    makeCanvas(scene, keys.oneway, 32, 32, (ctx) => drawOneway(ctx, colors));
+  }
   makeCanvas(scene, TEX.tileCipherBody, 32, 32, drawCipherBody);
   makeCanvas(scene, TEX.tileCipherTop, 32, 32, drawCipherTop);
-  makeCanvas(scene, TEX.tileOneway, 32, 32, drawOneway);
+  makeCanvas(scene, TEX.tileOnewayCipher, 32, 32, (ctx) =>
+    drawOneway(ctx, {
+      dirt: '#142038',
+      grass: '#0ea5e9',
+      grassLight: '#7dd3fc',
+      platform: '#0284c7',
+      platformLight: '#38bdf8',
+    }),
+  );
   makeCanvas(scene, TEX.phaseAlpha, 32, 32, (ctx) => drawPhaseBlock(ctx, '#0284c7', '#7dd3fc', 'A'));
   makeCanvas(scene, TEX.phaseBeta, 32, 32, (ctx) => drawPhaseBlock(ctx, '#be185d', '#f9a8d4', 'B'));
   makeCanvas(scene, TEX.laserAlpha, 16, 64, (ctx) => drawLaser(ctx, '#0284c7', '#7dd3fc'));
@@ -526,6 +642,7 @@ export function createGameTextures(scene: Phaser.Scene): void {
   makeCanvas(scene, TEX.platform, 96, 24, drawPlatform);
   makeCanvas(scene, TEX.coin, 24, 24, drawCoin);
   makeCanvas(scene, TEX.shard, 28, 28, drawDataShard);
+  makeCanvas(scene, TEX.echoShard, 24, 24, drawEchoShard);
   makeCanvas(scene, TEX.checkpointOff, 32, 48, (ctx) => drawCheckpoint(ctx, false));
   makeCanvas(scene, TEX.checkpointOn, 32, 48, (ctx) => drawCheckpoint(ctx, true));
   makeCanvas(scene, TEX.goal, 32, 96, drawGoal);

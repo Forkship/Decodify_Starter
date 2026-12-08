@@ -31,7 +31,7 @@ class InputManager {
   private dashQueued = false;
   private phaseQueued = false;
   private muteQueued = false;
-  private touch = { left: false, right: false, jump: false };
+  private touch = { left: false, right: false, jump: false, dash: false };
 
   constructor() {
     if (typeof window === 'undefined') return;
@@ -61,7 +61,7 @@ class InputManager {
 
   private onBlur = (): void => {
     this.held.clear();
-    this.touch.left = this.touch.right = this.touch.jump = false;
+    this.touch.left = this.touch.right = this.touch.jump = this.touch.dash = false;
   };
 
   get left(): boolean {
@@ -110,9 +110,10 @@ class InputManager {
   }
 
   /** Called by on-screen touch buttons. */
-  setTouch(action: 'left' | 'right' | 'jump', down: boolean): void {
+  setTouch(action: 'left' | 'right' | 'jump' | 'dash', down: boolean): void {
     this.touch[action] = down;
     if (action === 'jump' && down) this.jumpQueued = true;
+    if (action === 'dash' && down) this.dashQueued = true;
   }
 
   /** Drop transient state between levels so a held key does not leak. */
@@ -121,6 +122,7 @@ class InputManager {
     this.dashQueued = false;
     this.phaseQueued = false;
     this.muteQueued = false;
+    this.touch.left = this.touch.right = this.touch.jump = this.touch.dash = false;
   }
 
   destroy(): void {

@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { DEPTH, GAME } from '@/config/game';
 import type { Theme, ThemeName } from '@/types';
+import { seededRandom } from '@/utils/math';
 
 /**
  * Theme-aware parallax backdrop:
@@ -72,6 +73,22 @@ export function createBackground(
     const y = 70 + ((seed = (seed * 7 + 5) % 11) / 11) * 110;
     clouds.fillEllipse(x, y, 150, 34);
     clouds.fillEllipse(x + 50, y - 12, 100, 30);
+  }
+
+  if (theme.sparkle) {
+    const sparkleStars = scene.add
+      .graphics()
+      .setScrollFactor(0.08)
+      .setDepth(DEPTH.hills - 1);
+    const rand = seededRandom(Math.floor(widthPx / 32) + theme.sparkle);
+    const count = Math.ceil(widthPx / 18);
+    for (let i = 0; i < count; i++) {
+      const x = rand() * widthPx;
+      const y = 24 + rand() * (GAME.HEIGHT * 0.62);
+      const radius = rand() > 0.88 ? 2 : 1;
+      sparkleStars.fillStyle(theme.sparkle, 0.24 + rand() * 0.5);
+      sparkleStars.fillCircle(x, y, radius);
+    }
   }
 }
 

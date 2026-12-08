@@ -50,11 +50,18 @@ export function aiConfig(): AiConfig {
   };
 }
 
+/** AI remains opt-in so a fresh install never waits on a missing gateway. */
+export function aiEnabled(): boolean {
+  const value = env('VITE_AI_ENABLED')?.toLowerCase();
+  return value === 'true' || value === '1';
+}
+
 /**
- * Ask the gateway for plain text. Returns `null` for every failure (offline,
- * CORS, timeout, bad status, empty reply) so callers can fall back silently.
+ * Ask the gateway for plain text. Returns `null` for every failure (disabled,
+ * offline, CORS, timeout, bad status, empty reply) so callers can fall back silently.
  */
 export async function ask(prompt: string, options: AskOptions = {}): Promise<string | null> {
+  if (!aiEnabled()) return null;
   const { baseUrl, apiKey, model } = aiConfig();
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);

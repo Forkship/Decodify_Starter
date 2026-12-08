@@ -52,7 +52,7 @@ export interface LevelDef {
   hint?: string;
 }
 
-export type ThemeName = 'meadow' | 'cave' | 'dusk' | 'cipher';
+export type ThemeName = 'meadow' | 'cave' | 'dusk' | 'cipher' | 'crystal' | 'eclipse';
 
 /** Theme colours + which tile textures to draw. */
 export interface Theme {
@@ -61,6 +61,8 @@ export interface Theme {
   hillNear: number;
   cloud: number;
   accent: number;
+  /** Optional star colour for night worlds. */
+  sparkle?: number;
 }
 
 /** Payloads for the global event bus. Add your own events here. */

@@ -22,13 +22,13 @@ describe('Decodify Signal & Phase', () => {
     vi.restoreAllMocks();
   });
 
-  it('registers all 5 campaign levels across 2 worlds and every level validates cleanly', () => {
-    expect(WORLDS).toHaveLength(2);
+  it('registers all 7 campaign levels across 3 worlds and every level validates cleanly', () => {
+    expect(WORLDS).toHaveLength(3);
     expect(allLevels().map((l) => l.id)).toEqual(
-      expect.arrayContaining(['1-1', '1-2', '1-3', '2-1', '2-2']),
+      expect.arrayContaining(['1-1', '1-2', '1-3', '2-1', '2-2', '3-1', '3-2']),
     );
 
-    for (const id of ['1-1', '1-2', '1-3', '2-1', '2-2']) {
+    for (const id of ['1-1', '1-2', '1-3', '2-1', '2-2', '3-1', '3-2']) {
       const level = getLevel(id);
       expect(level, `missing level ${id}`).toBeDefined();
       const result = validateLevel(level, id);

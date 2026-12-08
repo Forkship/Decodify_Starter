@@ -149,6 +149,7 @@ export class GameScene extends Phaser.Scene {
       score: gameState.score,
     });
 
+    audio.attachScene(this);
     audio.startBgm();
     this.bindKeys();
     this.startAiEnhancements();
@@ -189,7 +190,7 @@ export class GameScene extends Phaser.Scene {
     this.player.update(time, delta);
     this.carryRiders();
 
-    if (this.player.y > this.level.heightPx + 120) this.killPlayer();
+    if (this.player.y > this.level.heightPx + 120) this.killPlayer(true);
   }
 
   /* ------------------------------------------------------------- setup */
@@ -391,11 +392,13 @@ export class GameScene extends Phaser.Scene {
 
   /* ------------------------------------------------------------- state */
 
-  private killPlayer(): void {
+  private killPlayer(fellOut = false): void {
     if (this.dying || this.finished) return;
     this.dying = true;
 
     this.player.kill();
+    if (fellOut) audio.splash();
+    else audio.hurt();
     gameState.recordDeath();
     const alive = gameState.loseLife();
     this.cameras.main.shake(140, 0.009);
@@ -416,6 +419,8 @@ export class GameScene extends Phaser.Scene {
 
   private gameOver(): void {
     if (this.finished) return;
+    audio.stopBgm();
+    audio.gameover();
     this.time.delayedCall(120, () => this.finishRun('gameover'));
   }
 

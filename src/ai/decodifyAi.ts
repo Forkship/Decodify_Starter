@@ -31,7 +31,7 @@ const VALID_CHUNKS: readonly ChunkId[] = [
   'dual-switch',
 ];
 
-const VALID_THEMES: readonly ThemeName[] = ['cipher', 'dusk', 'cave', 'meadow'];
+const VALID_THEMES: readonly ThemeName[] = ['cipher', 'dusk', 'cave', 'meadow', 'crystal', 'eclipse'];
 
 interface ChunkTemplate {
   rows: string[]; // 13 rows, 10 chars each

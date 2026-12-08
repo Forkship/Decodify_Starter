@@ -76,6 +76,14 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.setDashReady(true);
   }
 
+  /** Refills air dash early (e.g. from a Resonance Shard), clearing cooldown. */
+  rechargeDash(): boolean {
+    const restored = !this.dashReady;
+    this.dashCooldownUntil = 0;
+    this.setDashReady(true);
+    return restored;
+  }
+
   /** Unconditionally ends an active dash and restores gravity. */
   cancelDash(): void {
     if (this.dashUntil > 0) {
@@ -231,7 +239,6 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     if (this.dead) return;
     this.cancelDash();
     this.dead = true;
-    audio.hurt();
     this.body.checkCollision.none = true;
     this.body.setVelocity(0, -260);
     this.body.setAllowGravity(true);

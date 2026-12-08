@@ -236,6 +236,11 @@ export class HudScene extends Phaser.Scene {
 
   private pauseGame(): void {
     if (this.scene.isPaused(SCENES.GAME)) return;
+    audio.stopBgm();
+    const gameScene = this.scene.get(SCENES.GAME);
+    gameScene.events.once('resume', () => {
+      audio.startBgm();
+    });
     this.scene.pause(SCENES.GAME);
     this.scene.launch(SCENES.PAUSE, { levelId: this.levelId });
   }
