@@ -19,11 +19,12 @@ import type { MovingPlatform } from '@/entities/MovingPlatform';
 import type { Npc } from '@/entities/Npc';
 import type { Player } from '@/entities/Player';
 import type { PowerUp } from '@/entities/PowerUp';
-import type { BossProjectile } from '@/entities/BossProjectile';
+import { BossProjectile } from '@/entities/BossProjectile';
 import { SeasonPickup } from '@/entities/SeasonPickup';
+import type { Projectile } from '@/entities/Projectile';
 import type { Spring } from '@/entities/Spring';
 import { hardcore } from '@/systems/Hardcore';
-import { getLevel, nextLevel } from '@/levels/worlds';
+import { createRunSeed, getLevel, nextLevel, resolveRunLevel } from '@/levels/worlds';
 import { gameState } from '@/systems/GameState';
 import { input } from '@/systems/InputManager';
 import { LevelManager } from '@/systems/LevelManager';
@@ -45,6 +46,7 @@ export interface WorldGroups {
 
 interface GameSceneData {
   levelId?: string;
+  seed?: number;
 }
 
 /**
@@ -60,6 +62,7 @@ export class GameScene extends Phaser.Scene {
   player!: Player;
   levelDef!: LevelDef;
   seasonSystem!: SeasonSystem;
+  runSeed = 0;
 
   private finished = false;
   private dying = false;
@@ -79,7 +82,8 @@ export class GameScene extends Phaser.Scene {
 
   create(data: GameSceneData): void {
     const levelId = data.levelId ?? gameState.currentLevelId;
-    const def = getLevel(levelId);
+    this.runSeed = data.seed ?? createRunSeed();
+    const def = resolveRunLevel(levelId, this.runSeed) ?? getLevel(levelId);
     if (!def) {
       this.scene.start(SCENES.LEVEL_SELECT);
       return;
@@ -226,16 +230,27 @@ export class GameScene extends Phaser.Scene {
       this.handleSpring(object as Spring);
     });
 
+    this.physics.add.overlap(this.player, this.groups.projectiles, (_p, object) => {
+      this.handleProjectile(object as BossProjectile | Projectile);
+    });
+
+    this.physics.add.collider(this.groups.projectiles, this.level.solids, (object) => {
+      const projectile = object as BossProjectile | Projectile;
+      if (projectile instanceof BossProjectile) projectile.poof();
+      else projectile.destroy();
+    });
+    this.physics.add.collider(this.groups.projectiles, this.level.oneways, (object) => {
+      const projectile = object as BossProjectile | Projectile;
+      if (projectile instanceof BossProjectile) projectile.poof();
+      else projectile.destroy();
+    });
+
     this.physics.add.overlap(this.player, this.groups.npcs, (_p, object) => {
       (object as Npc).talk(this.time.now);
     });
 
     this.physics.add.overlap(this.player, this.groups.powerups, (_p, object) => {
       this.handlePowerUp(object as PowerUp);
-    });
-
-    this.physics.add.overlap(this.player, this.groups.projectiles, (_p, object) => {
-      this.handleProjectile(object as BossProjectile);
     });
 
     if (this.level.goal) {
@@ -249,7 +264,7 @@ export class GameScene extends Phaser.Scene {
     this.input.keyboard?.on('keydown-ESC', () => this.pauseGame());
     this.input.keyboard?.on('keydown-P', () => this.pauseGame());
     this.input.keyboard?.on('keydown-R', () => {
-      if (!this.finished) this.scene.restart({ levelId: this.levelDef.id });
+      if (!this.finished) this.scene.restart({ levelId: this.levelDef.id, seed: this.runSeed });
     });
     this.input.keyboard?.on('keydown-H', () => {
       if (hardcore.active) return;
@@ -358,14 +373,16 @@ export class GameScene extends Phaser.Scene {
     this.emitPowerUps(now);
   }
 
-  private handleProjectile(projectile: BossProjectile): void {
+  private handleProjectile(projectile: BossProjectile | Projectile): void {
     if (!projectile.active) return;
-    projectile.poof();
+    if (projectile instanceof BossProjectile) projectile.poof();
+    else projectile.destroy();
+
     if (this.shieldCharges > 0) {
       this.consumeShield();
       return;
     }
-    // A thrown null is a normal hit: it costs one life, not the whole level.
+    // A projectile is a normal hit: it costs one life, not the whole level.
     this.damagePlayer(projectile.x, false);
   }
 
@@ -417,7 +434,7 @@ export class GameScene extends Phaser.Scene {
     this.cameras.main.shake(140, 0.009);
 
     this.time.delayedCall(780, () => {
-      if (alive) this.scene.restart({ levelId: this.levelDef.id });
+      if (alive) this.scene.restart({ levelId: this.levelDef.id, seed: this.runSeed });
       else this.gameOver();
     });
   }

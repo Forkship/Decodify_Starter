@@ -36,6 +36,7 @@ export const TEX = {
   boss: 'boss',
   projectileNull: 'projectile-null',
   projectileNaN: 'projectile-nan',
+  enemyBody: 'enemy-body',
   rain: 'particle-rain',
   snow: 'particle-snow',
   leaf: 'particle-leaf',
@@ -506,33 +507,58 @@ function drawNpc(ctx: Ctx): void {
   ctx.fill();
 }
 
-function drawWalker(ctx: Ctx): void {
+interface WalkerPalette {
+  body: string;
+  highlight: string;
+  feet: string;
+  eye: string;
+  pupil: string;
+}
+
+const WALKER_PURPLE: WalkerPalette = {
+  body: '#8f5cf7',
+  highlight: '#b58bff',
+  feet: '#4a2f99',
+  eye: '#ffffff',
+  pupil: '#241a12',
+};
+
+/** Light grey so an emitter/type tint reads cleanly. */
+const WALKER_NEUTRAL: WalkerPalette = {
+  body: '#d8d8d8',
+  highlight: '#f4f4f4',
+  feet: '#8f8f8f',
+  eye: '#ffffff',
+  pupil: '#262626',
+};
+
+function drawWalker(ctx: Ctx, palette: WalkerPalette = WALKER_PURPLE): void {
   // two 32×32 frames side by side
   ctx.clearRect(0, 0, 64, 32);
   const frame = (ox: number, squash: number, footShift: number) => {
     const h = 18 + squash;
     const top = 30 - h;
-    ctx.fillStyle = '#8f5cf7';
+    ctx.fillStyle = palette.body;
     rounded(ctx, ox + 6, top, 20, h, 8);
     ctx.fill();
-    ctx.fillStyle = '#b58bff';
+    ctx.fillStyle = palette.highlight;
     rounded(ctx, ox + 8, top + 2, 16, 7, 5);
     ctx.fill();
 
     // eyes
-    ctx.fillStyle = '#ffffff';
+    ctx.fillStyle = palette.eye;
     circle(ctx, ox + 12, top + 8, 3);
     ctx.fill();
     circle(ctx, ox + 20, top + 8, 3);
     ctx.fill();
-    ctx.fillStyle = '#241a12';
+    ctx.fillStyle = palette.pupil;
     circle(ctx, ox + 12.8, top + 8.4, 1.4);
     ctx.fill();
     circle(ctx, ox + 20.8, top + 8.4, 1.4);
     ctx.fill();
 
     // feet
-    ctx.fillStyle = '#4a2f99';
+    ctx.fillStyle = palette.feet;
     rounded(ctx, ox + 7 + footShift, 27, 7, 4, 2);
     ctx.fill();
     rounded(ctx, ox + 18 - footShift, 27, 7, 4, 2);
@@ -691,7 +717,8 @@ export function createGameTextures(scene: Phaser.Scene): void {
   makeCanvas(scene, TEX.projectileNaN, 34, 24, (ctx) => drawProjectile(ctx, 'NaN', '#ffd166'));
   makeCanvas(scene, TEX.goal, 32, 96, drawGoal);
   makeCanvas(scene, TEX.npc, 32, 32, drawNpc);
-  makeCanvas(scene, TEX.walker, 64, 32, drawWalker);
+  makeCanvas(scene, TEX.walker, 64, 32, (ctx) => drawWalker(ctx));
+  makeCanvas(scene, TEX.enemyBody, 64, 32, (ctx) => drawWalker(ctx, WALKER_NEUTRAL));
   makeCanvas(scene, TEX.particle, 8, 8, (ctx) => {
     circle(ctx, 4, 4, 4);
     ctx.fillStyle = '#ffffff';
@@ -731,6 +758,7 @@ export function createGameTextures(scene: Phaser.Scene): void {
   addStripFrames(scene, TEX.hero, HERO_FRAME_COUNT, HERO_FRAME_SIZE);
 
   addStripFrames(scene, TEX.walker, 2, 32);
+  addStripFrames(scene, TEX.enemyBody, 2, 32);
 }
 
 function addStripFrames(scene: Phaser.Scene, key: string, count: number, size: number): void {

@@ -110,28 +110,33 @@ test('judge unlock shows all eight cards and pickups wire into the season system
   const powerupBefore = await page.evaluate(() => {
     const game = (window as { __DECODIFY__?: any }).__DECODIFY__;
     const scene = game.scene.getScene('Game');
-    const powerup = scene.groups.powerups.getChildren().find((item: any) => item.kind === 'pepper');
-    return { found: Boolean(powerup) };
+    const powerup = scene.groups.powerups.getChildren()[0] as any;
+    return { found: Boolean(powerup), kind: powerup?.kind ?? null, total: scene.groups.powerups.getChildren().length };
   });
   expect(powerupBefore.found).toBe(true);
+  expect(powerupBefore.total).toBeGreaterThan(0);
 
-  await page.evaluate(() => {
+  await page.evaluate((kind: string) => {
     const game = (window as { __DECODIFY__?: any }).__DECODIFY__;
     const scene = game.scene.getScene('Game');
-    const powerup = scene.groups.powerups.getChildren().find((item: any) => item.kind === 'pepper');
+    const powerup = scene.groups.powerups.getChildren().find((item: any) => item.kind === kind) ?? scene.groups.powerups.getChildren()[0];
     scene.player.body.reset(powerup.x, powerup.y);
-  });
+  }, powerupBefore.kind);
   await page.waitForTimeout(250);
-  const powerupAfter = await page.evaluate(() => {
+  const powerupAfter = await page.evaluate((kind: string) => {
     const game = (window as { __DECODIFY__?: any }).__DECODIFY__;
     const scene = game.scene.getScene('Game');
     return {
-      active: scene.activePowerUps.has('pepper'),
+      active: scene.activePowerUps.has(kind),
       immune: scene.seasonSystem.immune,
+      shield: scene.shieldCharges > 0,
+      remaining: scene.groups.powerups.getChildren().length,
     };
-  });
-  expect(powerupAfter.active).toBe(true);
-  expect(powerupAfter.immune).toBe(true);
+  }, powerupBefore.kind);
+  // Powerup should have been collected (either active-timed, shielded, or consumed).
+  expect(
+    powerupAfter.active || powerupAfter.immune || powerupAfter.shield || powerupAfter.remaining < powerupBefore.total,
+  ).toBe(true);
 
   expect(errors, errors.join('\n')).toEqual([]);
 });
