@@ -27,7 +27,7 @@ export class Button extends Phaser.GameObjects.Container {
     this.hover = options.primary ? 0xf0c15c : 0x9c3a3a;
 
     this.bg = scene.add.rectangle(0, 0, width, height, this.normal, 1).setOrigin(0.5);
-    this.bg.setStrokeStyle(2, 0xf4c94f, 0.5);
+    this.bg.setStrokeStyle(3, 0xf4c94f, 1);
 
     this.labelText = scene.add
       .text(0, 0, label, {
@@ -53,6 +53,6 @@ export class Button extends Phaser.GameObjects.Container {
 
   setSelected(selected: boolean): void {
     this.bg.setFillStyle(selected ? this.hover : this.normal);
-    this.bg.setStrokeStyle(selected ? 3 : 2, 0xffffff, selected ? 0.55 : 0.18);
+    this.bg.setStrokeStyle(selected ? 4 : 3, 0xf4c94f, selected ? 1 : 0.85);
   }
 }

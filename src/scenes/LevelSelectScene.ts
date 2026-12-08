@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
-import { GAME, SCENES } from '@/config/game';
+import { DEPTH, GAME, SCENES } from '@/config/game';
 import { resolveTheme } from '@/config/theme';
-import { createBackground } from '@/core/background';
+import { BG_KEY, createBackground } from '@/core/background';
 import { WORLDS } from '@/levels/worlds';
 import { save } from '@/systems/SaveManager';
 import { gameState } from '@/systems/GameState';
@@ -62,7 +62,8 @@ export class LevelSelectScene extends Phaser.Scene {
 
   create(): void {
     const theme = resolveTheme('meadow');
-    createBackground(this, theme, GAME.WIDTH);
+    createBackground(this, theme, GAME.WIDTH, '1-1');
+    this.add.rectangle(0, 0, GAME.WIDTH, GAME.HEIGHT, 0x2a0d14, 0.6).setOrigin(0).setDepth(DEPTH.hills + 1);
 
     this.add
       .text(GAME.WIDTH / 2, 54, 'Choose a Level', {
@@ -128,6 +129,32 @@ export class LevelSelectScene extends Phaser.Scene {
     return GAME.WIDTH / 2 - totalWidth / 2 + CARD_WIDTH / 2 + index * (CARD_WIDTH + CARD_GAP);
   }
 
+  /** Real level art, cropped to a gold-framed thumbnail with a number plate. */
+  private thumb(levelId: string, dim: boolean): Phaser.GameObjects.GameObject[] {
+    const w = CARD_WIDTH - 16;
+    const h = 74;
+    const cy = -CARD_HEIGHT / 2 + 8 + h / 2;
+    const img = this.add.image(0, cy, BG_KEY[levelId]?.key ?? 'bg-court');
+    img.setScale(Math.max(w / img.width, h / img.height));
+    const tint = BG_KEY[levelId]?.tint;
+    if (tint !== undefined) img.setTint(tint);
+    if (dim) img.setTint(0x777777);
+    const mask = this.add.rectangle(0, cy, w, h, 0xffffff, 0).setOrigin(0.5).setVisible(false);
+    img.setCrop(
+      (img.width - w / img.scaleX) / 2,
+      (img.height - h / img.scaleY) / 2,
+      w / img.scaleX,
+      h / img.scaleY,
+    );
+    mask.destroy();
+    const border = this.add.rectangle(0, cy, w, h).setStrokeStyle(2, 0xf4c94f, 1);
+    const plate = this.add.rectangle(-w / 2 + 16, cy - h / 2 + 11, 28, 18, 0x5c1a26, 1).setStrokeStyle(1, 0xf4c94f, 1);
+    const num = this.add
+      .text(-w / 2 + 16, cy - h / 2 + 11, levelId, { fontFamily: GAME.MONO, fontSize: '11px', color: '#fff3dc' })
+      .setOrigin(0.5);
+    return [img, border, plate, num];
+  }
+
   private createLevelCard(level: LevelDef, index: number, total: number, y: number): void {
     const unlocked = save.isUnlocked(level.id);
     const x = this.cardX(index, total);
@@ -137,20 +164,10 @@ export class LevelSelectScene extends Phaser.Scene {
       .setOrigin(0.5);
     frame.setStrokeStyle(2, 0xf4c94f, 0.3);
 
-    const swatch = this.add
-      .rectangle(0, -CARD_HEIGHT / 2 + 34, CARD_WIDTH - 16, 54, resolveTheme(level.theme).hillNear, 1)
-      .setOrigin(0.5);
-
-    const number = this.add
-      .text(0, -CARD_HEIGHT / 2 + 6, level.id, {
-        fontFamily: GAME.MONO,
-        fontSize: '11px',
-        color: '#f4c94f',
-      })
-      .setOrigin(0.5, 0);
+    const art = this.thumb(level.id, !unlocked);
 
     const name = this.add
-      .text(0, -6, level.name, {
+      .text(0, 14, level.name, {
         fontFamily: GAME.FONT,
         fontSize: '14px',
         color: unlocked ? '#fff3dc' : '#8a7a66',
@@ -161,7 +178,7 @@ export class LevelSelectScene extends Phaser.Scene {
 
     const best = save.bestFor(level.id);
     const stats = this.add
-      .text(0, 38, best ? `best  ${best.coins}c · ${best.score}pt` : 'not played yet', {
+      .text(0, 58, best ? `best  ${best.coins}c · ${best.score}pt` : 'not played yet', {
         fontFamily: GAME.MONO,
         fontSize: '10px',
         color: '#d8c3a5',
@@ -169,8 +186,18 @@ export class LevelSelectScene extends Phaser.Scene {
       })
       .setOrigin(0.5);
 
+    const coinTotal = (level.objects ?? []).filter((o) => o.type === 'coin').length;
+    const earned = !best ? 0 : best.coins >= coinTotal && coinTotal > 0 ? 3 : best.coins * 2 >= coinTotal ? 2 : 1;
+    const stars = this.add
+      .text(0, 42, '★'.repeat(earned) + '☆'.repeat(3 - earned), {
+        fontFamily: GAME.FONT,
+        fontSize: '16px',
+        color: earned ? '#f4c94f' : '#6b5d4d',
+      })
+      .setOrigin(0.5);
+
     const badge = this.add
-      .text(0, CARD_HEIGHT / 2 - 16, unlocked ? 'PLAY' : 'LOCKED', {
+      .text(0, CARD_HEIGHT / 2 - 12, unlocked ? 'PLAY' : 'LOCKED', {
         fontFamily: GAME.FONT,
         fontSize: '13px',
         fontStyle: 'bold',
@@ -178,7 +205,7 @@ export class LevelSelectScene extends Phaser.Scene {
       })
       .setOrigin(0.5);
 
-    const container = this.add.container(x, y, [frame, swatch, number, name, stats, badge]);
+    const container = this.add.container(x, y, [frame, ...art, name, stars, stats, badge]);
     container.setSize(CARD_WIDTH, CARD_HEIGHT);
     container.setInteractive({ useHandCursor: true });
 
@@ -200,20 +227,10 @@ export class LevelSelectScene extends Phaser.Scene {
       .setOrigin(0.5);
     frame.setStrokeStyle(2, 0xffffff, 0.12);
 
-    const swatch = this.add
-      .rectangle(0, -CARD_HEIGHT / 2 + 34, CARD_WIDTH - 16, 54, preview.swatch, 0.85)
-      .setOrigin(0.5);
-
-    const number = this.add
-      .text(0, -CARD_HEIGHT / 2 + 6, preview.id, {
-        fontFamily: GAME.MONO,
-        fontSize: '11px',
-        color: '#8a7a66',
-      })
-      .setOrigin(0.5, 0);
+    const art = this.thumb(preview.id, true);
 
     const name = this.add
-      .text(0, -6, preview.name, {
+      .text(0, 14, preview.name, {
         fontFamily: GAME.FONT,
         fontSize: '13px',
         color: '#9c8a74',
@@ -223,7 +240,7 @@ export class LevelSelectScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     const desc = this.add
-      .text(0, 40, preview.description, {
+      .text(0, 54, preview.description, {
         fontFamily: GAME.MONO,
         fontSize: '8px',
         color: '#6b5d4d',
@@ -234,7 +251,7 @@ export class LevelSelectScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     const badge = this.add
-      .text(0, CARD_HEIGHT / 2 - 14, 'COMING SOON', {
+      .text(0, CARD_HEIGHT / 2 - 10, 'COMING SOON', {
         fontFamily: GAME.FONT,
         fontSize: '11px',
         fontStyle: 'bold',
@@ -242,7 +259,7 @@ export class LevelSelectScene extends Phaser.Scene {
       })
       .setOrigin(0.5);
 
-    const container = this.add.container(x, y, [frame, swatch, number, name, desc, badge]);
+    const container = this.add.container(x, y, [frame, ...art, name, desc, badge]);
     container.setSize(CARD_WIDTH, CARD_HEIGHT);
     container.setInteractive({ useHandCursor: true });
 

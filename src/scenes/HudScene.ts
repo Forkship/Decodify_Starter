@@ -30,43 +30,48 @@ export class HudScene extends Phaser.Scene {
     const level = getLevel(this.levelId);
 
     this.add
-      .rectangle(0, 0, GAME.WIDTH, 54, 0x0b1220, 0.5)
+      .rectangle(0, 0, GAME.WIDTH, 36, 0x5c1a26, 0.88)
+      .setOrigin(0)
+      .setScrollFactor(0)
+      .setDepth(DEPTH.hud - 1);
+    this.add
+      .rectangle(0, 36, GAME.WIDTH, 2, 0xf4c94f, 1)
       .setOrigin(0)
       .setScrollFactor(0)
       .setDepth(DEPTH.hud - 1);
 
-    this.add.image(30, 27, TEX.coin).setScrollFactor(0).setDepth(DEPTH.hud);
+    this.add.image(24, 18, TEX.coin).setScrollFactor(0).setDepth(DEPTH.hud);
 
     this.coinsText = this.add
-      .text(48, 27, '', { fontFamily: GAME.FONT, fontSize: '18px', color: '#ffe9a8' })
+      .text(40, 18, '', { fontFamily: GAME.FONT, fontSize: '16px', color: '#f4c94f' })
       .setOrigin(0, 0.5)
       .setDepth(DEPTH.hud);
 
     this.scoreText = this.add
-      .text(136, 27, '', { fontFamily: GAME.MONO, fontSize: '14px', color: '#dbe7ff' })
+      .text(120, 18, '', { fontFamily: GAME.MONO, fontSize: '13px', color: '#fff3dc' })
       .setOrigin(0, 0.5)
       .setDepth(DEPTH.hud);
 
     this.add
-      .text(GAME.WIDTH / 2, 16, level?.name ?? '', {
+      .text(GAME.WIDTH / 2, 18, level?.name ?? '', {
         fontFamily: GAME.FONT,
-        fontSize: '17px',
-        color: '#ffffff',
+        fontSize: '15px',
+        color: '#fff3dc',
       })
-      .setOrigin(0.5, 0)
+      .setOrigin(0.5)
       .setDepth(DEPTH.hud)
       .setShadow(0, 2, '#00000088', 3);
 
     this.livesText = this.add
-      .text(GAME.WIDTH - 62, 27, '', { fontFamily: GAME.FONT, fontSize: '20px', color: '#ff8ba5' })
+      .text(GAME.WIDTH - 52, 18, '', { fontFamily: GAME.FONT, fontSize: '17px', color: '#ff8ba5' })
       .setOrigin(1, 0.5)
       .setDepth(DEPTH.hud);
 
     this.add
-      .text(GAME.WIDTH - 24, 27, '❚❚', {
+      .text(GAME.WIDTH - 20, 18, '❚❚', {
         fontFamily: GAME.MONO,
-        fontSize: '16px',
-        color: '#ffffff',
+        fontSize: '14px',
+        color: '#f4c94f',
       })
       .setOrigin(0.5)
       .setDepth(DEPTH.hud)
@@ -78,7 +83,7 @@ export class HudScene extends Phaser.Scene {
         fontFamily: GAME.FONT,
         fontSize: '16px',
         color: '#ffffff',
-        backgroundColor: '#0b1220cc',
+        backgroundColor: '#5c1a26dd',
         padding: { x: 14, y: 8 },
         align: 'center',
         wordWrap: { width: 620 },

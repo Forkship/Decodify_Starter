@@ -2,14 +2,40 @@ import Phaser from 'phaser';
 import { DEPTH, GAME } from '@/config/game';
 import type { Theme } from '@/types';
 
-/**
- * Cheap parallax backdrop: three layers of palace-dome silhouettes at
- * different scroll factors. No textures, no assets — the Bengali skyline
- * reads from shape alone, recoloured per theme.
- */
-export function createBackground(scene: Phaser.Scene, theme: Theme, widthPx: number): void {
-  scene.cameras.main.setBackgroundColor(theme.sky);
+/** Level id -> backdrop texture (see PreloadScene) and optional mood tint. */
+export const BG_KEY: Record<string, { key: string; tint?: number }> = {
+  '1-1': { key: 'bg-court' },
+  '1-2': { key: 'bg-court', tint: 0x8a6a9a }, // Palace Interior art pending: dusk-tinted court
+  '1-3': { key: 'bg-market' },
+  '1-4': { key: 'bg-haunted' },
+  '1-5': { key: 'bg-court', tint: 0xffd27a }, // Throne Hall art pending: gold-tinted court
+};
 
+/**
+ * Backdrop: the level's painted illustration, scaled to the canvas height and
+ * drifting slowly across its own width so it never tiles or stretches. Falls
+ * back to the dome silhouettes if the image is missing.
+ */
+export function createBackground(
+  scene: Phaser.Scene,
+  theme: Theme,
+  widthPx: number,
+  levelId = '',
+): void {
+  scene.cameras.main.setBackgroundColor(theme.sky);
+  const entry = BG_KEY[levelId];
+  if (entry && scene.textures.exists(entry.key)) {
+    const img = scene.add.image(0, 0, entry.key).setOrigin(0, 0).setDepth(DEPTH.hills);
+    img.setScale(GAME.HEIGHT / img.height);
+    if (entry.tint !== undefined) img.setTint(entry.tint);
+    const travel = Math.max(1, widthPx - GAME.WIDTH);
+    img.setScrollFactor(Math.max(0, (img.displayWidth - GAME.WIDTH) / travel));
+    return;
+  }
+  createDomes(scene, theme, widthPx);
+}
+
+function createDomes(scene: Phaser.Scene, theme: Theme, widthPx: number): void {
   // Sun, pinned to the camera.
   const sun = scene.add
     .graphics()

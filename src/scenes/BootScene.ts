@@ -46,6 +46,9 @@ export class PreloadScene extends Phaser.Scene {
     this.load.image(TEX.raja, 'assets/raja.png');
     this.load.image(TEX.montri, 'assets/montri.png');
     this.load.image(TEX.coin, 'assets/coin.png');
+    this.load.image('bg-court', 'assets/backgrounds/court.png');
+    this.load.image('bg-market', 'assets/backgrounds/market.png');
+    this.load.image('bg-haunted', 'assets/backgrounds/haunted.png');
 
     // Ready-made examples live in public/assets/demo-*.png. Uncomment to try
     // them before drawing your own (see docs/CHARACTERS.md).
@@ -93,7 +96,8 @@ export class TitleScene extends Phaser.Scene {
 
   create(): void {
     const theme = resolveTheme('meadow');
-    createBackground(this, theme, GAME.WIDTH);
+    createBackground(this, theme, GAME.WIDTH, '1-1');
+    this.add.rectangle(0, 0, GAME.WIDTH, GAME.HEIGHT, 0x2a0d14, 0.35).setOrigin(0).setDepth(DEPTH.hills + 1);
 
     const centerX = GAME.WIDTH / 2;
 
@@ -112,8 +116,11 @@ export class TitleScene extends Phaser.Scene {
     this.add
       .text(centerX, 142, "Gopal Bhar: The Royal Trouble", {
         fontFamily: GAME.FONT,
-        fontSize: '20px',
+        fontSize: '24px',
+        fontStyle: 'bold',
         color: '#f4c94f',
+        stroke: '#5c1a26',
+        strokeThickness: 5,
       })
       .setOrigin(0.5);
 
