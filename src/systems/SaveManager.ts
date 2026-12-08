@@ -12,18 +12,26 @@ export interface BestEntry {
   score: number;
 }
 
+export interface SaveSettings {
+  music: boolean;
+  sfx: boolean;
+}
+
 export interface SaveData {
   version: 1;
   /** Level ids the player may enter. */
   unlocked: string[];
   /** Personal bests per level id. */
   best: Record<string, BestEntry>;
+  /** User settings (sound toggles). */
+  settings: SaveSettings;
 }
 
 const DEFAULT_UNLOCKED = ['1-1'];
+const DEFAULT_SETTINGS: SaveSettings = { music: true, sfx: true };
 
 function defaultSave(): SaveData {
-  return { version: 1, unlocked: [...DEFAULT_UNLOCKED], best: {} };
+  return { version: 1, unlocked: [...DEFAULT_UNLOCKED], best: {}, settings: { ...DEFAULT_SETTINGS } };
 }
 
 function detectStorage(): StorageLike | null {
@@ -62,6 +70,7 @@ export class SaveManager {
 
   private migrate(raw: Partial<SaveData>): SaveData {
     if (raw.version !== 1) return defaultSave();
+    const rawSettings = (raw as Partial<SaveData>).settings as Partial<SaveSettings> | undefined;
     return {
       version: 1,
       unlocked:
@@ -69,6 +78,10 @@ export class SaveManager {
           ? [...new Set([...DEFAULT_UNLOCKED, ...raw.unlocked])]
           : [...DEFAULT_UNLOCKED],
       best: raw.best && typeof raw.best === 'object' ? raw.best : {},
+      settings: {
+        music: typeof rawSettings?.music === 'boolean' ? rawSettings.music : DEFAULT_SETTINGS.music,
+        sfx: typeof rawSettings?.sfx === 'boolean' ? rawSettings.sfx : DEFAULT_SETTINGS.sfx,
+      },
     };
   }
 
@@ -86,7 +99,27 @@ export class SaveManager {
       version: this.data.version,
       unlocked: [...this.data.unlocked],
       best: { ...this.data.best },
+      settings: { ...this.data.settings },
     };
+  }
+
+  get settings(): SaveSettings {
+    return { ...this.data.settings };
+  }
+
+  setMusic(enabled: boolean): void {
+    this.data.settings.music = enabled;
+    this.persist();
+  }
+
+  setSfx(enabled: boolean): void {
+    this.data.settings.sfx = enabled;
+    this.persist();
+  }
+
+  resetScores(): void {
+    this.data.best = {};
+    this.persist();
   }
 
   isUnlocked(levelId: string): boolean {

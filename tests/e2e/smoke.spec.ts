@@ -39,6 +39,10 @@ async function bootToTitle(page: Page): Promise<void> {
 async function bootToLevel(page: Page): Promise<void> {
   await bootToTitle(page);
 
+  // The title menu is keyboard driven and starts on "New Game". Move down to
+  // "Levels" so the test still exercises the level-select screen.
+  await page.keyboard.press('ArrowDown');
+  await page.waitForTimeout(200);
   await page.keyboard.press('Enter');
   await page.waitForTimeout(400);
   expect(await activeScenes(page)).toContain('LevelSelect');
