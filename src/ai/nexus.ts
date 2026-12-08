@@ -16,7 +16,7 @@ export interface PlayerSnapshot {
 
 export interface LevelFacts {
   levelId: string;
-  zones: { zoneId: string; hint: string }[];
+  zones: { zoneId: string; hint: string; xMin?: number; xMax?: number }[];
   defaultHint: string;
 }
 
@@ -47,6 +47,22 @@ function boundedHint(hint: string): string {
   return `${trimmed.slice(0, MAX_HINT_LENGTH - 3).trimEnd()}...`;
 }
 
+function findZone(snapshot: PlayerSnapshot, facts: LevelFacts): LevelFacts['zones'][number] | undefined {
+  if (snapshot.levelId !== facts.levelId) return undefined;
+
+  const zoneById = snapshot.zoneId
+    ? facts.zones.find((zone) => zone.zoneId === snapshot.zoneId)
+    : undefined;
+  if (zoneById) return zoneById;
+
+  return facts.zones.find(
+    (zone) =>
+      (zone.xMin !== undefined || zone.xMax !== undefined) &&
+      (zone.xMin === undefined || snapshot.xTile >= zone.xMin) &&
+      (zone.xMax === undefined || snapshot.xTile <= zone.xMax),
+  );
+}
+
 export function getOfflineHint(snapshot: PlayerSnapshot, facts: LevelFacts): string {
   const defaultHint = facts.defaultHint.trim() || SAFE_DEFAULT_HINT;
   let hint = defaultHint;
@@ -55,8 +71,8 @@ export function getOfflineHint(snapshot: PlayerSnapshot, facts: LevelFacts): str
     hint = `Be careful: ${defaultHint}`;
   } else if (snapshot.deaths >= MANY_DEATHS_THRESHOLD) {
     hint = `Try a different approach: ${defaultHint}`;
-  } else if (snapshot.levelId === facts.levelId && snapshot.zoneId) {
-    hint = facts.zones.find((zone) => zone.zoneId === snapshot.zoneId)?.hint || defaultHint;
+  } else {
+    hint = findZone(snapshot, facts)?.hint || defaultHint;
   }
 
   return boundedHint(hint);
@@ -121,7 +137,8 @@ export async function requestHint(
 
     if (inFlightToken !== null) return { text: offlineHint, source: 'offline' };
 
-    const key = cacheKey(snapshot.levelId, snapshot.zoneId);
+    const verifiedZone = findZone(snapshot, facts);
+    const key = cacheKey(snapshot.levelId, verifiedZone?.zoneId);
     const cachedHint = hintCache.get(key);
     if (cachedHint) return { text: cachedHint, source: 'live' };
 
@@ -130,16 +147,12 @@ export async function requestHint(
       return { text: offlineHint, source: 'offline' };
     }
 
-    const verifiedZone =
-      snapshot.levelId === facts.levelId && snapshot.zoneId
-        ? facts.zones.find((zone) => zone.zoneId === snapshot.zoneId)
-        : undefined;
     const prompt = [
       'Give ONE short gameplay hint in plain text, under 140 characters.',
       'Use only the provided facts. Do not invent mechanics.',
       JSON.stringify({
         levelId: snapshot.levelId,
-        zoneId: snapshot.zoneId ?? null,
+        zoneId: verifiedZone?.zoneId ?? null,
         phase: snapshot.phase,
         deaths: snapshot.deaths,
         lives: snapshot.lives,

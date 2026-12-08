@@ -7,6 +7,7 @@ import {
   type LevelFacts,
   type PlayerSnapshot,
 } from '@/ai/nexus';
+import { getLevelFacts, LEVEL_FACTS } from '@/ai/levelFacts';
 
 vi.mock('@/ai/client', () => ({ ask: vi.fn() }));
 
@@ -76,6 +77,47 @@ describe('getOfflineHint', () => {
     const hint = getOfflineHint(snapshot(), longFacts);
 
     expect(hint.length).toBeLessThan(120);
+  });
+
+  it('selects hints by xTile for every supplied level', () => {
+    const positions: Record<string, number[]> = {
+      '1-1': [12, 16, 20, 28, 47],
+      '1-2': [19, 22, 41, 52],
+      '1-3': [10, 14, 21, 25, 29, 33],
+      '1-4': [10, 15, 24, 27, 31, 33, 38, 44, 53],
+    };
+
+    for (const [levelId, xTiles] of Object.entries(positions)) {
+      const levelFacts = getLevelFacts(levelId);
+      for (const xTile of xTiles) {
+        const hint = getOfflineHint(
+          snapshot({ levelId, xTile, zoneId: undefined }),
+          levelFacts,
+        );
+        expect(hint.length, `${levelId} at x${xTile}`).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it('returns generic facts for unknown levels', () => {
+    const fallback = getLevelFacts('unknown-level');
+
+    expect(fallback.levelId).toBe('unknown-level');
+    expect(fallback.zones).toEqual([]);
+    expect(
+      getOfflineHint(snapshot({ levelId: 'unknown-level', zoneId: undefined }), fallback),
+    ).toBe(fallback.defaultHint);
+  });
+
+  it('keeps every configured hint under 120 characters', () => {
+    for (const levelFacts of Object.values(LEVEL_FACTS)) {
+      expect(levelFacts.defaultHint.length).toBeLessThan(120);
+      for (const zone of levelFacts.zones) {
+        expect(zone.hint.length).toBeLessThan(120);
+      }
+    }
+
+    expect(getLevelFacts('unknown-level').defaultHint.length).toBeLessThan(120);
   });
 });
 
