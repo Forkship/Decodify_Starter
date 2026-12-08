@@ -100,4 +100,5 @@ export interface RunResult {
   shards?: number;
   totalShards?: number;
   timeMs?: number;
+  isNewBest?: boolean;
 }

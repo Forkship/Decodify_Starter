@@ -60,6 +60,7 @@ export class GameScene extends Phaser.Scene {
 
   private finished = false;
   private dying = false;
+  private isNewBestRun = false;
   private hitstopUntil = 0;
   private phaseCooldownUntil = 0;
   private elapsedMs = 0;
@@ -95,6 +96,7 @@ export class GameScene extends Phaser.Scene {
     this.activePhase = 'alpha';
     this.finished = false;
     this.dying = false;
+    this.isNewBestRun = false;
     this.hitstopUntil = 0;
     this.phaseCooldownUntil = 0;
     this.elapsedMs = isRespawn ? (data.elapsedMs ?? 0) : 0;
@@ -105,6 +107,7 @@ export class GameScene extends Phaser.Scene {
 
     gameState.startLevel(def.id, false);
     input.clearTransient();
+    input.setGameplayActive(true);
 
     this.physics.world.gravity.y = TUNING.gravity;
 
@@ -155,6 +158,8 @@ export class GameScene extends Phaser.Scene {
     this.startAiEnhancements();
 
     this.events.once('shutdown', () => {
+      this.events.off('resume');
+      input.setGameplayActive(false);
       audio.stopBgm();
       this.scene.stop(SCENES.HUD);
       this.tuning?.destroy();
@@ -434,11 +439,18 @@ export class GameScene extends Phaser.Scene {
     audio.stopBgm();
     audio.win();
 
+    const prevBest = save.bestFor(this.levelDef.id);
+    const runTimeMs = Math.round(this.elapsedMs);
+    this.isNewBestRun =
+      !prevBest ||
+      gameState.score > prevBest.score ||
+      (prevBest.bestTimeMs !== undefined && runTimeMs < prevBest.bestTimeMs);
+
     save.recordBest(this.levelDef.id, {
       coins: gameState.levelCoins,
       score: gameState.score,
       ...(this.level.totalShards > 0 ? { shards: gameState.levelShards } : {}),
-      bestTimeMs: Math.round(this.elapsedMs),
+      bestTimeMs: runTimeMs,
     });
 
     const next = nextLevel(this.levelDef.id);
@@ -470,6 +482,7 @@ export class GameScene extends Phaser.Scene {
       shards: gameState.levelShards,
       totalShards: gameState.levelTotalShards,
       timeMs: Math.round(this.elapsedMs),
+      isNewBest: this.isNewBestRun,
     };
 
     this.scene.stop(SCENES.HUD);
@@ -478,10 +491,12 @@ export class GameScene extends Phaser.Scene {
 
   private pauseGame(): void {
     if (this.finished || this.dying) return;
+    input.setGameplayActive(false);
     audio.stopBgm();
     this.scene.pause();
     this.scene.launch(SCENES.PAUSE, { levelId: this.levelDef.id });
     this.events.once('resume', () => {
+      input.setGameplayActive(true);
       if (!this.finished) audio.startBgm();
     });
   }

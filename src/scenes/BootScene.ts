@@ -4,19 +4,12 @@ import { loadTuningOverrides } from '@/config/physics';
 import { resolveTheme } from '@/config/theme';
 import { registerAnimations } from '@/core/animations';
 import { createBackground } from '@/core/background';
-import { createGameTextures } from '@/core/textures';
+import { createGameTextures, TEX } from '@/core/textures';
 import { PLAYER_SPEC } from '@/content/player';
 import { save } from '@/systems/SaveManager';
 import { AUDIO_KEYS, audio } from '@/systems/AudioManager';
 import { Button } from '@/ui/Button';
-import { TEX } from '@/core/textures';
 
-/**
- * Boot: build the generated art and restore tuning, then move on.
- * Nothing is drawn here — this scene exists so the rest of the game can assume
- * textures already exist. Animations are registered at the end of preload, so
- * custom spritesheets have loaded by then.
- */
 export class BootScene extends Phaser.Scene {
   constructor() {
     super(SCENES.BOOT);
@@ -29,13 +22,6 @@ export class BootScene extends Phaser.Scene {
   }
 }
 
-/**
- * Preload: the place to load external files.
- *
- * The starter has none, so this scene is instant. It is still here because
- * every workshop participant eventually adds a sprite, and this is where it
- * goes. See docs/CHARACTERS.md for the full draw → export → load walkthrough.
- */
 export class PreloadScene extends Phaser.Scene {
   constructor() {
     super(SCENES.PRELOAD);
@@ -59,8 +45,6 @@ export class PreloadScene extends Phaser.Scene {
   }
 
   create(): void {
-    // Animations are registered *after* preload, so a custom hero sheet is
-    // guaranteed to exist when the animation frames are resolved.
     registerAnimations(this, PLAYER_SPEC);
     this.scene.start(SCENES.TITLE);
   }
@@ -76,48 +60,112 @@ export class TitleScene extends Phaser.Scene {
 
   create(): void {
     audio.attachScene(this);
-    const theme = resolveTheme('meadow');
-    createBackground(this, theme, GAME.WIDTH);
+    const theme = resolveTheme('cipher');
+    createBackground(this, theme, GAME.WIDTH, 'cipher');
 
     const centerX = GAME.WIDTH / 2;
 
-    this.add.rectangle(centerX, 278, 760, 432, 0x101c2a, 0.56).setStrokeStyle(1, 0xd4e6ee, 0.2);
+    // Subtle ambient decoding glyphs along the left/right edges
+    const glyphs = ['0xA7', '10110', 'SIG//A', '0x4F', 'BETA', '01101', 'SYNC', '0xD3'];
+    glyphs.forEach((code, idx) => {
+      const sideX = idx % 2 === 0 ? 54 : GAME.WIDTH - 54;
+      const y = 96 + Math.floor(idx / 2) * 110;
+      const t = this.add
+        .text(sideX, y, code, {
+          fontFamily: GAME.MONO,
+          fontSize: '12px',
+          color: idx % 2 === 0 ? '#38bdf8' : '#f472b6',
+        })
+        .setOrigin(0.5)
+        .setAlpha(0.24);
+      this.tweens.add({
+        targets: t,
+        alpha: 0.55,
+        y: y - 6,
+        duration: 1800 + idx * 140,
+        yoyo: true,
+        repeat: -1,
+        ease: 'Sine.easeInOut',
+      });
+    });
+
+    // Main glass branding frame with Alpha/Beta dual accent bars
+    this.add
+      .rectangle(centerX, 276, 764, 438, 0x0a1424, 0.82)
+      .setStrokeStyle(1.5, 0x38bdf8, 0.42);
+    this.add.rectangle(centerX - 191, 58, 382, 3, 0x38bdf8, 0.9);
+    this.add.rectangle(centerX + 191, 58, 382, 3, 0xf472b6, 0.9);
 
     this.add
-      .text(centerX, 89, 'BIT_PRISIX  ·  SIGNAL & QUIET SUN EDITION', {
+      .text(centerX, 88, 'DECODE DECEMBER  ·  DECODIFY  ·  BIT_PRISIX', {
         fontFamily: GAME.MONO,
         fontSize: '12px',
-        color: '#a8d4d9',
+        color: '#7dd3fc',
         letterSpacing: 1,
       })
       .setOrigin(0.5);
 
-    this.add
-      .text(centerX, 150, 'DECODIFY', {
+    const targetTitle = 'DECODIFY';
+    const titleText = this.add
+      .text(centerX, 148, targetTitle, {
         fontFamily: GAME.FONT,
         fontSize: '72px',
         fontStyle: 'bold',
         color: '#ffffff',
-        stroke: '#1b2430',
+        stroke: '#08111e',
         strokeThickness: 10,
       })
       .setOrigin(0.5)
-      .setShadow(0, 6, '#00000055', 12);
+      .setShadow(0, 6, '#38bdf855', 14);
+
+    // Live cipher-decode scramble reveal locking onto DECODIFY
+    const charset = '01ABCDEF#$%';
+    let step = 0;
+    const decodeEvent = this.time.addEvent({
+      delay: 48,
+      repeat: targetTitle.length * 2,
+      callback: () => {
+        if (!titleText.active) return;
+        const locked = Math.floor(step / 2);
+        const scrambled = targetTitle
+          .split('')
+          .map((ch, idx) =>
+            idx < locked ? ch : charset[(step * 5 + idx * 3) % charset.length],
+          )
+          .join('');
+        titleText.setText(locked >= targetTitle.length ? targetTitle : scrambled);
+        step += 1;
+      },
+    });
+    this.events.once('shutdown', () => decodeEvent.remove(false));
+
+    // Dual-frequency underline bar
+    this.add.rectangle(centerX - 88, 192, 172, 3, 0x38bdf8, 0.9);
+    this.add.rectangle(centerX + 88, 192, 172, 3, 0xf472b6, 0.9);
 
     this.add
-      .text(centerX, 214, 'Echoes of the Quiet Sun  ·  Phase & Signal Archive', {
+      .text(centerX, 214, 'Decode the Signal  ·  Phase Shift & Cipher Platformer', {
         fontFamily: GAME.FONT,
-        fontSize: '19px',
+        fontSize: '18px',
         color: '#d8eaf0',
       })
       .setOrigin(0.5);
 
-    this.add.circle(centerX, 308, 62, 0x8fffea, 0.12).setStrokeStyle(2, 0x8fffea, 0.28);
-    const hero = this.add.sprite(centerX, 300, PLAYER_SPEC.texture, 0).setScale(3);
+    const halo = this.add.circle(centerX, 304, 58, 0x38bdf8, 0.12).setStrokeStyle(2, 0x7ef2d0, 0.35);
+    this.tweens.add({
+      targets: halo,
+      scale: 1.07,
+      alpha: 0.85,
+      duration: 1200,
+      yoyo: true,
+      repeat: -1,
+      ease: 'Sine.easeInOut',
+    });
+    const hero = this.add.sprite(centerX, 298, PLAYER_SPEC.texture, 0).setScale(3);
     hero.play('player-run');
     this.tweens.add({
       targets: hero,
-      y: 284,
+      y: 282,
       duration: 420,
       yoyo: true,
       repeat: -1,
@@ -125,13 +173,13 @@ export class TitleScene extends Phaser.Scene {
     });
 
     const shardLeft = this.add
-      .image(centerX - 118, 302, TEX.echoShard)
+      .image(centerX - 118, 300, TEX.echoShard)
       .setScale(1.8)
-      .setAlpha(0.84);
+      .setAlpha(0.88);
     const shardRight = this.add
-      .image(centerX + 118, 302, TEX.echoShard)
+      .image(centerX + 118, 300, TEX.echoShard)
       .setScale(1.8)
-      .setAlpha(0.84);
+      .setAlpha(0.88);
     shardRight.setFlipX(true);
     this.tweens.add({
       targets: [shardLeft, shardRight],
@@ -141,18 +189,33 @@ export class TitleScene extends Phaser.Scene {
       repeat: -1,
     });
 
-    new Button(this, centerX, 388, 'ENTER THE ARCHIVE', {
-      width: 286,
+    new Button(this, centerX, 388, 'START DECODING  [ENTER]', {
+      width: 316,
       height: 52,
       primary: true,
       onClick: () => this.play(),
     });
 
+    const soundPill = this.add
+      .text(centerX + 324, 88, audio.isMuted ? 'SFX: MUTE' : 'SFX: ON', {
+        fontFamily: GAME.MONO,
+        fontSize: '11px',
+        color: audio.isMuted ? '#fca5a5' : '#7ef2d0',
+        backgroundColor: '#132238',
+        padding: { x: 8, y: 4 },
+      })
+      .setOrigin(0.5)
+      .setInteractive({ useHandCursor: true })
+      .on('pointerdown', () => {
+        audio.toggleMute();
+        syncSoundUi();
+      });
+
     this.add
       .text(
         centerX,
         448,
-        'A/D move  ·  SPACE jump  ·  SHIFT/C dash  ·  X/E phase  ·  M sound  ·  ~ tuning',
+        '[A/D] Move   ·   [SPACE] Jump   ·   [SHIFT/C] Dash   ·   [X/E] Phase   ·   [~] Tune',
         {
           fontFamily: GAME.MONO,
           fontSize: '12px',
@@ -162,29 +225,35 @@ export class TitleScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     this.footer = this.add
-      .text(
-        centerX,
-        GAME.HEIGHT - 27,
-        `Sound: ${audio.isMuted ? 'off' : 'on'} (M)  ·  ESC pause  ·  R twice resets saved progress`,
-        {
-          fontFamily: GAME.MONO,
-          fontSize: '12px',
-          color: '#c9d6e8',
-        },
-      )
+      .text(centerX, GAME.HEIGHT - 27, '', {
+        fontFamily: GAME.MONO,
+        fontSize: '12px',
+        color: '#c9d6e8',
+      })
       .setOrigin(0.5);
+    const syncSoundUi = () => {
+      soundPill
+        .setText(audio.isMuted ? 'SFX: MUTE' : 'SFX: ON')
+        .setColor(audio.isMuted ? '#fca5a5' : '#7ef2d0');
+      if (!this.resetArmed) this.refreshFooter();
+    };
+    this.refreshFooter();
 
     this.input.keyboard?.on('keydown-ENTER', () => this.play());
     this.input.keyboard?.on('keydown-SPACE', () => this.play());
     this.input.keyboard?.on('keydown-R', () => this.resetProgress());
     this.input.keyboard?.on('keydown-M', () => {
-      const muted = audio.toggleMute();
-      this.footer.setText(
-        muted
-          ? 'Sound off  ·  R twice resets saved progress'
-          : 'Sound on  ·  R twice resets saved progress',
-      );
+      audio.toggleMute();
+      syncSoundUi();
     });
+  }
+
+  private refreshFooter(): void {
+    this.footer
+      .setText(
+        `Sound: ${audio.isMuted ? 'OFF' : 'ON'} [M]  ·  [ESC] Pause in game  ·  [R] twice resets save`,
+      )
+      .setColor('#c9d6e8');
   }
 
   private play(): void {
@@ -200,15 +269,16 @@ export class TitleScene extends Phaser.Scene {
       this.footer.setText('Press R again to erase saved progress').setColor('#ffb4b4');
       this.time.delayedCall(2500, () => {
         this.resetArmed = false;
-        this.footer
-          .setText('ESC opens pause in play  ·  R twice resets saved progress')
-          .setColor('#c9d6e8');
+        this.refreshFooter();
       });
       return;
     }
 
     save.reset();
     this.resetArmed = false;
-    this.footer.setText('Progress erased.').setColor('#b7f0c8');
+    this.footer.setText('Saved progress erased.').setColor('#b7f0c8');
+    this.time.delayedCall(2200, () => {
+      if (this.footer.active && !this.resetArmed) this.refreshFooter();
+    });
   }
 }

@@ -267,6 +267,10 @@ class AudioManager {
     this.tone(523, 784, 0.16, 'triangle', 0.2, 0.08);
   }
 
+  menuTick(): void {
+    this.tone(560, 680, 0.035, 'sine', 0.08);
+  }
+
   jump(): void {
     if (this.playSample(AUDIO_KEYS.jump, 0.7)) return;
     this.tone(260, 520, 0.11, 'triangle', 0.22);

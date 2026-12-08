@@ -32,6 +32,7 @@ class InputManager {
   private phaseQueued = false;
   private muteQueued = false;
   private touch = { left: false, right: false, jump: false, dash: false };
+  private gameplayActive = false;
 
   constructor() {
     if (typeof window === 'undefined') return;
@@ -40,9 +41,15 @@ class InputManager {
     window.addEventListener('blur', this.onBlur);
   }
 
+  /** Only preventDefault during active gameplay so menu scenes receive Arrow/Space/M keys. */
+  setGameplayActive(active: boolean): void {
+    this.gameplayActive = active;
+    if (!active) this.clearTransient();
+  }
+
   private onKeyDown = (event: KeyboardEvent): void => {
     if (CAPTURED.has(event.code)) {
-      event.preventDefault();
+      if (this.gameplayActive) event.preventDefault();
       if (event.repeat) return;
       this.held.add(event.code);
       if (JUMP_KEYS.includes(event.code)) this.jumpQueued = true;
@@ -110,7 +117,11 @@ class InputManager {
   }
 
   /** Called by on-screen touch buttons. */
-  setTouch(action: 'left' | 'right' | 'jump' | 'dash', down: boolean): void {
+  setTouch(action: 'left' | 'right' | 'jump' | 'dash' | 'phase', down: boolean): void {
+    if (action === 'phase') {
+      if (down) this.phaseQueued = true;
+      return;
+    }
     this.touch[action] = down;
     if (action === 'jump' && down) this.jumpQueued = true;
     if (action === 'dash' && down) this.dashQueued = true;
