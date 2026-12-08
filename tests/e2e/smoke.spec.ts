@@ -98,7 +98,14 @@ test('completing 1-1 unlocks 1-2 and Enter starts the next level', async ({ page
   expect(result.unlocked).toContain('1-2');
   expect(result.best['1-1']).toBeTruthy();
 
-  await page.keyboard.press('Enter');
+  // The result screen now opens with a post-level lore panel. Advance every
+  // line (a press both completes the typewriter and moves to the next line),
+  // then press once more to start the unlocked level.
+  for (let i = 0; i < 8; i++) {
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(120);
+  }
+
   await page.waitForFunction(
     () => {
       const game = (window as { __DECODIFY__?: any }).__DECODIFY__;

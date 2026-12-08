@@ -6,6 +6,7 @@ import { registerAnimations } from '@/core/animations';
 import { createBackground } from '@/core/background';
 import { createGameTextures } from '@/core/textures';
 import { PLAYER_SPEC } from '@/content/player';
+import { hardcore } from '@/systems/Hardcore';
 import { save } from '@/systems/SaveManager';
 
 /**
@@ -99,7 +100,7 @@ export class TitleScene extends Phaser.Scene {
       .setShadow(0, 6, '#00000055', 12);
 
     this.add
-      .text(centerX, 214, 'a platformer starter kit', {
+      .text(centerX, 214, 'debug the broken seasons', {
         fontFamily: GAME.FONT,
         fontSize: '20px',
         color: '#eaf3ff',
@@ -130,7 +131,7 @@ export class TitleScene extends Phaser.Scene {
       .text(
         centerX,
         444,
-        'A / D or ← →   move        SPACE   jump        ESC   pause        ~   tuning',
+        'A / D  move    SPACE  jump    H  hint    ESC  pause    ~  tuning',
         {
           fontFamily: GAME.MONO,
           fontSize: '13px',
@@ -169,6 +170,7 @@ export class TitleScene extends Phaser.Scene {
     }
 
     save.reset();
+    hardcore.reset();
     this.resetArmed = false;
     this.footer.setText('Progress erased.').setColor('#b7f0c8');
   }

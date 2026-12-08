@@ -26,6 +26,16 @@ export const TEX = {
   tileGrass: 'tile-grass',
   tileDirt: 'tile-dirt',
   tileOneway: 'tile-oneway',
+  bottle: 'bottle',
+  coffee: 'coffee',
+  powerupPepper: 'powerup-pepper',
+  powerupDoubleJump: 'powerup-doublejump',
+  powerupShield: 'powerup-shield',
+  powerupMagnet: 'powerup-magnet',
+  powerupHealth: 'powerup-health',
+  boss: 'boss',
+  projectileNull: 'projectile-null',
+  projectileNaN: 'projectile-nan',
 } as const;
 
 /** The hero sheet is 8 frames of 32×32, laid out left to right. */
@@ -208,6 +218,120 @@ function drawCoin(ctx: Ctx): void {
   ctx.stroke();
   ctx.fillStyle = '#b8790a';
   ctx.fillRect(11, 7, 2, 10);
+}
+
+function drawBottle(ctx: Ctx): void {
+  ctx.clearRect(0, 0, 24, 24);
+  ctx.fillStyle = '#5aa9f2';
+  rounded(ctx, 7, 7, 10, 15, 4);
+  ctx.fill();
+  ctx.fillStyle = '#9fd8ff';
+  rounded(ctx, 8, 8, 8, 7, 3);
+  ctx.fill();
+  ctx.fillStyle = '#dbe7ff';
+  ctx.fillRect(10, 3, 4, 5);
+  ctx.fillStyle = '#2f5f8f';
+  ctx.fillRect(10, 2, 4, 2);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(9, 11, 2, 6);
+}
+
+function drawCoffee(ctx: Ctx): void {
+  ctx.clearRect(0, 0, 24, 24);
+  ctx.fillStyle = '#f4f8ff';
+  rounded(ctx, 4, 8, 16, 13, 3);
+  ctx.fill();
+  ctx.fillStyle = '#6b3e1e';
+  rounded(ctx, 6, 10, 12, 5, 2);
+  ctx.fill();
+  ctx.strokeStyle = '#f4f8ff';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(21, 14, 4, -Math.PI / 2, Math.PI / 2);
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(9, 5);
+  ctx.lineTo(11, 2);
+  ctx.moveTo(14, 5);
+  ctx.lineTo(16, 2);
+  ctx.stroke();
+}
+
+function drawPowerUp(ctx: Ctx, letter: string, color: string): void {
+  ctx.clearRect(0, 0, 32, 32);
+  ctx.shadowColor = color;
+  ctx.shadowBlur = 8;
+  ctx.fillStyle = color;
+  rounded(ctx, 4, 4, 24, 24, 7);
+  ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = 'rgba(255,255,255,0.35)';
+  rounded(ctx, 6, 6, 20, 8, 5);
+  ctx.fill();
+  ctx.fillStyle = '#0d1117';
+  ctx.font = 'bold 15px ui-monospace, monospace';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(letter, 16, 18);
+}
+
+function drawBoss(ctx: Ctx): void {
+  ctx.clearRect(0, 0, 64, 64);
+  // Glitch shadow layers.
+  ctx.fillStyle = 'rgba(255,60,120,0.55)';
+  rounded(ctx, 8, 8, 50, 50, 12);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(80,240,255,0.45)';
+  rounded(ctx, 6, 6, 52, 52, 12);
+  ctx.fill();
+  ctx.fillStyle = '#241a33';
+  rounded(ctx, 7, 7, 50, 50, 12);
+  ctx.fill();
+
+  // Broken scanlines.
+  ctx.fillStyle = 'rgba(255,255,255,0.10)';
+  for (let y = 10; y < 56; y += 7) ctx.fillRect(9, y, 46, 2);
+  ctx.fillStyle = 'rgba(255,90,78,0.75)';
+  for (let i = 0; i < 5; i++) {
+    ctx.fillRect(6 + Math.random() * 8, 8 + i * 10, 46 - Math.random() * 12, 2);
+  }
+
+  // Eyes.
+  ctx.fillStyle = '#ff5a4e';
+  rounded(ctx, 16, 22, 10, 7, 3);
+  ctx.fill();
+  rounded(ctx, 38, 22, 10, 7, 3);
+  ctx.fill();
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(19, 24, 3, 3);
+  ctx.fillRect(41, 24, 3, 3);
+
+  // Mouth text.
+  ctx.fillStyle = '#dbe7ff';
+  ctx.font = 'bold 10px ui-monospace, monospace';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('ERROR', 32, 42);
+  ctx.fillStyle = '#ffd166';
+  ctx.fillText('500', 32, 52);
+}
+
+function drawProjectile(ctx: Ctx, label: string, color: string): void {
+  ctx.clearRect(0, 0, 34, 24);
+  ctx.fillStyle = 'rgba(13,17,23,0.85)';
+  rounded(ctx, 1, 1, 32, 22, 5);
+  ctx.fill();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2;
+  rounded(ctx, 1, 1, 32, 22, 5);
+  ctx.stroke();
+  ctx.fillStyle = color;
+  ctx.font = 'bold 10px ui-monospace, monospace';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(label, 17, 12);
 }
 
 function drawGoal(ctx: Ctx): void {
@@ -437,6 +561,16 @@ export function createGameTextures(scene: Phaser.Scene): void {
   makeCanvas(scene, TEX.spring, 32, 32, drawSpring);
   makeCanvas(scene, TEX.platform, 96, 24, drawPlatform);
   makeCanvas(scene, TEX.coin, 24, 24, drawCoin);
+  makeCanvas(scene, TEX.bottle, 24, 24, drawBottle);
+  makeCanvas(scene, TEX.coffee, 24, 24, drawCoffee);
+  makeCanvas(scene, TEX.powerupPepper, 32, 32, (ctx) => drawPowerUp(ctx, 'P', '#ff5a4e'));
+  makeCanvas(scene, TEX.powerupDoubleJump, 32, 32, (ctx) => drawPowerUp(ctx, '2', '#7ef2d0'));
+  makeCanvas(scene, TEX.powerupShield, 32, 32, (ctx) => drawPowerUp(ctx, 'S', '#5aa9f2'));
+  makeCanvas(scene, TEX.powerupMagnet, 32, 32, (ctx) => drawPowerUp(ctx, 'M', '#ffd166'));
+  makeCanvas(scene, TEX.powerupHealth, 32, 32, (ctx) => drawPowerUp(ctx, '+', '#ff8ba5'));
+  makeCanvas(scene, TEX.boss, 64, 64, drawBoss);
+  makeCanvas(scene, TEX.projectileNull, 34, 24, (ctx) => drawProjectile(ctx, 'null', '#ff5a4e'));
+  makeCanvas(scene, TEX.projectileNaN, 34, 24, (ctx) => drawProjectile(ctx, 'NaN', '#ffd166'));
   makeCanvas(scene, TEX.goal, 32, 96, drawGoal);
   makeCanvas(scene, TEX.npc, 32, 32, drawNpc);
   makeCanvas(scene, TEX.walker, 64, 32, drawWalker);

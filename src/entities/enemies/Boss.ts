@@ -1,0 +1,149 @@
+import Phaser from 'phaser';
+import { BOSS_TUNING } from '@/config/boss';
+import { bus } from '@/core/EventBus';
+import { TEX } from '@/core/textures';
+import { BossProjectile } from '@/entities/BossProjectile';
+import { Enemy } from '@/entities/Enemy';
+import type { GameScene } from '@/scenes/GameScene';
+
+type BossMode = 'attack' | 'stunned';
+
+/**
+ * "The Error": patrols, throws null/NaN in an arc, then stuns itself for a
+ * short window. Only a stomp during the stun deals damage. Each lost HP flips
+ * the arena season (GameScene listens to `hp` after the stomp).
+ */
+export class Boss extends Enemy {
+  declare body: Phaser.Physics.Arcade.Body;
+
+  readonly maxHp: number = BOSS_TUNING.hp;
+  hp: number = BOSS_TUNING.hp;
+  mode: BossMode = 'attack';
+
+  private modeUntil = 0;
+  private nextShotAt = 0;
+  private dir = -1;
+  private shotSide = 0;
+
+  constructor(scene: GameScene, x: number, y: number) {
+    super(scene, x, y, TEX.boss, 0);
+    this.points = 500;
+    this.body.setSize(56, 56);
+    this.body.setOffset(4, 4);
+    this.body.setCollideWorldBounds(true);
+    scene.groups.enemies.add(this);
+
+    this.modeUntil = scene.time.now + BOSS_TUNING.attackMs;
+    this.nextShotAt = scene.time.now + 650;
+  }
+
+  get vulnerable(): boolean {
+    return this.mode === 'stunned' && this.alive;
+  }
+
+  protected override tick(time: number, _delta: number): void {
+    if (this.mode === 'attack') {
+      if (time >= this.modeUntil) {
+        this.mode = 'stunned';
+        this.modeUntil = time + BOSS_TUNING.vulnerableMs;
+        this.setVelocityX(0);
+        return;
+      }
+
+      if (this.body.blocked.left) this.dir = 1;
+      if (this.body.blocked.right) this.dir = -1;
+      this.setVelocityX(this.dir * BOSS_TUNING.patrolSpeed);
+
+      if (time >= this.nextShotAt) {
+        this.nextShotAt = time + BOSS_TUNING.shotIntervalMs;
+        this.fire();
+      }
+    } else {
+      this.setVelocityX(0);
+      if (time >= this.modeUntil) {
+        this.mode = 'attack';
+        this.modeUntil = time + BOSS_TUNING.attackMs;
+        this.nextShotAt = time + 350;
+        this.clearTint();
+        this.setAlpha(1);
+      } else {
+        this.setTint(0xffd166);
+        this.setAlpha(0.65 + 0.35 * Math.sin(time / 80));
+      }
+    }
+  }
+
+  /** Returns true when the stomp actually took one HP. */
+  tryStomp(): boolean {
+    if (!this.alive || this.mode !== 'stunned') return false;
+
+    this.hp = Math.max(0, this.hp - 1);
+    bus.emit('boss:hp', { hp: this.hp, max: this.maxHp, name: BOSS_TUNING.name });
+    this.scene.cameras.main.shake(160, 0.01);
+    this.scene.cameras.main.flash(90, 255, 255, 255);
+
+    if (this.hp <= 0) {
+      this.defeat();
+    } else {
+      this.mode = 'attack';
+      this.modeUntil = this.scene.time.now + BOSS_TUNING.attackMs;
+      this.nextShotAt = this.scene.time.now + 420;
+      this.clearTint();
+      this.setAlpha(1);
+    }
+    return true;
+  }
+
+  private fire(): void {
+    const scene = this.scene as GameScene;
+    const target = scene.player;
+    if (!target || target.dead) return;
+
+    this.shotSide += 1;
+    const label = this.shotSide % 3 === 0 ? 'NaN' : 'null';
+    const speed =
+      BOSS_TUNING.projectileSpeed * (this.hp === 1 ? BOSS_TUNING.finalPhaseSpeedMul : 1);
+
+    new BossProjectile(
+      scene,
+      this.x + (this.shotSide % 2 === 0 ? 22 : -22),
+      this.y - 12,
+      target.x,
+      target.y,
+      speed,
+      BOSS_TUNING.projectileLift,
+      label,
+    );
+
+    this.scene.tweens.add({
+      targets: this,
+      scaleX: 1.08,
+      scaleY: 0.92,
+      duration: 80,
+      yoyo: true,
+    });
+  }
+
+  private defeat(): void {
+    if (!this.alive) return;
+    this.alive = false;
+    this.body.enable = false;
+
+    const scene = this.scene as GameScene;
+    scene.glitchBurst(this.x, this.y);
+    this.scene.cameras.main.shake(320, 0.018);
+
+    this.scene.tweens.add({
+      targets: this,
+      alpha: 0,
+      scaleX: 1.6,
+      scaleY: 0.2,
+      angle: 12,
+      duration: 680,
+      onComplete: () => {
+        scene.onBossDefeated();
+        this.destroy();
+      },
+    });
+  }
+}

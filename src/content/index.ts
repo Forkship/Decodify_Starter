@@ -3,7 +3,14 @@ import { Coin } from '@/entities/Coin';
 import { Goal } from '@/entities/Goal';
 import { MovingPlatform } from '@/entities/MovingPlatform';
 import { Npc } from '@/entities/Npc';
+import { PowerUp } from '@/entities/PowerUp';
+import { SeasonPickup } from '@/entities/SeasonPickup';
+import { Boss } from '@/entities/enemies/Boss';
 import { Walker } from '@/entities/enemies/Walker';
+import type { PowerUpKind, Season } from '@/types';
+
+const POWERUP_KINDS: PowerUpKind[] = ['pepper', 'doublejump', 'shield', 'magnet', 'health'];
+const SEASON_DRINKS = ['bottle', 'coffee'] as const;
 
 /**
  * ┌──────────────────────────────────────────────────────────────────┐
@@ -25,7 +32,7 @@ registerEntity('coin', (scene, spec) => new Coin(scene, spec.x, spec.y));
 
 registerEntity('enemy.walker', (scene, spec) => new Walker(scene, spec.x, spec.y));
 
-registerEntity('goal', (scene, spec) => new Goal(scene, spec.x, spec.y));
+registerEntity('goal', (scene, spec) => new Goal(scene, spec.x, spec.y, spec.hidden === true));
 
 registerEntity('platform.moving', (scene, spec) => {
   return new MovingPlatform(scene, spec.x, spec.y, {
@@ -46,6 +53,31 @@ registerEntity('npc.keeper', (scene, spec) => {
 });
 
 /* ------------------------------------------------- PARTICIPANT ZONE ___ */
+
+registerEntity('pickup.bottle', (scene, spec) => {
+  return new SeasonPickup(scene, spec.x, spec.y, 'bottle');
+});
+
+registerEntity('pickup.coffee', (scene, spec) => {
+  return new SeasonPickup(scene, spec.x, spec.y, 'coffee');
+});
+
+registerEntity('powerup', (scene, spec) => {
+  const kind = String(spec.kind ?? 'health') as PowerUpKind;
+  return new PowerUp(
+    scene,
+    spec.x,
+    spec.y,
+    POWERUP_KINDS.includes(kind) ? kind : 'health',
+  );
+});
+
+registerEntity('enemy.boss', (scene, spec) => new Boss(scene, spec.x, spec.y));
+
+// Keep the seasonal typing explicit so a typo in a level file is caught by the
+// validator instead of silently becoming spring.
+export const SEASONS: Season[] = ['spring', 'summer', 'rainy', 'autumn', 'winter'];
+export const DRINKS = SEASON_DRINKS;
 
 // TODO(workshop): register your NPC here (challenge 1).
 // TODO(workshop): register your enemy here (challenge 2).

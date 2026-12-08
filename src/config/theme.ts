@@ -29,6 +29,41 @@ export const THEMES: Record<ThemeName, Theme> = {
     cloud: 0xf0b8a8,
     accent: 0xe38f5c,
   },
+  spring: {
+    sky: 0x8fd6e8,
+    hillFar: 0xa8e0a0,
+    hillNear: 0x74c477,
+    cloud: 0xf7fff5,
+    accent: 0x4fae56,
+  },
+  summer: {
+    sky: 0xf2b35c,
+    hillFar: 0xd99a4e,
+    hillNear: 0xb3762f,
+    cloud: 0xfff2c9,
+    accent: 0xffd166,
+  },
+  rainy: {
+    sky: 0x27364f,
+    hillFar: 0x334a63,
+    hillNear: 0x45627c,
+    cloud: 0x8aa4bd,
+    accent: 0x7fb2e5,
+  },
+  autumn: {
+    sky: 0xc06a3b,
+    hillFar: 0xa8542f,
+    hillNear: 0x7d3b22,
+    cloud: 0xffd9a0,
+    accent: 0xffb347,
+  },
+  winter: {
+    sky: 0xaed4e8,
+    hillFar: 0xd7ecf7,
+    hillNear: 0xb3d7ea,
+    cloud: 0xffffff,
+    accent: 0x9fd8ff,
+  },
 };
 
 export function resolveTheme(name?: string): Theme {

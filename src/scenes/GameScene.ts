@@ -1,6 +1,10 @@
 import Phaser from 'phaser';
+import { BOSS_TUNING } from '@/config/boss';
 import { DEPTH, GAME, SCENES } from '@/config/game';
+import { HARDCORE } from '@/config/hardcore';
 import { TUNING } from '@/config/physics';
+import { POWERUP_TUNING } from '@/config/powerups';
+import { SEASON_LABEL } from '@/config/seasons';
 import { resolveTheme } from '@/config/theme';
 import { createBackground } from '@/core/background';
 import { bus } from '@/core/EventBus';
@@ -8,17 +12,24 @@ import { TEX } from '@/core/textures';
 import { createPlayer } from '@/content/player';
 import type { Coin } from '@/entities/Coin';
 import type { Enemy } from '@/entities/Enemy';
+import type { Boss } from '@/entities/enemies/Boss';
+import type { Goal } from '@/entities/Goal';
 import type { MovingPlatform } from '@/entities/MovingPlatform';
 import type { Npc } from '@/entities/Npc';
 import type { Player } from '@/entities/Player';
+import type { PowerUp } from '@/entities/PowerUp';
+import type { BossProjectile } from '@/entities/BossProjectile';
+import { SeasonPickup } from '@/entities/SeasonPickup';
 import type { Spring } from '@/entities/Spring';
+import { hardcore } from '@/systems/Hardcore';
 import { getLevel, nextLevel } from '@/levels/worlds';
 import { gameState } from '@/systems/GameState';
 import { input } from '@/systems/InputManager';
 import { LevelManager } from '@/systems/LevelManager';
 import { save } from '@/systems/SaveManager';
+import { SeasonSystem } from '@/systems/SeasonSystem';
 import { TuningPanel } from '@/ui/TuningPanel';
-import type { LevelDef, RunResult } from '@/types';
+import type { LevelDef, PowerUpKind, RunResult, Season } from '@/types';
 
 export interface WorldGroups {
   coins: Phaser.Physics.Arcade.Group;
@@ -27,6 +38,8 @@ export interface WorldGroups {
   springs: Phaser.Physics.Arcade.StaticGroup;
   hazards: Phaser.Physics.Arcade.StaticGroup;
   platforms: Phaser.Physics.Arcade.Group;
+  powerups: Phaser.Physics.Arcade.Group;
+  projectiles: Phaser.Physics.Arcade.Group;
 }
 
 interface GameSceneData {
@@ -45,10 +58,16 @@ export class GameScene extends Phaser.Scene {
   level!: LevelManager;
   player!: Player;
   levelDef!: LevelDef;
+  seasonSystem!: SeasonSystem;
 
   private finished = false;
   private dying = false;
   private tuning?: TuningPanel;
+  private boss?: Boss;
+  private shieldCharges = 0;
+  private shieldRing?: Phaser.GameObjects.Arc;
+  private activePowerUps = new Map<PowerUpKind, number>();
+  private nextPowerupEmitAt = 0;
   /** Last-seen platform positions, so we can compute their per-frame motion. */
   private platformPrev = new Map<MovingPlatform, { x: number; y: number }>();
 
@@ -67,6 +86,9 @@ export class GameScene extends Phaser.Scene {
     this.levelDef = def;
     this.finished = false;
     this.dying = false;
+    this.shieldCharges = 0;
+    this.shieldRing = undefined;
+    this.activePowerUps.clear();
     this.platformPrev.clear();
     gameState.startLevel(def.id);
     input.clearTransient();
@@ -83,6 +105,8 @@ export class GameScene extends Phaser.Scene {
       springs: this.physics.add.staticGroup(),
       hazards: this.physics.add.staticGroup(),
       platforms: this.physics.add.group({ allowGravity: false }),
+      powerups: this.physics.add.group({ allowGravity: false }),
+      projectiles: this.physics.add.group({ allowGravity: true }),
     };
 
     this.level = new LevelManager(this, def);
@@ -90,6 +114,14 @@ export class GameScene extends Phaser.Scene {
 
     const spawn = this.level.tileToWorld(def.playerStart.x, def.playerStart.y);
     this.player = createPlayer(this, spawn.x, spawn.y);
+
+    this.boss = this.groups.enemies
+      .getChildren()
+      .find((child) => child instanceof Phaser.GameObjects.Sprite && child.texture?.key === TEX.boss) as
+      | Boss
+      | undefined;
+
+    this.seasonSystem = new SeasonSystem(this, def.season ?? 'spring');
 
     this.setupCamera();
     this.setupCollisions();
@@ -101,11 +133,20 @@ export class GameScene extends Phaser.Scene {
     bus.emit('level:started', {
       levelId: def.id,
       name: def.name,
-      hint: def.hint,
+      hint: hardcore.active ? undefined : def.hint,
       lives: gameState.lives,
       coins: gameState.coins,
       score: gameState.score,
     });
+
+    if (this.boss) {
+      const boss = this.boss;
+      this.time.delayedCall(120, () => {
+        if (this.scene.isActive() && boss.active) {
+          bus.emit('boss:hp', { hp: boss.hp, max: boss.maxHp, name: BOSS_TUNING.name });
+        }
+      });
+    }
 
     this.bindKeys();
 
@@ -113,6 +154,7 @@ export class GameScene extends Phaser.Scene {
       this.scene.stop(SCENES.HUD);
       this.tuning?.destroy();
       this.tuning = undefined;
+      this.shieldRing?.destroy();
     });
   }
 
@@ -124,8 +166,21 @@ export class GameScene extends Phaser.Scene {
 
     if (this.finished || this.dying) return;
 
+    this.seasonSystem.update(time, delta);
+
+    // Feed weather and powerups into the controller before it runs.
+    this.player.speedMultiplier = this.seasonSystem.speedMul;
+    this.player.slippery = this.seasonSystem.slippery;
+    this.player.windForce = this.seasonSystem.windForce;
+    const doubleJump = this.hasPowerUp('doublejump', time);
+    this.player.maxAirJumps = doubleJump ? POWERUP_TUNING.doublejump.airJumps : 0;
+    if (!doubleJump) this.player.airJumps = 0;
+
     this.player.update(time, delta);
     this.carryRiders();
+    this.updatePowerUps(time);
+
+    if (this.seasonSystem.consumeFailure()) this.handleSeasonFailure();
 
     if (this.player.y > this.level.heightPx + 120) this.killPlayer();
   }
@@ -159,7 +214,7 @@ export class GameScene extends Phaser.Scene {
     });
 
     this.physics.add.overlap(this.player, this.groups.hazards, () => {
-      this.killPlayer();
+      this.damagePlayer(this.player.x, true);
     });
 
     this.physics.add.overlap(this.player, this.groups.springs, (_p, object) => {
@@ -168,6 +223,14 @@ export class GameScene extends Phaser.Scene {
 
     this.physics.add.overlap(this.player, this.groups.npcs, (_p, object) => {
       (object as Npc).talk(this.time.now);
+    });
+
+    this.physics.add.overlap(this.player, this.groups.powerups, (_p, object) => {
+      this.handlePowerUp(object as PowerUp);
+    });
+
+    this.physics.add.overlap(this.player, this.groups.projectiles, (_p, object) => {
+      this.handleProjectile(object as BossProjectile);
     });
 
     if (this.level.goal) {
@@ -183,6 +246,12 @@ export class GameScene extends Phaser.Scene {
     this.input.keyboard?.on('keydown-R', () => {
       if (!this.finished) this.scene.restart({ levelId: this.levelDef.id });
     });
+    this.input.keyboard?.on('keydown-H', () => {
+      if (hardcore.active) return;
+      bus.emit('toast', {
+        text: this.levelDef.hint ?? 'Watch the season meter and keep moving.',
+      });
+    });
     this.input.keyboard?.on('keydown-BACKTICK', () => {
       if (!this.tuning) this.tuning = new TuningPanel(this);
       this.tuning.toggle();
@@ -193,6 +262,19 @@ export class GameScene extends Phaser.Scene {
 
   private handleCoin(coin: Coin): void {
     if (!coin.collect()) return;
+
+    if (coin instanceof SeasonPickup) {
+      if (coin.drink === 'bottle') {
+        this.seasonSystem.drinkBottle();
+        gameState.addScore(15);
+        this.toast('Water restored +50%');
+      } else {
+        this.seasonSystem.drinkCoffee(this.time.now);
+        gameState.addScore(15);
+        this.toast('Coffee! Speed burst.');
+      }
+    }
+
     gameState.addCoin();
     this.burst(coin.x, coin.y, 0xffd166, 6);
   }
@@ -203,6 +285,25 @@ export class GameScene extends Phaser.Scene {
     const player = this.player;
     const stomping = player.body.velocity.y > 40 && player.body.bottom <= enemy.body.top + 18;
 
+    if (enemy.texture.key === TEX.boss) {
+      const boss = enemy as Boss;
+      if (stomping && boss.tryStomp()) {
+        player.bounce();
+        gameState.addScore(150);
+        this.burst(enemy.x, enemy.y, 0x9a6cff, 10);
+        const phase = BOSS_TUNING.phases[BOSS_TUNING.hp - boss.hp];
+        if (phase) this.flipBossSeason(phase);
+        return;
+      }
+      if (stomping) {
+        // Stomping an attacking boss is a hit, not damage.
+        this.damagePlayer(enemy.x, false);
+        return;
+      }
+      this.damagePlayer(enemy.x, false);
+      return;
+    }
+
     if (stomping) {
       enemy.kill();
       player.bounce();
@@ -212,9 +313,7 @@ export class GameScene extends Phaser.Scene {
       return;
     }
 
-    if (!player.hurt(enemy.x, this.time.now)) return;
-    this.burst(player.x, player.y, 0xff6b6b, 5);
-    if (!gameState.loseLife()) this.gameOver();
+    this.damagePlayer(enemy.x, false);
   }
 
   private handleSpring(spring: Spring): void {
@@ -224,6 +323,82 @@ export class GameScene extends Phaser.Scene {
     spring.trigger();
     player.springBounce();
     this.burst(spring.x, spring.y - 8, 0xff8ba5, 6);
+  }
+
+  private handlePowerUp(powerup: PowerUp): void {
+    if (!powerup.collect()) return;
+    const kind = powerup.kind;
+    const now = this.time.now;
+
+    if (kind === 'shield') {
+      this.shieldCharges = POWERUP_TUNING.shield.charges;
+      this.showShield();
+    } else if (kind === 'health') {
+      gameState.gainLife(POWERUP_TUNING.health.lives);
+    } else if (kind === 'pepper') {
+      this.activePowerUps.set(kind, now + POWERUP_TUNING.pepper.durationMs);
+      this.seasonSystem.setImmune(now + POWERUP_TUNING.pepper.durationMs);
+    } else if (kind === 'doublejump') {
+      this.activePowerUps.set(kind, now + POWERUP_TUNING.doublejump.durationMs);
+      this.player.maxAirJumps = POWERUP_TUNING.doublejump.airJumps;
+      this.player.airJumps = POWERUP_TUNING.doublejump.airJumps;
+    } else if (kind === 'magnet') {
+      this.activePowerUps.set(kind, now + POWERUP_TUNING.magnet.durationMs);
+    }
+
+    gameState.addScore(40);
+    this.burst(powerup.x, powerup.y, 0x7ef2d0, 10);
+    this.cameras.main.flash(80, 255, 255, 255);
+    this.toast(`${kind.toUpperCase()} acquired`);
+    this.emitPowerUps(now);
+  }
+
+  private handleProjectile(projectile: BossProjectile): void {
+    if (!projectile.active) return;
+    projectile.poof();
+    if (this.shieldCharges > 0) {
+      this.consumeShield();
+      return;
+    }
+    // A thrown null is a normal hit: it costs one life, not the whole level.
+    this.damagePlayer(projectile.x, false);
+  }
+
+  private damagePlayer(fromX: number, lethalWithoutShield: boolean): void {
+    if (this.dying || this.finished) return;
+
+    if (this.shieldCharges > 0) {
+      this.consumeShield();
+      this.player.hurt(fromX, this.time.now);
+      return;
+    }
+
+    if (lethalWithoutShield) {
+      this.killPlayer();
+      return;
+    }
+
+    if (!this.player.hurt(fromX, this.time.now)) return;
+    this.burst(this.player.x, this.player.y, 0xff6b6b, 5);
+    if (!gameState.loseLife()) this.gameOver();
+  }
+
+  private handleSeasonFailure(): void {
+    this.cameras.main.shake(180, 0.008);
+    this.cameras.main.flash(120, 255, 160, 90);
+    const alive = gameState.loseLife();
+    if (alive) {
+      this.toast(`${SEASON_LABEL[this.seasonSystem.season]} meter emptied — one life lost.`);
+      gameState.addScore(-25);
+    } else {
+      this.gameOver();
+    }
+  }
+
+  private flipBossSeason(season: Season): void {
+    this.seasonSystem.set(season);
+    this.toast(`THE ERROR corrupted the weather: ${SEASON_LABEL[season]}`);
+    gameState.addScore(100);
   }
 
   /* ------------------------------------------------------------- state */
@@ -261,6 +436,7 @@ export class GameScene extends Phaser.Scene {
 
     const next = nextLevel(this.levelDef.id);
     if (next) save.unlock(next.id);
+    if (this.levelDef.id === HARDCORE.unlockLevel) hardcore.unlock();
 
     bus.emit('level:complete', {
       levelId: this.levelDef.id,
@@ -295,6 +471,131 @@ export class GameScene extends Phaser.Scene {
     if (this.finished || this.dying) return;
     this.scene.pause();
     this.scene.launch(SCENES.PAUSE, { levelId: this.levelDef.id });
+  }
+
+  /* --------------------------------------------------------- powerups */
+
+  private hasPowerUp(kind: PowerUpKind, now: number): boolean {
+    const until = this.activePowerUps.get(kind);
+    return until !== undefined && until > now;
+  }
+
+  private updatePowerUps(time: number): void {
+    for (const [kind, until] of [...this.activePowerUps]) {
+      if (until <= time) this.activePowerUps.delete(kind);
+    }
+
+    if (this.hasPowerUp('pepper', time)) {
+      this.player.setTint(0xff7a6e);
+    } else if (!this.player.isInvulnerable(time)) {
+      this.player.clearTint();
+    }
+
+    if (this.hasPowerUp('magnet', time)) {
+      const radius = POWERUP_TUNING.magnet.radius;
+      for (const child of this.groups.coins.getChildren()) {
+        const coin = child as Coin;
+        if (!coin.active || !coin.body?.enable) continue;
+        const distance = Phaser.Math.Distance.Between(this.player.x, this.player.y, coin.x, coin.y);
+        if (distance <= radius) {
+          this.physics.moveToObject(coin, this.player, POWERUP_TUNING.magnet.pullSpeed);
+        }
+      }
+    }
+
+    if (this.shieldRing) {
+      this.shieldRing.setPosition(this.player.x, this.player.y);
+    }
+
+    if (this.shieldCharges === 0 && this.shieldRing) {
+      this.shieldRing.destroy();
+      this.shieldRing = undefined;
+    }
+
+    if (time >= this.nextPowerupEmitAt) {
+      this.nextPowerupEmitAt = time + 200;
+      this.emitPowerUps(time);
+    }
+  }
+
+  private emitPowerUps(now: number): void {
+    const active = [...this.activePowerUps].map(([kind, until]) => ({
+      kind,
+      remainingMs: Math.max(0, until - now),
+    }));
+    bus.emit('powerup:changed', { active });
+  }
+
+  private showShield(): void {
+    this.shieldRing?.destroy();
+    this.shieldRing = this.add
+      .circle(this.player.x, this.player.y, 23, 0x5aa9f2, 0.14)
+      .setStrokeStyle(2, 0x9fd8ff, 0.9)
+      .setDepth(DEPTH.player + 1);
+  }
+
+  private consumeShield(): void {
+    this.shieldCharges = 0;
+    const ring = this.shieldRing;
+    this.shieldRing = undefined;
+    if (ring) {
+      this.tweens.add({
+        targets: ring,
+        scale: 2,
+        alpha: 0,
+        duration: 220,
+        onComplete: () => ring.destroy(),
+      });
+    }
+    this.cameras.main.flash(90, 120, 200, 255);
+    this.toast('Shield broke — that hit was absorbed.');
+  }
+
+  /* -------------------------------------------------------------- boss */
+
+  /** Called by Boss after its death animation. Enables the hidden exit. */
+  onBossDefeated(): void {
+    if (this.finished) return;
+    const goal = this.level.goal as Goal | undefined;
+    goal?.activate();
+    // Clear any thrown nulls still in the air so the victory run is clean.
+    for (const child of [...this.groups.projectiles.getChildren()]) {
+      (child as BossProjectile).poof();
+    }
+    this.toast('THE ERROR crashed. The exit is open.');
+    gameState.addScore(500);
+    this.glitchBurst(this.player.x, this.player.y - 30);
+  }
+
+  glitchBurst(x: number, y: number): void {
+    this.burst(x, y, 0xff5a4e, 14);
+    this.burst(x, y, 0x7ef2d0, 14);
+    this.burst(x, y, 0xffd166, 10);
+  }
+
+  flashWind(dir: number): void {
+    const text = this.add
+      .text(this.player.x, this.player.y - 70, dir > 0 ? 'WIND →' : '← WIND', {
+        fontFamily: GAME.MONO,
+        fontSize: '15px',
+        color: '#ffd166',
+        stroke: '#1b2430',
+        strokeThickness: 3,
+      })
+      .setOrigin(0.5)
+      .setDepth(DEPTH.effects);
+
+    this.tweens.add({
+      targets: text,
+      y: text.y - 26,
+      alpha: 0,
+      duration: 700,
+      onComplete: () => text.destroy(),
+    });
+  }
+
+  private toast(text: string): void {
+    bus.emit('toast', { text });
   }
 
   /* -------------------------------------------------------- platform ride */
