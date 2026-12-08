@@ -88,16 +88,17 @@ export class LevelSelectScene extends Phaser.Scene {
     this.add
       .text(
         GAME.WIDTH / 2,
-        GAME.HEIGHT - 48,
+        GAME.HEIGHT - 45,
         '← → Choose a level   •   Enter / Space Play\n1–9 Quick play   •   U Unlock all   •   Esc Back',
         {
           fontFamily: GAME.FONT,
-          fontSize: '16px',
+          fontSize: '18px',
+          fontStyle: 'bold',
           color: '#ffffff',
+          stroke: '#1b2430',
+          strokeThickness: 3,
           align: 'center',
-          lineSpacing: 6,
-          backgroundColor: '#16202e',
-          padding: { x: 12, y: 6 },
+          lineSpacing: 5,
         },
       )
       .setOrigin(0.5);

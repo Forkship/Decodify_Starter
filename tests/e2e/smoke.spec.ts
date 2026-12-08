@@ -182,9 +182,26 @@ test('boots, starts 1-1, and survives movement input', async ({ page }) => {
   expect(errors, errors.join('\n')).toEqual([]);
 });
 
-test('game over makes Retry the default keyboard action', async ({ page }) => {
+test('game over shows the final run totals and makes Retry the default action', async ({
+  page,
+}) => {
   const errors = collectErrors(page);
   await bootToLevel(page);
+
+  await page.evaluate(() => {
+    const game = (window as { __DECODIFY__?: any }).__DECODIFY__;
+    const scene = game.scene.getScene('Game');
+    const coin = scene.groups.coins.getChildren()[0];
+    scene.player.body.reset(coin.x, coin.y);
+  });
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const game = (window as { __DECODIFY__?: any }).__DECODIFY__;
+        return game.scene.getScene('Hud').coinsText.text;
+      }),
+    )
+    .toBe('1');
 
   for (const hearts of ['♥♥♡', '♥♡♡', '♡♡♡']) {
     await page.evaluate(() => {
@@ -206,6 +223,23 @@ test('game over makes Retry the default keyboard action', async ({ page }) => {
   }
 
   await expect.poll(() => activeScenes(page)).toContain('Result');
+  const scoreSheet = await page.evaluate(() => {
+    const game = (window as { __DECODIFY__?: any }).__DECODIFY__;
+    const result = game.scene.getScene('Result');
+    const fields = result.children.getAll().filter((item: any) => item.type === 'Text');
+    return {
+      heading: fields.some((item: any) => item.text === 'GAME OVER'),
+      rows: ['Coins collected', 'Score'].map((label) => {
+        const field = fields.find((item: any) => item.text === label);
+        return fields.find((item: any) => item.y === field?.y && item.x > field?.x)?.text;
+      }),
+      labels: fields.map((item: any) => item.text),
+    };
+  });
+  expect(scoreSheet.heading).toBe(true);
+  expect(scoreSheet.rows).toEqual(['1', '10']);
+  expect(scoreSheet.labels).not.toContain('Lives remaining');
+  expect(scoreSheet.labels).not.toContain('Best on this level');
   await page.keyboard.press('Enter');
   await expect
     .poll(() =>

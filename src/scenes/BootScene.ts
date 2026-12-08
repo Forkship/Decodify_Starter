@@ -131,27 +131,29 @@ export class TitleScene extends Phaser.Scene {
 
     const touchControls = window.matchMedia?.('(pointer: coarse)').matches;
     const controls = touchControls
-      ? 'Use the on-screen buttons\nto move and jump'
-      : 'Move with A / D or the left and right arrows\nJump with Space   •   Pause with Esc';
+      ? 'Use the on-screen buttons to move and jump'
+      : 'A / D or ← / → to move\nSpace to jump   ·   Esc to pause';
     this.add
-      .text(centerX, 448, controls, {
+      .text(centerX, touchControls ? 446 : 442, controls, {
         fontFamily: GAME.FONT,
-        fontSize: touchControls ? '26px' : '22px',
-        color: '#f4f7ff',
+        fontSize: touchControls ? '24px' : '21px',
+        fontStyle: 'bold',
+        color: '#ffffff',
+        stroke: '#1b2430',
+        strokeThickness: 3,
         align: 'center',
-        lineSpacing: 5,
-        backgroundColor: '#16202e',
-        padding: { x: 22, y: 9 },
+        lineSpacing: 6,
+        wordWrap: { width: 420 },
       })
       .setOrigin(0.5);
 
     this.footer = this.add
-      .text(centerX, GAME.HEIGHT - 24, touchControls ? '' : RESET_HINT, {
+      .text(centerX, GAME.HEIGHT - 30, touchControls ? '' : RESET_HINT, {
         fontFamily: GAME.FONT,
         fontSize: '16px',
-        color: '#e2ebf7',
-        backgroundColor: '#16202e',
-        padding: { x: 10, y: 3 },
+        color: '#f1f6ee',
+        stroke: '#1a3323',
+        strokeThickness: 1.5,
       })
       .setOrigin(0.5)
       .setVisible(!touchControls);
@@ -173,7 +175,7 @@ export class TitleScene extends Phaser.Scene {
       this.footer.setText('Press R again to erase saved progress').setColor('#ffb4b4');
       this.time.delayedCall(2500, () => {
         this.resetArmed = false;
-        this.footer.setText(RESET_HINT).setColor('#e2ebf7');
+        this.footer.setText(RESET_HINT).setColor('#f1f6ee');
       });
       return;
     }
