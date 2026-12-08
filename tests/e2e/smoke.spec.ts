@@ -36,12 +36,13 @@ async function bootToTitle(page: Page): Promise<void> {
   await expect.poll(() => activeScenes(page)).toContain('Title');
 }
 
-async function bootToLevel(page: Page): Promise<void> {
+async function bootToLevel(page: Page): Promise<string[]> {
   await bootToTitle(page);
 
   await page.keyboard.press('Enter');
   await page.waitForTimeout(400);
   expect(await activeScenes(page)).toContain('LevelSelect');
+  const levelIds = (await levelCards(page)).map(({ id }) => id);
 
   await page.keyboard.press('Enter');
   await page.waitForTimeout(700);
@@ -49,6 +50,7 @@ async function bootToLevel(page: Page): Promise<void> {
   const scenes = await activeScenes(page);
   expect(scenes).toContain('Game');
   expect(scenes).toContain('Hud');
+  return levelIds;
 }
 
 async function levelCards(page: Page) {
@@ -205,51 +207,42 @@ test('game over makes Retry the default keyboard action', async ({ page }) => {
   expect(errors, errors.join('\n')).toEqual([]);
 });
 
-test('completing 1-1 unlocks 1-2 and Enter starts the next level', async ({ page }) => {
+test('a fresh save can advance through every registered stage and return to Level Select', async ({
+  page,
+}) => {
   const errors = collectErrors(page);
-  await bootToLevel(page);
+  const levelIds = await bootToLevel(page);
+  expect(levelIds.slice(0, 2)).toEqual(['1-1', '1-2']);
 
-  // Move the player onto the goal instead of playing the whole level. This
-  // tests the completion -> save -> next-level path without a long input
-  // sequence that would be brittle.
-  await page.evaluate(() => {
-    const game = (window as { __DECODIFY__?: any }).__DECODIFY__;
-    const scene = game.scene.getScene('Game');
-    scene.player.body.reset(scene.level.goal.x, scene.level.goal.y - 30);
-  });
+  for (const [index, id] of levelIds.entries()) {
+    await page.waitForFunction((expectedId) => {
+      const game = (window as { __DECODIFY__?: any }).__DECODIFY__;
+      return game.scene.isActive('Game') && game.scene.getScene('Game').levelDef?.id === expectedId;
+    }, id);
+    expect(await activeScenes(page)).toContain('Hud');
 
-  await page.waitForFunction(
-    () => (window as { __DECODIFY__?: any }).__DECODIFY__.scene.isActive('Result'),
-    null,
-    { timeout: 8000 },
-  );
-
-  const result = await page.evaluate(() => {
-    const game = (window as { __DECODIFY__?: any }).__DECODIFY__;
-    const scene = game.scene.getScene('Result');
-    const save = JSON.parse(localStorage.getItem('decodify.save.v1') ?? 'null');
-    return {
-      outcome: scene?.result?.outcome ?? null,
-      unlocked: save?.unlocked ?? [],
-      best: save?.best ?? {},
-    };
-  });
-
-  expect(result.outcome).toBe('complete');
-  expect(result.unlocked).toContain('1-2');
-  expect(result.best['1-1']).toBeTruthy();
-
-  await page.keyboard.press('Enter');
-  await page.waitForFunction(
-    () => {
+    // Position the player at the goal to check saving and scene transitions.
+    // Route completion with gameplay controls is verified separately.
+    await page.evaluate(() => {
       const game = (window as { __DECODIFY__?: any }).__DECODIFY__;
       const scene = game.scene.getScene('Game');
-      return game.scene.isActive('Game') && scene?.levelDef?.id === '1-2';
-    },
-    null,
-    { timeout: 8000 },
-  );
+      scene.player.body.reset(scene.level.goal.x, scene.level.goal.y - 30);
+    });
+    await expect.poll(() => activeScenes(page)).toContain('Result');
 
-  expect(await activeScenes(page)).toContain('Hud');
+    const result = await page.evaluate(() => {
+      const game = (window as { __DECODIFY__?: any }).__DECODIFY__;
+      const save = JSON.parse(localStorage.getItem('decodify.save.v1') ?? 'null');
+      return { outcome: game.scene.getScene('Result').result.outcome, save };
+    });
+    expect(result.outcome).toBe('complete');
+    expect(result.save.best[id]).toBeTruthy();
+    const nextId = levelIds[index + 1];
+    if (nextId) expect(result.save.unlocked).toContain(nextId);
+
+    await page.keyboard.press(index % 2 === 0 ? 'Enter' : 'Space');
+  }
+
+  await expect.poll(() => activeScenes(page)).toContain('LevelSelect');
   expect(errors, errors.join('\n')).toEqual([]);
 });

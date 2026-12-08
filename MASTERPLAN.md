@@ -9,7 +9,11 @@ Use `0e229a9dbaaa4a8a0d7021e1f8db94deb4582ab0` as the shared starter baseline. I
 | Gameplay | `feat/relay-gameplay` | PR or commit, accepted switch and gate JSON, gate footprint, and browser verification |
 | Levels | `feat/foundry-levels` | PR or commit with 1-3 and 1-4 registered, plus the intended routes and difficult jumps |
 | Art and polish | `feat/foundry-art` | PR or commit, theme and texture keys, muted readability evidence, asset sources and licenses |
-| Integration and release | `chore/foundry-release` | Combined QA results, release commit, source and demo links, and submission receipt |
+| UI and Integration | `chore/foundry-release` | Four-card navigation, HUD and Result flow, combined QA results, release commit, source and demo links, and submission receipt |
+
+Oywon owns Track D and release coordination. The Track D scope covers `LevelSelectScene.ts`, `HudScene.ts`, `ResultScene.ts`, `PauseScene.ts`, menu input in `src/main.ts` and `src/systems/InputManager.ts`, the README, this plan, and targeted regression tests. Art owns `BootScene.ts`. Gameplay owns relay interactions and feedback wiring. Levels owns the two new level JSON files and `src/levels/worlds.ts`.
+
+The Track D follow-up branch is `chore/foundry-track-d`, based on the existing release integration commit `1df8295`. For production checks on Windows use `npm.cmd run check`, then `npm.cmd run test:e2e`. Use a fresh browser profile and default physics for route checks.
 
 Integration owns submission. Named teammate assignments and starter launch reports are pending. The configured team remote is [ahadsiddiki51/Decodify_Starter](https://github.com/ahadsiddiki51/Decodify_Starter). Confirm with the team which fork will hold the judged release.
 
@@ -24,18 +28,20 @@ Integration owns submission. Named teammate assignments and starter launch repor
 | Check | Result |
 | --- | --- |
 | Starter `npm.cmd run check` | Passed at the shared baseline on Node v24.18.0. Two levels validated with zero warnings, 25 unit tests passed, and Vite built successfully with a bundle-size warning. |
-| Teammate branches | Gameplay commit `4dbf03e` integrated locally. Levels and Art handoffs pending. |
-| Combined build | Release preparation and Gameplay passed `npm.cmd run check` together in the isolated checkout. The full chapter build is pending Levels and Art. |
-| Production browser smoke | Three tests passed on the combined release preparation and Gameplay build. A separate four-card browser fixture at 390 × 700 verified the card layout, `U` unlock, and quick launch with `4`. |
+| Teammate branches | Gameplay commit `4dbf03e` and Levels commit `6638535` were combined with Track D in `foundry-integration.local`. Art handoff is pending. |
+| Combined build | `npm.cmd run check` passed in the isolated four-level checkout. Four levels validated without warnings, 25 unit tests passed, and Vite built successfully with a bundle-size warning. |
+| Production browser smoke | Chromium verified all four card bounds at 390 × 700, keyboard focus and locked states, `U`, and Space launch. The HUD hint, pause/resume, and retry action passed. A mobile browser also verified tap-to-play, touch jump, and tap pause/resume. |
 | Starter recording and retry | The local QA clip shows boot, gameplay, pause, resume, and restart without browser errors. A separate browser run also verified lethal contact and automatic retry. |
 | Final `npm.cmd run check` and `npm.cmd run test:e2e` | Pending the tested release commit. Browser smoke covers menu and progression wiring. |
-| Natural progression | Pending a fresh-save playthrough through 1-1, 1-2, Relay Yard, and Signal Tower under default physics. Record failures and retest after fixes. |
+| Natural progression | Relay Yard and both Signal Tower relay orders reached Result with normal keyboard inputs and default physics when selected with the judge shortcut. A continuous keyboard run from a fresh save is pending. |
 | Relay and attempt state | Passed in a fixture room for closed and open collision, channel isolation, repeat contact, both switch orders, pause and resume, restart, and hazard death with reset. Repeat these checks on the shipped routes and verify stage exit clears the attempt. |
-| Judge access and readability | Use a second fresh profile and `U` to launch the new stages individually. Check the production build for console errors and play with audio muted at a narrow viewport. |
-| Final README | Pending shipped stage and mechanic details, verified controls, and Art’s asset credits. The chapter is scoped for offline play without runtime AI. |
+| Judge access and readability | Both added stages launched using `U` from fresh profiles. Recheck muted readability after the Art handoff. |
+| Final README | Updated stages, mechanics, controls, and credits for the current cave build. Final Foundry asset credits are pending Art. The chapter runs offline without runtime AI. |
 | Release SHA, source URL, video URL, independent access check, receipt | Pending a combined release. Have Levels open the source and video with judging access and verify the commit and recording before hand-in. |
 
 ## Demo and submission
+
+The isolated playthrough supports keeping the two-relay Signal Tower. Both orders opened the final gate and reached the exit. Repeat those paths after any gameplay, geometry, or feedback change before freezing the release.
 
 Record a captioned or narrated 2–5 minute production-build demo. Show the first relay and gate together, Relay Yard's detour, and the tower route or routes that ship. Show the matching channel in the level JSON and the gameplay handler, then demonstrate a restart and the `U` shortcut. Keep the recording local until the release build is verified.
 
