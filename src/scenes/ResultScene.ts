@@ -6,7 +6,7 @@ import { TEX } from '@/core/textures';
 import { getLevel, nextSelectableLevel } from '@/levels/worlds';
 import { gameState } from '@/systems/GameState';
 import { save } from '@/systems/SaveManager';
-import { addCreamPanel, addFooterKeycap } from '@/ui/CreamPanel';
+import { addCreamPanel, addHintBar } from '@/ui/CreamPanel';
 import { MenuBackdrop } from '@/ui/menuBackdrop';
 import { MenuButton } from '@/ui/MenuButton';
 import { addDivider, addHeading, groundHeight, MENU, MENU_FONT, uiScale } from '@/ui/menuTheme';
@@ -178,7 +178,7 @@ export class ResultScene extends Phaser.Scene {
         .text(cx - stripW / 2 + 18 * u, stripY, 'BEST ON THIS LEVEL', {
           fontFamily: MENU_FONT,
           fontSize: `${Math.max(7, Math.round(10 * u))}px`,
-          color: MENU.inkMuted,
+          color: MENU.inkSoft,
         })
         .setOrigin(0, 0.5)
         .setDepth(14);
@@ -255,38 +255,16 @@ export class ResultScene extends Phaser.Scene {
   }
 
   private buildFooter(cx: number, y: number, u: number): void {
-    const textSize = Math.max(7, Math.round(10 * u));
-    const gap = 12 * u;
     const segments: Array<{ key: string; text: string }> = [];
-
     if (this.complete && this.nextLevel) segments.push({ key: 'ENTER', text: 'Next' });
     else segments.push({ key: 'ENTER', text: 'Level select' });
     segments.push({ key: 'ESC', text: 'Level select' });
     segments.push({ key: 'R', text: 'Retry' });
 
-    const widths = segments.map((segment) => {
-      const keyW = Math.max(26 * u, segment.key.length * textSize * 0.75 + 18 * u);
-      const labelW = segment.text.length * textSize * 0.62;
-      return keyW + 8 * u + labelW;
-    });
-    const total = widths.reduce((sum, width) => sum + width, 0) + gap * (segments.length - 1);
-    let x = cx - total / 2;
-
-    segments.forEach((segment, index) => {
-      const keyW = Math.max(26 * u, segment.key.length * textSize * 0.75 + 18 * u);
-      const cap = addFooterKeycap(this, x + keyW / 2, y, segment.key, u);
-      this.footerObjects.push(cap);
-      const label = this.add
-        .text(x + keyW + 8 * u, y, segment.text, {
-          fontFamily: MENU_FONT,
-          fontSize: `${textSize}px`,
-          color: MENU.inkSoft,
-        })
-        .setOrigin(0, 0.5)
-        .setDepth(18);
-      this.footerObjects.push(label);
-      x += widths[index] + gap;
-    });
+    this.footerObjects = addHintBar(this, cx, y, segments, u, {
+      depth: 18,
+      color: MENU.inkSoft,
+    }) as Array<Phaser.GameObjects.GameObject & Phaser.GameObjects.Components.Visible>;
   }
 
   private label(text: string, x: number, y: number, u: number, size: number): void {
@@ -368,7 +346,7 @@ export class ResultScene extends Phaser.Scene {
       .text(cx + panelW / 2 - 32 * u, cy + panelH / 2 - 30 * u, 'ENTER / TAP  >', {
         fontFamily: MENU_FONT,
         fontSize: `${Math.max(7, Math.round(9 * u))}px`,
-        color: MENU.inkMuted,
+        color: MENU.inkSoft,
       })
       .setOrigin(1, 0.5)
       .setDepth(203);

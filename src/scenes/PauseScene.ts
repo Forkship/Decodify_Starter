@@ -1,78 +1,238 @@
 import Phaser from 'phaser';
-import { DEPTH, GAME, SCENES } from '@/config/game';
-import { Button } from '@/ui/Button';
+import { DEPTH, SCENES } from '@/config/game';
+import { gameState } from '@/systems/GameState';
 import { input } from '@/systems/InputManager';
+import { save } from '@/systems/SaveManager';
+import { addCreamPanel } from '@/ui/CreamPanel';
+import { MenuButton } from '@/ui/MenuButton';
+import { ToggleSwitch } from '@/ui/ToggleSwitch';
+import { MENU, MENU_FONT, uiScale } from '@/ui/menuTheme';
 
-/** Pause overlay. Runs above the frozen game scene. */
+interface Focusable {
+  focus(on: boolean): void;
+  activate(): void;
+}
+
+/**
+ * Figma pause overlay. Pauses gameplay and exposes resume/restart/quit plus
+ * quick audio toggles so players don't need to leave the level.
+ */
 export class PauseScene extends Phaser.Scene {
   private levelId = '1-1';
+  private focusables: Focusable[] = [];
+  private focusIndex = 0;
 
   constructor() {
     super(SCENES.PAUSE);
   }
 
   create(data: { levelId?: string }): void {
-    this.levelId = data.levelId ?? '1-1';
+    this.levelId = data.levelId ?? gameState.currentLevelId ?? '1-1';
     input.clearTransient();
+    this.build();
+    this.scale.on(Phaser.Scale.Events.RESIZE, this.build, this);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.scale.off(Phaser.Scale.Events.RESIZE, this.build, this);
+      this.input.keyboard?.removeAllListeners();
+    });
+  }
+
+  private build = (): void => {
+    const w = this.scale.width;
+    const h = this.scale.height;
+    if (w < 10 || h < 10) return;
+
+    this.children.removeAll(true);
+    this.input.keyboard?.removeAllListeners();
+    this.focusables = [];
+    this.focusIndex = 0;
 
     this.add
-      .rectangle(0, 0, this.scale.width, this.scale.height, 0x05080d, 0.72)
+      .rectangle(0, 0, w, h, 0x1b1208, 0.56)
       .setOrigin(0)
       .setScrollFactor(0)
-      .setDepth(DEPTH.overlay - 1);
+      .setDepth(DEPTH.overlay - 1)
+      .setInteractive();
+
+    const u = uiScale(w, h);
+    const panelW = Math.min(855 * u, w - 48 * u);
+    const panelH = Math.min(546 * u, h - 48 * u);
+    const cx = w / 2;
+    const cy = h / 2;
+    const panelTop = cy - panelH / 2;
+    const panelLeft = cx - panelW / 2;
+    const innerPad = panelW * 0.075;
+    const innerW = panelW - innerPad * 2;
+
+    addCreamPanel(this, cx, cy, panelW, panelH, DEPTH.overlay);
 
     this.add
-      .text(this.scale.width / 2, 132, 'PAUSED', {
-        fontFamily: GAME.FONT,
-        fontSize: '52px',
-        fontStyle: 'bold',
-        color: '#ffffff',
-        stroke: '#0b1220',
-        strokeThickness: 8,
+      .text(cx, panelTop + panelH * 0.14, 'PAUSED', {
+        fontFamily: MENU_FONT,
+        fontSize: `${Math.max(18, Math.round(42 * u))}px`,
+        color: MENU.ink,
+        stroke: '#fff5d8',
+        strokeThickness: Math.max(2, Math.round(4 * u)),
       })
       .setOrigin(0.5)
-      .setDepth(DEPTH.overlay);
+      .setDepth(DEPTH.overlay + 2);
 
-    new Button(this, this.scale.width / 2, 232, 'Resume', {
-      primary: true,
-      onClick: () => this.resume(),
+    const buttonW = innerW;
+    const buttonH = Math.max(44, Math.round(62 * u));
+    const buttonGap = Math.max(10, Math.round(14 * u));
+    const firstButtonY = panelTop + panelH * 0.31;
+
+    const resume = this.makeButton(cx, firstButtonY, buttonW, buttonH, u, 'Resume', 'green', () => this.resume());
+    const restart = this.makeButton(
+      cx,
+      firstButtonY + buttonH + buttonGap,
+      buttonW,
+      buttonH,
+      u,
+      'Restart',
+      'normal',
+      () => this.restart(),
+    );
+    const quit = this.makeButton(
+      cx,
+      firstButtonY + (buttonH + buttonGap) * 2,
+      buttonW,
+      buttonH,
+      u,
+      'Quit',
+      'danger',
+      () => this.quit(),
+    );
+
+    this.focusables.push(
+      { focus: (on) => resume.setFocused(on), activate: () => resume.trigger() },
+      { focus: (on) => restart.setFocused(on), activate: () => restart.trigger() },
+      { focus: (on) => quit.setFocused(on), activate: () => quit.trigger() },
+    );
+
+    const dividerY = firstButtonY + (buttonH + buttonGap) * 2 + buttonH / 2 + Math.max(18, panelH * 0.07);
+    const divider = this.add.graphics().setDepth(DEPTH.overlay + 2);
+    divider.fillStyle(MENU.divider, 1);
+    divider.fillRect(panelLeft + innerPad, dividerY, innerW, Math.max(2, Math.round(2 * u)));
+
+    const audioY = dividerY + Math.max(36, panelH * 0.11);
+    const colW = (innerW - 44 * u) / 2;
+    const leftX = panelLeft + innerPad;
+    const rightX = leftX + colW + 44 * u;
+
+    this.addAudioRow(leftX, audioY, colW, u, 'Music', save.settings.music, (on) => save.setMusic(on));
+    this.addAudioRow(rightX, audioY, colW, u, 'SFX', save.settings.sfx, (on) => save.setSfx(on));
+
+    this.setFocus(0);
+    this.bindKeys();
+  };
+
+  private makeButton(
+    x: number,
+    y: number,
+    width: number,
+    height: number,
+    u: number,
+    label: string,
+    variant: 'green' | 'normal' | 'danger',
+    onClick: () => void,
+  ): MenuButton {
+    const button = new MenuButton(this, x, y, label, {
+      width,
+      height,
+      fontSize: Math.round(18 * u),
+      variant,
+      onClick,
     });
-    new Button(this, this.scale.width / 2, 292, 'Restart level', { onClick: () => this.restart() });
-    new Button(this, this.scale.width / 2, 352, 'Quit to level select', { onClick: () => this.quit() });
+    button.setDepth(DEPTH.overlay + 2);
+    return button;
+  }
 
+  private addAudioRow(
+    x: number,
+    y: number,
+    width: number,
+    u: number,
+    label: string,
+    initial: boolean,
+    onChange: (on: boolean) => void,
+  ): void {
     this.add
-      .text(this.scale.width / 2, 424, 'ESC / P  resume      R  restart      Q  quit', {
-        fontFamily: GAME.MONO,
-        fontSize: '13px',
-        color: '#c9d6e8',
+      .text(x, y, label, {
+        fontFamily: MENU_FONT,
+        fontSize: `${Math.max(10, Math.round(18 * u))}px`,
+        color: MENU.ink,
       })
-      .setOrigin(0.5)
-      .setDepth(DEPTH.overlay);
+      .setOrigin(0, 0.5)
+      .setDepth(DEPTH.overlay + 2);
 
+    const toggleW = Math.min(170 * u, width * 0.48);
+    const toggleH = Math.max(36, Math.round(48 * u));
+    const toggle = new ToggleSwitch(this, x + width - toggleW / 2, y, {
+      width: toggleW,
+      height: toggleH,
+      on: initial,
+      onChange,
+    });
+    toggle.setDepth(DEPTH.overlay + 2);
+
+    this.focusables.push({
+      focus: (on) => toggle.setFocused(on),
+      activate: () => toggle.toggle(),
+    });
+  }
+
+  private bindKeys(): void {
+    this.input.keyboard?.on('keydown-UP', () => this.moveFocus(-1));
+    this.input.keyboard?.on('keydown-W', () => this.moveFocus(-1));
+    this.input.keyboard?.on('keydown-DOWN', () => this.moveFocus(1));
+    this.input.keyboard?.on('keydown-S', () => this.moveFocus(1));
+    this.input.keyboard?.on('keydown-ENTER', () => this.activateFocus());
+    this.input.keyboard?.on('keydown-SPACE', () => this.activateFocus());
     this.input.keyboard?.on('keydown-ESC', () => this.resume());
     this.input.keyboard?.on('keydown-P', () => this.resume());
     this.input.keyboard?.on('keydown-R', () => this.restart());
     this.input.keyboard?.on('keydown-Q', () => this.quit());
   }
 
+  private setFocus(index: number): void {
+    if (this.focusables.length === 0) return;
+    const total = this.focusables.length;
+    this.focusIndex = ((index % total) + total) % total;
+    this.focusables.forEach((item, i) => item.focus(i === this.focusIndex));
+  }
+
+  private moveFocus(delta: number): void {
+    this.setFocus(this.focusIndex + delta);
+  }
+
+  private activateFocus(): void {
+    this.focusables[this.focusIndex]?.activate();
+  }
+
   private resume(): void {
+    if (!this.scene.isActive()) return;
     this.scene.resume(SCENES.GAME);
     this.scene.stop();
   }
 
   private restart(): void {
     const manager = this.scene.manager;
+    const levelId = this.levelId;
     manager.stop(SCENES.PAUSE);
+    manager.stop(SCENES.HINT);
     manager.stop(SCENES.HUD);
     manager.stop(SCENES.GAME);
-    manager.start(SCENES.GAME, { levelId: this.levelId });
+    manager.start(SCENES.GAME, { levelId });
   }
 
   private quit(): void {
     const manager = this.scene.manager;
     manager.stop(SCENES.PAUSE);
+    manager.stop(SCENES.HINT);
     manager.stop(SCENES.HUD);
     manager.stop(SCENES.GAME);
+    gameState.reset();
     manager.start(SCENES.LEVEL_SELECT);
   }
 }

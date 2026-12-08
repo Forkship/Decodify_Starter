@@ -263,7 +263,7 @@ export class LevelSelectScene extends Phaser.Scene {
         {
           fontFamily: MENU_FONT,
           fontSize: `${Math.max(6, Math.round(10 * u * (cardW / (540 * u))))}px`,
-          color: MENU.inkMuted,
+          color: MENU.inkSoft,
         },
       )
       .setOrigin(0, 0.5);
@@ -276,7 +276,7 @@ export class LevelSelectScene extends Phaser.Scene {
         {
           fontFamily: MENU_FONT,
           fontSize: `${Math.max(8, Math.round(19 * u * (cardW / (540 * u))))}px`,
-          color: unlocked || isSelected ? MENU.ink : MENU.inkMuted,
+          color: unlocked || isSelected ? MENU.ink : MENU.inkSoft,
         },
       )
       .setOrigin(0, 0.5);
@@ -458,7 +458,7 @@ export class LevelSelectScene extends Phaser.Scene {
     if (!this.hardcoreText) return;
     if (!hardcore.unlocked) {
       this.hardcoreText.setText('HARDCORE LOCKED');
-      this.hardcoreText.setColor(MENU.inkMuted);
+      this.hardcoreText.setColor(MENU.inkSoft);
       return;
     }
     this.hardcoreText.setText(`HARDCORE ${hardcore.active ? 'ON' : 'OFF'}  (X)`);

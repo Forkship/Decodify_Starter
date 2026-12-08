@@ -1,7 +1,9 @@
 ﻿import Phaser from 'phaser';
 import { GAME, SCENES } from '@/config/game';
 import { PLAYER_SPEC } from '@/content/player';
+import { addHintBar } from '@/ui/CreamPanel';
 import { MenuButton } from '@/ui/MenuButton';
+import { uiScale } from '@/ui/menuTheme';
 
 interface Cloud {
   container: Phaser.GameObjects.Container;
@@ -469,15 +471,11 @@ export class TitleScene extends Phaser.Scene {
     this.setMenuSelection(0);
     this.setupMenuKeyboardControls();
 
-    this.add
-      .text(w - 16, h - 10, 'UP/DOWN select  ENTER confirm', {
-        fontFamily: GAME.MONO,
-        fontSize: '11px',
-        color: '#5f6f5a',
-      })
-      .setOrigin(1, 1)
-      .setDepth(20)
-      .setAlpha(0.8);
+    const u = uiScale(w, h);
+    addHintBar(this, w / 2, h - 22 * u, [
+      { key: 'UP / DOWN', text: 'Select' },
+      { key: 'ENTER', text: 'Confirm' },
+    ], u, { depth: 20, color: '#6b3d16' });
   }
 
   private setMenuSelection(index: number): void {

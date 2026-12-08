@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { SCENES } from '@/config/game';
 import { save } from '@/systems/SaveManager';
-import { addCreamPanel } from '@/ui/CreamPanel';
+import { addCreamPanel, addHintBar } from '@/ui/CreamPanel';
 import { ConfirmDialog } from '@/ui/ConfirmDialog';
 import { MenuBackdrop } from '@/ui/menuBackdrop';
 import { MenuButton } from '@/ui/MenuButton';
@@ -152,14 +152,11 @@ export class SettingsScene extends Phaser.Scene {
       .setOrigin(0.5)
       .setDepth(14);
 
-    this.add
-      .text(cx, groundY - 17 * u, 'UP/DOWN select   ENTER change   ESC back', {
-        fontFamily: MENU_FONT,
-        fontSize: `${Math.max(7, Math.round(9 * u))}px`,
-        color: MENU.inkMuted,
-      })
-      .setOrigin(0.5)
-      .setDepth(14);
+    addHintBar(this, cx, groundY - 20 * u, [
+      { key: 'UP / DOWN', text: 'Select' },
+      { key: 'ENTER', text: 'Change' },
+      { key: 'ESC', text: 'Back' },
+    ], u, { depth: 14, color: MENU.inkSoft });
 
     this.setFocus(0);
 

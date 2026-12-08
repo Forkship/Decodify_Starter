@@ -41,6 +41,21 @@ export const MENU = {
   red: 0xf0c1b2,
   redBorder: 0xb54a32,
   white: '#fffdf6',
+
+  // Figma pause/menu action variants.
+  btnGreen: 0xd8dea1,
+  btnGreenHover: 0xe3e8b4,
+  btnGreenBorder: 0x7b8b47,
+  btnGreenText: '#52612e',
+  btnCream: 0xfff2ce,
+  btnCreamHover: 0xffeabf,
+  btnCreamBorder: 0xc88428,
+  btnCreamText: '#765024',
+  btnDanger: 0xf3d2af,
+  btnDangerHover: 0xf7ddb9,
+  btnDangerBorder: 0xa25435,
+  btnDangerText: '#8b3b29',
+  divider: 0xdec999,
 } as const;
 
 export const MENU_FONT = '"PressStart2P", "Courier New", monospace';

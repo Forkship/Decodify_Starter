@@ -38,6 +38,7 @@ export const SCENES = {
   GAME: 'Game',
   HUD: 'Hud',
   PAUSE: 'Pause',
+  HINT: 'Hint',
   RESULT: 'Result',
   TUTORIAL: 'Tutorial',
   SETTINGS: 'Settings',

@@ -36,6 +36,17 @@ async function bootToTitle(page: Page): Promise<void> {
   await expect.poll(() => activeScenes(page)).toContain('Title');
 }
 
+async function dismissHintIfPresent(page: Page): Promise<void> {
+  const hintActive = await page.evaluate(() => {
+    const game = (window as { __DECODIFY__?: any }).__DECODIFY__;
+    return Boolean(game?.scene.isActive('Hint'));
+  });
+  if (hintActive) {
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(150);
+  }
+}
+
 async function bootToLevel(page: Page): Promise<void> {
   await bootToTitle(page);
 
@@ -53,6 +64,7 @@ async function bootToLevel(page: Page): Promise<void> {
   const scenes = await activeScenes(page);
   expect(scenes).toContain('Game');
   expect(scenes).toContain('Hud');
+  await dismissHintIfPresent(page);
 }
 
 test('boots, starts 1-1, and survives movement input', async ({ page }) => {

@@ -80,7 +80,7 @@ export class ToggleSwitch extends Phaser.GameObjects.Container {
   private redraw(): void {
     const w = this.trackWidth;
     const h = this.trackHeight;
-    const radius = h / 2;
+    const radius = Math.max(6, Math.round(h * 0.22));
     const track = this.track;
     const knob = this.knob;
 
@@ -90,26 +90,28 @@ export class ToggleSwitch extends Phaser.GameObjects.Container {
 
     if (this.focused) {
       this.focusRing.lineStyle(3, 0xb9741c, 1);
-      this.focusRing.strokeRoundedRect(-w / 2 - 5, -h / 2 - 5, w + 10, h + 10, radius + 5);
+      this.focusRing.strokeRoundedRect(-w / 2 - 5, -h / 2 - 5, w + 10, h + 10, radius + 4);
     }
 
     const fill = this.isOn ? MENU.green : MENU.red;
     const border = this.isOn ? MENU.greenBorder : MENU.redBorder;
     track.fillStyle(fill, 1);
-    track.lineStyle(3, border, 1);
+    track.lineStyle(Math.max(2, Math.round(h * 0.08)), border, 1);
     track.fillRoundedRect(-w / 2, -h / 2, w, h, radius);
     track.strokeRoundedRect(-w / 2, -h / 2, w, h, radius);
 
-    const knobRadius = radius - Math.max(3, h * 0.1);
-    const knobX = this.isOn ? w / 2 - radius : -w / 2 + radius;
-    knob.fillStyle(0xfffdf4, 1);
-    knob.lineStyle(2, border, 0.85);
-    knob.fillCircle(knobX, 0, knobRadius);
-    knob.strokeCircle(knobX, 0, knobRadius);
+    const knobSize = h - Math.max(8, Math.round(h * 0.22));
+    const knobRadius = Math.max(4, Math.round(knobSize * 0.2));
+    const pad = (h - knobSize) / 2;
+    const knobX = this.isOn ? w / 2 - pad - knobSize / 2 : -w / 2 + pad + knobSize / 2;
+    knob.fillStyle(0xfffae9, 1);
+    knob.lineStyle(2, 0x8a743d, 1);
+    knob.fillRoundedRect(knobX - knobSize / 2, -knobSize / 2, knobSize, knobSize, knobRadius);
+    knob.strokeRoundedRect(knobX - knobSize / 2, -knobSize / 2, knobSize, knobSize, knobRadius);
 
     this.label
       .setText(this.isOn ? 'ON' : 'OFF')
-      .setX(this.isOn ? -w * 0.16 : w * 0.16)
-      .setColor(MENU.ink);
+      .setX(this.isOn ? -w * 0.18 : w * 0.18)
+      .setColor(this.isOn ? MENU.btnGreenText : '#8b3b29');
   }
 }

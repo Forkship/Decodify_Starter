@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { SCENES } from '@/config/game';
-import { addCreamPanel } from '@/ui/CreamPanel';
+import { addCreamPanel, addHintBar } from '@/ui/CreamPanel';
 import { MenuBackdrop } from '@/ui/menuBackdrop';
 import { MenuButton } from '@/ui/MenuButton';
 import {
@@ -78,7 +78,7 @@ export class TutorialScene extends Phaser.Scene {
       .text(leftX, headerY, 'ACTION', {
         fontFamily: MENU_FONT,
         fontSize: `${Math.max(8, Math.round(12 * u))}px`,
-        color: MENU.inkMuted,
+        color: MENU.inkSoft,
       })
       .setOrigin(0, 0.5)
       .setDepth(14);
@@ -87,7 +87,7 @@ export class TutorialScene extends Phaser.Scene {
       .text(rightX, headerY, 'BUTTON', {
         fontFamily: MENU_FONT,
         fontSize: `${Math.max(8, Math.round(12 * u))}px`,
-        color: MENU.inkMuted,
+        color: MENU.inkSoft,
       })
       .setOrigin(1, 0.5)
       .setDepth(14);
@@ -119,20 +119,9 @@ export class TutorialScene extends Phaser.Scene {
       this.drawKeys(row, rightX, y, u);
     });
 
-    this.add
-      .text(
-        cx,
-        panelTop + panelH - 40 * u,
-        'Reach the goal. Stomp enemies. Bounce on springs.',
-        {
-          fontFamily: MENU_FONT,
-          fontSize: `${Math.max(7, Math.round(10 * u))}px`,
-          color: MENU.inkMuted,
-          align: 'center',
-        },
-      )
-      .setOrigin(0.5)
-      .setDepth(14);
+    addHintBar(this, cx, groundY - 20 * u, [
+      { key: 'ESC', text: 'Back' },
+    ], u, { depth: 14, color: MENU.inkSoft });
 
     this.input.keyboard?.on('keydown-ESC', () => this.scene.start(SCENES.TITLE));
     this.input.keyboard?.on('keydown-ENTER', () => this.scene.start(SCENES.TITLE));
@@ -149,7 +138,7 @@ export class TutorialScene extends Phaser.Scene {
           .text(cursor - 10 * u, y, key.label, {
             fontFamily: MENU_FONT,
             fontSize: `${Math.max(8, Math.round(11 * u))}px`,
-            color: MENU.inkSoft,
+            color: MENU.ink,
           })
           .setOrigin(0.5)
           .setDepth(14);

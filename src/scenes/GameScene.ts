@@ -150,6 +150,11 @@ export class GameScene extends Phaser.Scene {
       score: gameState.score,
     });
 
+    const hint = !hardcore.active ? def.hint : undefined;
+    if (hint) {
+      this.scene.launch(SCENES.HINT, { levelId: def.id, levelName: def.name, hint });
+    }
+
     if (this.boss) {
       const boss = this.boss;
       this.time.delayedCall(120, () => {
@@ -164,6 +169,7 @@ export class GameScene extends Phaser.Scene {
     this.events.once('shutdown', () => {
       this.scale.off(Phaser.Scale.Events.RESIZE, this.handleResize, this);
       this.scene.stop(SCENES.HUD);
+      this.scene.stop(SCENES.HINT);
       this.tuning?.destroy();
       this.tuning = undefined;
       this.shieldRing?.destroy();
@@ -303,9 +309,12 @@ export class GameScene extends Phaser.Scene {
       if (!this.finished) this.scene.restart({ levelId: this.levelDef.id, seed: this.runSeed });
     });
     this.input.keyboard?.on('keydown-H', () => {
-      if (hardcore.active) return;
-      bus.emit('toast', {
-        text: this.levelDef.hint ?? 'Watch the season meter and keep moving.',
+      if (hardcore.active || !this.levelDef.hint || this.finished) return;
+      if (this.scene.isActive(SCENES.HINT) || this.scene.isActive(SCENES.PAUSE)) return;
+      this.scene.launch(SCENES.HINT, {
+        levelId: this.levelDef.id,
+        levelName: this.levelDef.name,
+        hint: this.levelDef.hint,
       });
     });
     this.input.keyboard?.on('keydown-BACKTICK', () => {
@@ -532,8 +541,23 @@ export class GameScene extends Phaser.Scene {
     this.scene.start(SCENES.RESULT, result);
   }
 
+  pauseForOverlay(): void {
+    if (this.finished || this.dying) return;
+    this.physics.world.pause();
+    this.time.paused = true;
+    this.tweens.pauseAll();
+  }
+
+  resumeFromOverlay(): void {
+    if (this.finished || this.dying || this.scene.isPaused()) return;
+    this.physics.world.resume();
+    this.time.paused = false;
+    this.tweens.resumeAll();
+  }
+
   private pauseGame(): void {
     if (this.finished || this.dying) return;
+    if (this.scene.isActive(SCENES.PAUSE) || this.scene.isActive(SCENES.HINT)) return;
     this.scene.pause();
     this.scene.launch(SCENES.PAUSE, { levelId: this.levelDef.id });
   }

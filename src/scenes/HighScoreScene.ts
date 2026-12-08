@@ -89,7 +89,7 @@ export class HighScoreScene extends Phaser.Scene {
         .text(leftX, y, String(index + 1).padStart(2, '0'), {
           fontFamily: MENU_FONT,
           fontSize: `${Math.max(8, Math.round(13 * u))}px`,
-          color: MENU.inkMuted,
+          color: MENU.inkSoft,
         })
         .setOrigin(0, 0.5)
         .setDepth(14);
@@ -111,7 +111,7 @@ export class HighScoreScene extends Phaser.Scene {
       .text(cx, panelTop + panelH - 40 * u, 'Play a level to set a score.', {
         fontFamily: MENU_FONT,
         fontSize: `${Math.max(7, Math.round(10 * u))}px`,
-        color: MENU.inkMuted,
+        color: MENU.inkSoft,
       })
       .setOrigin(0.5)
       .setDepth(14);
@@ -126,7 +126,7 @@ export class HighScoreScene extends Phaser.Scene {
       .text(x, y, text, {
         fontFamily: MENU_FONT,
         fontSize: `${Math.max(8, Math.round(12 * u))}px`,
-        color: MENU.inkMuted,
+        color: MENU.inkSoft,
       })
       .setOrigin(origin, 0.5)
       .setDepth(14);
@@ -137,7 +137,7 @@ export class HighScoreScene extends Phaser.Scene {
       .text(x, y, value === undefined || value <= 0 ? '--' : String(value), {
         fontFamily: MENU_FONT,
         fontSize: `${Math.max(8, Math.round(15 * u))}px`,
-        color: value === undefined || value <= 0 ? MENU.inkMuted : MENU.ink,
+        color: value === undefined || value <= 0 ? MENU.inkSoft : MENU.ink,
       })
       .setOrigin(0.5)
       .setDepth(14);

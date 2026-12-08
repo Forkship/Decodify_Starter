@@ -26,6 +26,17 @@ async function boot(page: Page): Promise<void> {
   await page.waitForTimeout(500);
 }
 
+async function dismissHintIfPresent(page: Page): Promise<void> {
+  const hintActive = await page.evaluate(() => {
+    const game = (window as { __DECODIFY__?: any }).__DECODIFY__;
+    return Boolean(game?.scene.isActive('Hint'));
+  });
+  if (hintActive) {
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(150);
+  }
+}
+
 async function startLevel(page: Page, levelId: string): Promise<void> {
   await page.evaluate((id) => {
     const game = (window as { __DECODIFY__?: any }).__DECODIFY__;
@@ -33,6 +44,7 @@ async function startLevel(page: Page, levelId: string): Promise<void> {
     game.scene.stop('Result');
     game.scene.stop('LevelSelect');
     game.scene.stop('Hud');
+    game.scene.stop('Hint');
     game.scene.start('Game', { levelId: id });
   }, levelId);
 
@@ -45,6 +57,7 @@ async function startLevel(page: Page, levelId: string): Promise<void> {
     levelId,
     { timeout: 8000 },
   );
+  await dismissHintIfPresent(page);
 }
 
 test('judge unlock shows all cards, and World 2 is boss-only', async ({ page }) => {

@@ -27,7 +27,8 @@ export class HudScene extends Phaser.Scene {
   private coinsText!: Phaser.GameObjects.Text;
   private scoreText!: Phaser.GameObjects.Text;
   private livesText!: Phaser.GameObjects.Text;
-  private toast!: Phaser.GameObjects.Text;
+  private toastText!: Phaser.GameObjects.Text;
+  private toastBg!: Phaser.GameObjects.Graphics;
   private seasonText!: Phaser.GameObjects.Text;
   private meterLabel!: Phaser.GameObjects.Text;
   private meterBar!: Phaser.GameObjects.Rectangle;
@@ -92,9 +93,7 @@ export class HudScene extends Phaser.Scene {
       bus.on('hardcore:changed', () => this.refreshHardcore()),
     );
 
-    if (this.level?.hint && !hardcore.active) {
-      this.time.delayedCall(400, () => this.showToast(this.level?.hint ?? ''));
-    }
+    // Level tips are shown by HintScene as a cream modal card.
 
     this.scale.on(Phaser.Scale.Events.RESIZE, this.handleResize, this);
 
@@ -247,19 +246,19 @@ export class HudScene extends Phaser.Scene {
       .setInteractive({ useHandCursor: true })
       .on('pointerdown', () => this.pauseGame());
 
-    this.toast = this.add
-      .text(w / 2, h - 74, '', {
+    this.toastBg = this.add.graphics().setDepth(DEPTH.hud).setAlpha(0).setScrollFactor(0);
+    this.toastText = this.add
+      .text(w / 2, h - 64, '', {
         fontFamily: GAME.FONT,
-        fontSize: '16px',
-        color: '#ffffff',
-        backgroundColor: '#0b1220cc',
-        padding: { x: 14, y: 8 },
+        fontSize: '14px',
+        color: '#6b3d16',
         align: 'center',
-        wordWrap: { width: Math.min(620, w - 40) },
+        wordWrap: { width: Math.min(560, w - 72) },
       })
       .setOrigin(0.5)
-      .setDepth(DEPTH.hud)
-      .setAlpha(0);
+      .setDepth(DEPTH.hud + 1)
+      .setAlpha(0)
+      .setScrollFactor(0);
 
     if (typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches) {
       this.touch = new TouchControls(this, w, h);
@@ -351,17 +350,40 @@ export class HudScene extends Phaser.Scene {
   }
 
   private showToast(text: string): void {
-    if (!this.toast) return;
-    this.tweens.killTweensOf(this.toast);
-    this.toast.setText(text).setAlpha(0);
+    if (!this.toastText || !this.toastBg) return;
+    this.tweens.killTweensOf(this.toastText);
+    this.tweens.killTweensOf(this.toastBg);
+
+    if (!text) {
+      this.toastText.setAlpha(0).setText('');
+      this.toastBg.setAlpha(0).clear();
+      return;
+    }
+
+    this.toastText.setText(text).setAlpha(0);
+    const bounds = this.toastText.getBounds();
+    const padX = 18;
+    const padY = 12;
+    const boxW = Math.min(bounds.width + padX * 2, this.designWidth - 32);
+    const boxH = bounds.height + padY * 2;
+    const x = this.designWidth / 2 - boxW / 2;
+    const y = this.toastText.y - boxH / 2;
+
+    this.toastBg.clear();
+    this.toastBg.fillStyle(0xfff2ce, 0.96);
+    this.toastBg.lineStyle(2, 0xc88428, 1);
+    this.toastBg.fillRoundedRect(x, y, boxW, boxH, 10);
+    this.toastBg.strokeRoundedRect(x, y, boxW, boxH, 10);
+    this.toastBg.setAlpha(0);
 
     this.tweens.add({
-      targets: this.toast,
+      targets: [this.toastBg, this.toastText],
       alpha: 1,
-      duration: 180,
+      duration: 160,
       onComplete: () => {
-        this.time.delayedCall(4200, () => {
-          this.tweens.add({ targets: this.toast, alpha: 0, duration: 400 });
+        this.time.delayedCall(3200, () => {
+          if (!this.toastText?.active) return;
+          this.tweens.add({ targets: [this.toastBg, this.toastText], alpha: 0, duration: 260 });
         });
       },
     });
