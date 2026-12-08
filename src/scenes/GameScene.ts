@@ -4,6 +4,7 @@ import { TUNING } from '@/config/physics';
 import { resolveTheme } from '@/config/theme';
 import { createBackground } from '@/core/background';
 import { bus } from '@/core/EventBus';
+import { playSfx } from '@/core/sfx';
 import { TEX } from '@/core/textures';
 import { createPlayer } from '@/content/player';
 import type { Coin } from '@/entities/Coin';
@@ -27,7 +28,10 @@ export interface WorldGroups {
   springs: Phaser.Physics.Arcade.StaticGroup;
   hazards: Phaser.Physics.Arcade.StaticGroup;
   platforms: Phaser.Physics.Arcade.Group;
+  barriers: Phaser.Physics.Arcade.StaticGroup;
 }
+
+type LinkCallback = (payload?: unknown) => void;
 
 interface GameSceneData {
   levelId?: string;
@@ -51,6 +55,8 @@ export class GameScene extends Phaser.Scene {
   private tuning?: TuningPanel;
   /** Last-seen platform positions, so we can compute their per-frame motion. */
   private platformPrev = new Map<MovingPlatform, { x: number; y: number }>();
+  /** Per-scene link callbacks keyed by target id; rebuilt cleanly on create/restart. */
+  private links = new Map<string, Set<LinkCallback>>();
 
   constructor() {
     super(SCENES.GAME);
@@ -68,7 +74,10 @@ export class GameScene extends Phaser.Scene {
     this.finished = false;
     this.dying = false;
     this.platformPrev.clear();
-    gameState.startLevel(def.id);
+    this.links.clear();
+    this.links = new Map();
+    if (gameState.lives <= 0) gameState.startRun(def.id);
+    else gameState.startLevel(def.id);
     input.clearTransient();
 
     this.physics.world.gravity.y = TUNING.gravity;
@@ -83,6 +92,7 @@ export class GameScene extends Phaser.Scene {
       springs: this.physics.add.staticGroup(),
       hazards: this.physics.add.staticGroup(),
       platforms: this.physics.add.group({ allowGravity: false }),
+      barriers: this.physics.add.staticGroup(),
     };
 
     this.level = new LevelManager(this, def);
@@ -113,7 +123,38 @@ export class GameScene extends Phaser.Scene {
       this.scene.stop(SCENES.HUD);
       this.tuning?.destroy();
       this.tuning = undefined;
+      this.links.clear();
     });
+  }
+
+  /** Register a per-scene callback for a target id; returns an unsubscribe fn. */
+  registerLink(id: string, handler: LinkCallback): () => void {
+    const key = id.trim();
+    if (!key) return () => {};
+
+    let listeners = this.links.get(key);
+    if (!listeners) {
+      listeners = new Set();
+      this.links.set(key, listeners);
+    }
+    listeners.add(handler);
+
+    return () => {
+      listeners.delete(handler);
+      if (listeners.size === 0) this.links.delete(key);
+    };
+  }
+
+  /** Notify all listeners registered under `id`. Missing targets safely no-op. */
+  activateLink(id: string, payload?: unknown): void {
+    const key = id.trim();
+    if (!key) return;
+    const listeners = this.links.get(key);
+    if (!listeners) return;
+
+    for (const handler of [...listeners]) {
+      handler(payload);
+    }
   }
 
   override update(time: number, delta: number): void {
@@ -175,13 +216,15 @@ export class GameScene extends Phaser.Scene {
         this.completeLevel();
       });
     }
+
+    this.physics.add.collider(this.player, this.groups.barriers);
   }
 
   private bindKeys(): void {
     this.input.keyboard?.on('keydown-ESC', () => this.pauseGame());
     this.input.keyboard?.on('keydown-P', () => this.pauseGame());
     this.input.keyboard?.on('keydown-R', () => {
-      if (!this.finished) this.scene.restart({ levelId: this.levelDef.id });
+      if (!this.finished && !this.dying) this.scene.restart({ levelId: this.levelDef.id });
     });
     this.input.keyboard?.on('keydown-BACKTICK', () => {
       if (!this.tuning) this.tuning = new TuningPanel(this);
@@ -193,6 +236,7 @@ export class GameScene extends Phaser.Scene {
 
   private handleCoin(coin: Coin): void {
     if (!coin.collect()) return;
+    playSfx('coin');
     gameState.addCoin();
     this.burst(coin.x, coin.y, 0xffd166, 6);
   }
@@ -206,13 +250,16 @@ export class GameScene extends Phaser.Scene {
     if (stomping) {
       enemy.kill();
       player.bounce();
+      playSfx('stomp');
       gameState.addScore(enemy.points);
       this.burst(enemy.x, enemy.y, 0x9a6cff, 8);
       this.cameras.main.shake(70, 0.0035);
       return;
     }
 
+    if (!enemy.harmful) return;
     if (!player.hurt(enemy.x, this.time.now)) return;
+    playSfx('hurt');
     this.burst(player.x, player.y, 0xff6b6b, 5);
     if (!gameState.loseLife()) this.gameOver();
   }
@@ -233,6 +280,7 @@ export class GameScene extends Phaser.Scene {
     this.dying = true;
 
     this.player.kill();
+    playSfx('hurt');
     const alive = gameState.loseLife();
     this.cameras.main.shake(140, 0.009);
 
@@ -244,12 +292,15 @@ export class GameScene extends Phaser.Scene {
 
   private gameOver(): void {
     if (this.finished) return;
+    this.dying = true;
+    this.player.kill();
     this.time.delayedCall(120, () => this.finishRun('gameover'));
   }
 
   private completeLevel(): void {
     if (this.finished || this.dying) return;
     this.finished = true;
+    playSfx('win');
 
     this.player.body.setVelocity(0, 0);
     this.player.body.enable = false;
@@ -291,10 +342,13 @@ export class GameScene extends Phaser.Scene {
     this.scene.start(SCENES.RESULT, result);
   }
 
-  private pauseGame(): void {
-    if (this.finished || this.dying) return;
+  pauseGame(): void {
+    if (this.finished || this.dying || this.scene.isPaused()) return;
+    if (this.tuning?.isOpen) this.tuning.toggle();
     this.scene.pause();
+    if (this.scene.isActive(SCENES.HUD)) this.scene.pause(SCENES.HUD);
     this.scene.launch(SCENES.PAUSE, { levelId: this.levelDef.id });
+    this.scene.bringToTop(SCENES.PAUSE);
   }
 
   /* -------------------------------------------------------- platform ride */
@@ -338,7 +392,7 @@ export class GameScene extends Phaser.Scene {
 
   /* ------------------------------------------------------------ effects */
 
-  private burst(x: number, y: number, tint: number, quantity: number): void {
+  burst(x: number, y: number, tint: number, quantity: number): void {
     const emitter = this.add.particles(x, y, TEX.particle, {
       speed: { min: 60, max: 190 },
       angle: { min: 200, max: 340 },

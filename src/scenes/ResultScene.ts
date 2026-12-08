@@ -89,10 +89,16 @@ export class ResultScene extends Phaser.Scene {
         onClick: () => this.startNext(next.id),
       });
       new Button(this, GAME.WIDTH / 2, 452, 'Retry this level', { onClick: () => this.retry() });
+    } else if (complete) {
+      new Button(this, GAME.WIDTH / 2, 392, 'Back to level select', {
+        primary: true,
+        onClick: () => this.toSelect(),
+      });
+      new Button(this, GAME.WIDTH / 2, 452, 'Retry this level', { onClick: () => this.retry() });
     } else {
-      new Button(this, GAME.WIDTH / 2, 392, complete ? 'Back to level select' : 'Try again', {
-        primary: !complete,
-        onClick: () => (complete ? this.toSelect() : this.retry()),
+      new Button(this, GAME.WIDTH / 2, 392, 'Try again', {
+        primary: true,
+        onClick: () => this.retry(),
       });
       new Button(this, GAME.WIDTH / 2, 452, 'Level select', { onClick: () => this.toSelect() });
     }
@@ -103,7 +109,9 @@ export class ResultScene extends Phaser.Scene {
         GAME.HEIGHT - 26,
         complete && next
           ? 'ENTER  next      R  retry      ESC  level select'
-          : 'ENTER / ESC  level select      R  retry',
+          : complete
+            ? 'ENTER / ESC  level select      R  retry'
+            : 'ENTER / R  try again      ESC  level select',
         { fontFamily: GAME.MONO, fontSize: '12px', color: '#c9d6e8' },
       )
       .setOrigin(0.5)
@@ -111,7 +119,8 @@ export class ResultScene extends Phaser.Scene {
 
     this.input.keyboard?.on('keydown-ENTER', () => {
       if (complete && next) this.startNext(next.id);
-      else this.toSelect();
+      else if (complete) this.toSelect();
+      else this.retry();
     });
     this.input.keyboard?.on('keydown-ESC', () => this.toSelect());
     this.input.keyboard?.on('keydown-R', () => this.retry());

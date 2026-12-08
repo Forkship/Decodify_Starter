@@ -17,6 +17,11 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
   /** How fast the enemy patrols, px/s. */
   speed = 60;
 
+  /** Whether touching this enemy from the side or bottom hurts the player. */
+  get harmful(): boolean {
+    return true;
+  }
+
   constructor(scene: Phaser.Scene, x: number, y: number, texture: string, frame = 0) {
     super(scene, x, y, texture, frame);
     scene.add.existing(this);

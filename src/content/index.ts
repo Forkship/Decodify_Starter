@@ -1,8 +1,15 @@
 import { registerEntity } from '@/core/Registry';
 import { Coin } from '@/entities/Coin';
+import { CrumblePlatform } from '@/entities/CrumblePlatform';
+import { DashCrystal } from '@/entities/DashCrystal';
+import { FirewallGate } from '@/entities/FirewallGate';
 import { Goal } from '@/entities/Goal';
 import { MovingPlatform } from '@/entities/MovingPlatform';
 import { Npc } from '@/entities/Npc';
+import { Portal } from '@/entities/Portal';
+import { TerminalSwitch } from '@/entities/TerminalSwitch';
+import { ZoneStream } from '@/entities/ZoneStream';
+import { Glitch } from '@/entities/enemies/Glitch';
 import { Walker } from '@/entities/enemies/Walker';
 
 /**
@@ -56,6 +63,51 @@ registerEntity('npc.keeper', (scene, spec) => {
 // Pattern:
 //   import { MyThing } from '@/entities/MyThing';
 //   registerEntity('my.thing', (scene, spec) => new MyThing(scene, spec.x, spec.y));
+
+registerEntity('enemy.glitch', (scene, spec) => new Glitch(scene, spec.x, spec.y));
+
+registerEntity('platform.crumble', (scene, spec) => {
+  return new CrumblePlatform(scene, spec.x, spec.y, {
+    triggerMs: typeof spec.triggerMs === 'number' ? spec.triggerMs : undefined,
+    warningMs: typeof spec.warningMs === 'number' ? spec.warningMs : undefined,
+    fallMs: typeof spec.fallMs === 'number' ? spec.fallMs : undefined,
+    respawnMs: typeof spec.respawnMs === 'number' ? spec.respawnMs : undefined,
+    emergeMs: typeof spec.emergeMs === 'number' ? spec.emergeMs : undefined,
+  });
+});
+
+registerEntity('switch.terminal', (scene, spec) => {
+  return new TerminalSwitch(scene, spec.x, spec.y, {
+    target: typeof spec.target === 'string' ? spec.target : undefined,
+    timeMs: typeof spec.timeMs === 'number' ? spec.timeMs : undefined,
+  });
+});
+
+registerEntity('gate.firewall', (scene, spec) => {
+  return new FirewallGate(scene, spec.x, spec.y, {
+    id: typeof spec.id === 'string' ? spec.id : undefined,
+    h: typeof spec.h === 'number' ? spec.h : undefined,
+  });
+});
+
+registerEntity('portal', (scene, spec) => {
+  return new Portal(scene, spec.x, spec.y, {
+    id: typeof spec.id === 'string' ? spec.id : undefined,
+    target: typeof spec.target === 'string' ? spec.target : undefined,
+  });
+});
+
+registerEntity('pickup.dashcrystal', (scene, spec) => new DashCrystal(scene, spec.x, spec.y));
+
+registerEntity('zone.stream', (scene, spec) => {
+  return new ZoneStream(scene, spec.x, spec.y, {
+    w: spec.w,
+    h: spec.h,
+    dx: spec.dx,
+    dy: spec.dy,
+    force: spec.force,
+  });
+});
 
 /**
  * A second NPC type. Copy this pattern for your own characters.

@@ -2,7 +2,7 @@
 
 Decodify is a 2D Phaser 3 + TypeScript platformer starter kit for the **Decode December: Online Preliminary Hackathon** (5 hours, top 50 teams qualify for the Onsite Final).
 
-Two levels, three lives, coins, stompable enemies, springs, moving platforms, NPCs with dialogue, a level validator, and a live physics tuning panel already work out of the box. Every feature is either JSON data or a small module you can extend.
+Six levels (**Decodify: The Corrupted Kingdom**), three lives, Air Dash (`X` / `Shift`), Crumbling Platforms (`platform.crumble`), Glitch ambush enemies (`enemy.glitch`), procedural Web Audio SFX (`M` to mute), coins, stompable enemies, springs, moving platforms, NPCs with dialogue, a level validator, and a live physics tuning panel already work out of the box. Every feature is either JSON data or a small module you can extend.
 
 ## Prerequisites and quickstart
 
@@ -25,13 +25,15 @@ The game must remain named **Decodify** across the title screen, browser tab (`i
 | :--- | :--- |
 | Move | `A` / `D` or Left / Right |
 | Jump | `Space`, `W`, `Z`, or Up |
+| Air dash | `X` or `Shift` |
 | Pause | `Esc` or `P` |
 | Restart level | `R` |
 | Unlock all levels (Level Select) | `U` |
+| Mute / unmute sound | `M` |
 | Tuning panel | `~` (backtick) |
 | Erase saved progress | `R` twice on the title screen |
 
-Touch devices get on-screen controls automatically. The base game ships silent on purpose; adding sound and music is [Challenge 11](docs/CHALLENGES.md#challenge-11--give-it-a-voice).
+Touch devices get on-screen controls automatically. Procedural Web Audio sound effects play for jump, coin, stomp, hurt, dash, win, and crumbling platform warning/collapse (press `M` to mute or unmute; state persists in `localStorage`).
 
 ## Hackathon rules and judging
 
@@ -54,12 +56,28 @@ A strong non-AI game competes at full 100% weight. If you add AI, the game must 
 
 ## What is in the box
 
-- **1-1 "First Steps"** and **1-2 "The Toolkit"**, plus `_template.json` for new levels.
+- **World 1 — Decodify: The Corrupted Kingdom (6 playable levels):**
+  - **1-1 "First Steps"** and **1-2 "The Toolkit"** (preserved starter tutorial levels).
+  - **1-3 "The Broken Courtyard"** (`dusk` theme): Enemy-free Air Dash (`X` / `Shift`) training course featuring a non-lethal courtyard practice span, progressive `5`–`7` tile dash gaps, a spring-accessed optional coin canopy, and `Sentinel` NPC.
+  - **1-4 "The Corrupted Catacombs"** (`cave` theme): Glitch encounter level introducing `enemy.glitch` in a wide safe observation room before pairing Glitch dodges/stomps with Air Dash gaps, spikes, a moving bridge, rest ledges, and `Archivist` NPC.
+  - **1-5 "The Crumbling Span"** (`dusk` theme): Introduces `platform.crumble` over a safe courtyard floor first, then combines crumbling stepping-stones, Air Dash transfers, a rest sanctuary, an optional high sky path, targeted enemies, and `Mason` NPC.
+  - **1-6 "The Corrupted Citadel"** (`citadel` theme): Finale combining Air Dash, `enemy.glitch`, `enemy.walker`, `platform.crumble`, `platform.moving`, springs, and spikes across safe bastions to the Citadel Altar goal, plus `_template.json` for additional levels.
+- **Crumbling Platforms (`platform.crumble`):** Original stone bridge entity (`src/entities/CrumblePlatform.ts`, pure state machine in `src/utils/crumble.ts`, registered in `src/content/index.ts`). Continuous player standing for `500 ms` triggers a `300 ms` cracked-glow warning (`crumbleWarn` SFX), drops away (`260 ms` fall with `crumbleFall` SFX) with collision disabled (`3000 ms` missing window), then fades back in (`220 ms`) with an anti-trap overlap check before restoring solid collision.
+- **Air Dash (`X` or `Shift`):** Subclasses `Player` in `src/content/player.ts` to add a gravity-free horizontal mid-air dash (`520 px/s` for `160 ms`) with an afterimage/particle trail and SFX, refilling on landing or stomping an enemy; live-tunable via `dashSpeed` and `dashMs` in the `~` panel.
+- **Glitch Enemy (`enemy.glitch`):** Original ambush enemy (`src/entities/enemies/Glitch.ts`, registered in `src/content/index.ts`) that stays dormant and flickering until the player enters a ~5-tile range (`160 px`), telegraphs for `0.4 s`, lunges toward the player (`260 px/s`, stopping safely at walls and ledges), and cools down. Can be stomped for points and Air Dash refills.
+- **Procedural Web Audio SFX (`src/core/sfx.ts`):** Oscillator + gain-envelope effects (`jump`, `coin`, `stomp`, `hurt`, `dash`, `win`, `crumbleWarn`, `crumbleFall`) initialized lazily on first input, wrapped in `try/catch`, with `M` mute toggle (`decodify.muted.v1`).
+- **Six-Level Select & Progression:** `src/levels/worlds.ts` registers `1-1` through `1-6`; `LevelSelectScene` renders a 2×3 grid (`← → ↑ ↓` and `1`–`6` navigation) and preserves the `U` judge shortcut to unlock all six levels at once.
 - **Procedural canvas art** in `src/core/textures.ts`, plus ready-to-load PNG examples in `public/assets/`.
-- **Live tuning panel** (`~`) to adjust gravity, jump height, and acceleration during play.
+- **Live tuning panel** (`~`) to adjust gravity, jump height, acceleration, and Air Dash timing during play.
 - **Level validator** (`npm run validate`) checking ragged maps, unknown legend characters, spawns inside walls, and missing goals.
 - **Unit and E2E tests** via Vitest and Playwright (`tests/`).
-- **Optional AI seam** in `src/ai/client.ts` (`ask`, `askJson`, `askLines`, `25 s` timeout) wired through Vite's `/llm` dev proxy for FreeLLMAPI or any OpenAI-compatible `/v1` endpoint. Read [docs/AI.md](docs/AI.md) before using it.
+- **Optional AI seam** in `src/ai/client.ts` (`ask`, `askJson`, `askLines`, `25 s` timeout, currently unused; the game runs fully offline without API keys). Read [docs/AI.md](docs/AI.md) before using it.
+
+## Assets and credits
+
+- **Engine & Tooling:** Built on the Decodify starter kit with Phaser 3, TypeScript, Vite, Vitest, and Playwright.
+- **Visuals:** All active in-game sprites, tiles, backgrounds, particles, Glitch frames, and CrumblePlatform fracture strips are generated procedurally at boot using the Canvas 2D API in `src/core/textures.ts` (no third-party copyrighted art assets). Starter reference strips (`demo-hero.png`, `demo-npc.png`, `demo-enemy.png`) are included in `public/assets/`.
+- **Audio:** All in-game sound effects are synthesized procedurally at runtime via the browser Web Audio API in `src/core/sfx.ts` (zero external audio files).
 
 ## Project map
 
@@ -69,18 +87,18 @@ src/
   types.ts                shared, Phaser-free data types
   ai/client.ts            optional OpenAI-compatible client (unused by default)
   config/                 game size, depth, physics tuning, themes
-  core/                   event bus, entity registry, procedural art, animations
-  content/                hero spec + custom entity registrations
+  core/                   event bus, entity registry, procedural art, animations, Web Audio SFX
+  content/                hero spec + Air Dash subclass + entity registrations
   data/legend.ts          map character -> tile kind rules
-  entities/               Player, Enemy, Walker, Coin, Npc, Goal, MovingPlatform
-  levels/                 worlds.ts + world1/*.json
+  entities/               Player, Enemy, Walker, Glitch, Coin, Npc, Goal, MovingPlatform, CrumblePlatform
+  levels/                 worlds.ts + world1/*.json (1-1 through 1-6)
   scenes/                 Boot, Title, LevelSelect, Game, HUD, Pause, Result
   systems/                input, save, run state, level builder
   ui/                     Button, TuningPanel, TouchControls
-  utils/                  math, level validation
+  utils/                  math, dash, crumble, level validation
 public/
   assets/                 custom character PNGs
-  audio/                  optional sound files (Challenge 11)
+  audio/                  optional custom sound files (procedural Web Audio active in src/core/sfx.ts)
 scripts/
   validate-levels.ts      level JSON validator
   verify-submission.ts    one-command pre-submission check (npm run check)
@@ -98,7 +116,7 @@ docs/                     CHALLENGES.md, CHARACTERS.md, AI.md, EXTENDING.md, LEV
 | Add an enemy | Copy `Walker`, change `tick()`, register in `src/content/index.ts` |
 | Add a level | Copy `_template.json`, import and add it in `src/levels/worlds.ts` |
 | Change physics feel | Press `~` and tune live, then copy values into `src/config/physics.ts` |
-| Add sound | Follow [CHALLENGES.md](docs/CHALLENGES.md#challenge-11--give-it-a-voice) |
+| Add or customize sound | Edit `src/core/sfx.ts` or load files per [CHALLENGES.md](docs/CHALLENGES.md#challenge-11--give-it-a-voice) |
 | Add runtime AI (Bonus) | Follow [docs/AI.md](docs/AI.md) |
 
 ## Scripts and submission check

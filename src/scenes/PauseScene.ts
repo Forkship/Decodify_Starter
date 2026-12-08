@@ -56,6 +56,8 @@ export class PauseScene extends Phaser.Scene {
   }
 
   private resume(): void {
+    input.clearTransient();
+    if (this.scene.isPaused(SCENES.HUD)) this.scene.resume(SCENES.HUD);
     this.scene.resume(SCENES.GAME);
     this.scene.stop();
   }

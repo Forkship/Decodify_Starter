@@ -91,7 +91,7 @@ Validation rules are enforced by `npm run validate`; see
 | Kind     | Default char | Collision                                  | Drawn as          |
 | -------- | ------------ | ------------------------------------------ | ----------------- |
 | `solid`  | `#`          | Solid on all sides.                        | Grass-topped dirt |
-| `oneway` | `=`          | Solid only from above. Jump up through it. | Thin platform     |
+| `oneway` | `=`          | Solid thin platform with spikes underneath when suspended. | Spiked wood bar   |
 | `spike`  | `^`          | No collision; kills on overlap.            | Spikes            |
 | `spring` | `S`          | No collision; launches the player upward.  | Bounce pad        |
 

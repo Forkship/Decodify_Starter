@@ -56,10 +56,14 @@ export class TouchControls {
     this.objects.push(circle, label);
   }
 
-  destroy(): void {
+  release(): void {
     input.setTouch('left', false);
     input.setTouch('right', false);
     input.setTouch('jump', false);
+  }
+
+  destroy(): void {
+    this.release();
     this.objects.forEach((object) => object.destroy());
     this.objects = [];
   }

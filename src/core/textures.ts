@@ -16,12 +16,20 @@ import { seededRandom } from '@/utils/math';
 export const TEX = {
   hero: 'hero',
   walker: 'walker',
+  glitch: 'glitch',
   npc: 'npc',
   coin: 'coin',
+  dashCrystal: 'dash-crystal',
+  streamChevron: 'stream-chevron',
   goal: 'goal',
+  portal: 'portal',
   spring: 'spring',
   spike: 'spike',
+  spikeDown: 'spike-down',
   platform: 'platform',
+  platformCrumble: 'platform-crumble',
+  terminal: 'terminal',
+  firewall: 'firewall',
   particle: 'particle',
   tileGrass: 'tile-grass',
   tileDirt: 'tile-dirt',
@@ -119,10 +127,30 @@ function drawOneway(ctx: Ctx): void {
   ctx.fillRect(0, 6, 32, 3);
   ctx.fillStyle = 'rgba(0, 0, 0, 0.18)';
   ctx.fillRect(0, 12, 32, 2);
-  // a hint of support so the platform reads as solid
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
-  ctx.fillRect(6, 14, 3, 4);
-  ctx.fillRect(23, 14, 3, 4);
+}
+
+function drawDownSpike(ctx: Ctx): void {
+  ctx.clearRect(0, 0, 32, 32);
+  ctx.fillStyle = '#3d4450';
+  ctx.fillRect(0, 13, 32, 3);
+  ctx.fillStyle = '#c9d1d9';
+  ctx.strokeStyle = 'rgba(0, 0, 0, 0.45)';
+  ctx.lineWidth = 1;
+  for (let i = 0; i < 4; i++) {
+    const x = i * 8;
+    ctx.beginPath();
+    ctx.moveTo(x, 15);
+    ctx.lineTo(x + 4, 23);
+    ctx.lineTo(x + 8, 15);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  }
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+  for (let i = 0; i < 4; i++) {
+    const x = i * 8;
+    ctx.fillRect(x + 3, 16, 1, 4);
+  }
 }
 
 function drawSpike(ctx: Ctx): void {
@@ -187,6 +215,116 @@ function drawPlatform(ctx: Ctx): void {
   });
 }
 
+function drawPlatformCrumble(ctx: Ctx): void {
+  ctx.clearRect(0, 0, 192, 24);
+
+  const drawSlab = (ox: number, cracked: boolean) => {
+    ctx.fillStyle = cracked ? '#5a4a5e' : '#5f6c7d';
+    rounded(ctx, ox, 2, 96, 18, 4);
+    ctx.fill();
+
+    // Top sandstone/slate ledge highlight
+    ctx.fillStyle = cracked ? '#93788b' : '#8d9cb0';
+    ctx.fillRect(ox + 2, 3, 92, 4);
+
+    // Underside shadow
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
+    ctx.fillRect(ox + 2, 16, 92, 4);
+
+    // Segmented stone joints
+    ctx.fillStyle = 'rgba(18, 22, 30, 0.45)';
+    ctx.fillRect(ox + 31, 3, 2, 16);
+    ctx.fillRect(ox + 63, 3, 2, 16);
+
+    // Distinct jagged fissure cracks so it never blends into MovingPlatform
+    ctx.strokeStyle = cracked ? '#ff6b6b' : '#2b323d';
+    ctx.lineWidth = cracked ? 2 : 1.5;
+    ctx.beginPath();
+    ctx.moveTo(ox + 18, 3);
+    ctx.lineTo(ox + 22, 10);
+    ctx.lineTo(ox + 19, 18);
+    ctx.moveTo(ox + 48, 3);
+    ctx.lineTo(ox + 53, 11);
+    ctx.lineTo(ox + 47, 19);
+    ctx.moveTo(ox + 76, 4);
+    ctx.lineTo(ox + 72, 12);
+    ctx.lineTo(ox + 78, 18);
+    ctx.stroke();
+
+    if (cracked) {
+      ctx.fillStyle = '#ffd166';
+      ctx.fillRect(ox + 21, 9, 3, 2);
+      ctx.fillRect(ox + 51, 10, 3, 2);
+      ctx.fillRect(ox + 72, 11, 3, 2);
+    }
+  };
+
+  drawSlab(0, false);
+  drawSlab(96, true);
+}
+
+function drawTerminal(ctx: Ctx): void {
+  ctx.clearRect(0, 0, 64, 32);
+
+  const drawUnit = (ox: number, active: boolean) => {
+    // Pedestal & console frame
+    ctx.fillStyle = '#2b3342';
+    ctx.fillRect(ox + 12, 22, 8, 10);
+    ctx.fillRect(ox + 8, 29, 16, 3);
+    ctx.fillStyle = '#48566d';
+    rounded(ctx, ox + 5, 5, 22, 18, 3);
+    ctx.fill();
+
+    // Monitor screen
+    ctx.fillStyle = active ? '#0b2e2a' : '#261822';
+    rounded(ctx, ox + 7, 7, 18, 13, 2);
+    ctx.fill();
+
+    // Status bars & core indicator
+    ctx.fillStyle = active ? '#7ef2d0' : '#ff595e';
+    ctx.fillRect(ox + 9, 10, active ? 14 : 9, 2);
+    ctx.fillStyle = active ? '#06d6a0' : '#ffd166';
+    ctx.fillRect(ox + 9, 14, active ? 10 : 14, 2);
+
+    // Top beacon LED
+    circle(ctx, ox + 16, 4, 2);
+    ctx.fillStyle = active ? '#7ef2d0' : '#ff595e';
+    ctx.fill();
+  };
+
+  drawUnit(0, false);
+  drawUnit(32, true);
+}
+
+function drawFirewall(ctx: Ctx): void {
+  ctx.clearRect(0, 0, 64, 32);
+
+  const drawFrame = (ox: number, shift: boolean) => {
+    // Translucent magenta/crimson energy field
+    ctx.fillStyle = 'rgba(255, 46, 99, 0.28)';
+    ctx.fillRect(ox + 5, 0, 22, 32);
+
+    // Outer beam rails
+    ctx.fillStyle = shift ? '#ff4ecd' : '#ff2e63';
+    ctx.fillRect(ox + 6, 0, 4, 32);
+    ctx.fillStyle = shift ? '#ff2e63' : '#ff4ecd';
+    ctx.fillRect(ox + 22, 0, 4, 32);
+
+    // Core crackling plasma filament
+    ctx.fillStyle = '#ffc2e2';
+    ctx.fillRect(ox + (shift ? 14 : 16), 0, 2, 32);
+
+    // Alternating digital scanlines
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+    for (let y = shift ? 2 : 6; y < 32; y += 8) {
+      ctx.fillRect(ox + 7, y, 18, 2);
+    }
+  };
+
+  drawFrame(0, false);
+  drawFrame(32, true);
+}
+
 /* ------------------------------------------------------------------- items */
 
 function drawCoin(ctx: Ctx): void {
@@ -208,6 +346,103 @@ function drawCoin(ctx: Ctx): void {
   ctx.stroke();
   ctx.fillStyle = '#b8790a';
   ctx.fillRect(11, 7, 2, 10);
+}
+
+function drawDashCrystal(ctx: Ctx): void {
+  ctx.clearRect(0, 0, 48, 24);
+
+  const drawFacet = (ox: number, shimmer: boolean) => {
+    const cx = ox + 12;
+    const cy = 12;
+
+    // Soft turquoise glow halo
+    circle(ctx, cx, cy, shimmer ? 10 : 9);
+    ctx.fillStyle = shimmer ? 'rgba(126, 242, 208, 0.28)' : 'rgba(6, 214, 160, 0.2)';
+    ctx.fill();
+
+    // Outer cyan diamond
+    ctx.fillStyle = '#06d6a0';
+    ctx.beginPath();
+    ctx.moveTo(cx, 2);
+    ctx.lineTo(ox + 20, cy);
+    ctx.lineTo(cx, 22);
+    ctx.lineTo(ox + 4, cy);
+    ctx.closePath();
+    ctx.fill();
+
+    // Bright upper/right highlight facet
+    ctx.fillStyle = '#7ef2d0';
+    ctx.beginPath();
+    ctx.moveTo(cx, 2);
+    ctx.lineTo(ox + 20, cy);
+    ctx.lineTo(cx, cy);
+    ctx.closePath();
+    ctx.fill();
+
+    // Specular glint core
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.moveTo(cx, 5);
+    ctx.lineTo(ox + 15, cy);
+    ctx.lineTo(cx, 13);
+    ctx.lineTo(ox + 9, cy);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.strokeStyle = shimmer ? '#ffffff' : '#0b4f44';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(cx, 2);
+    ctx.lineTo(ox + 20, cy);
+    ctx.lineTo(cx, 22);
+    ctx.lineTo(ox + 4, cy);
+    ctx.closePath();
+    ctx.stroke();
+  };
+
+  drawFacet(0, false);
+  drawFacet(24, true);
+}
+
+function drawStreamChevron(ctx: Ctx): void {
+  ctx.clearRect(0, 0, 32, 32);
+
+  const traceChevrons = () => {
+    ctx.beginPath();
+    ctx.moveTo(8, 9);
+    ctx.lineTo(15, 16);
+    ctx.lineTo(8, 23);
+    ctx.moveTo(16, 7);
+    ctx.lineTo(24, 16);
+    ctx.lineTo(16, 25);
+  };
+
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+
+  // Soft outer cyan halo
+  ctx.strokeStyle = 'rgba(56, 189, 248, 0.38)';
+  ctx.lineWidth = 5;
+  traceChevrons();
+  ctx.stroke();
+
+  // Core mint-cyan chevrons
+  ctx.strokeStyle = '#7ef2d0';
+  ctx.lineWidth = 2.5;
+  traceChevrons();
+  ctx.stroke();
+
+  // Crisp bright highlight on lead edge
+  ctx.strokeStyle = '#e0fbfc';
+  ctx.lineWidth = 1.25;
+  ctx.beginPath();
+  ctx.moveTo(16, 7);
+  ctx.lineTo(24, 16);
+  ctx.lineTo(16, 25);
+  ctx.stroke();
+
+  ctx.restore();
 }
 
 function drawGoal(ctx: Ctx): void {
@@ -236,6 +471,68 @@ function drawGoal(ctx: Ctx): void {
   ctx.lineTo(19, 18);
   ctx.closePath();
   ctx.fill();
+}
+
+function drawPortal(ctx: Ctx): void {
+  ctx.clearRect(0, 0, 64, 48);
+
+  const drawSwirl = (ox: number, phase: number) => {
+    const cx = ox + 16;
+    const cy = 24;
+
+    // Outer arcane glow halo
+    ctx.fillStyle = 'rgba(126, 242, 208, 0.16)';
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, 14, 22, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Base oval void
+    ctx.fillStyle = '#24143d';
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, 11, 18, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Outer purple rim
+    ctx.strokeStyle = '#9d4edd';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, 11, 18, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Swirling energy arcs (phase shifts cleanly between frames 0 and 1)
+    ctx.strokeStyle = '#7ef2d0';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, 7.5, 13, 0, phase * Math.PI * 0.5, phase * Math.PI * 0.5 + Math.PI * 1.2);
+    ctx.stroke();
+
+    ctx.strokeStyle = '#c77dff';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(
+      cx,
+      cy,
+      5,
+      8.5,
+      0,
+      phase * Math.PI * 0.5 + Math.PI,
+      phase * Math.PI * 0.5 + Math.PI * 2.1,
+    );
+    ctx.stroke();
+
+    // Bright core & sparkles
+    circle(ctx, cx, cy, 2.5);
+    ctx.fillStyle = '#7ef2d0';
+    ctx.fill();
+    circle(ctx, cx + (phase === 0 ? -5 : 5), cy - 9, 1.5);
+    ctx.fillStyle = '#ffd166';
+    ctx.fill();
+    circle(ctx, cx + (phase === 0 ? 5 : -5), cy + 9, 1.5);
+    ctx.fill();
+  };
+
+  drawSwirl(0, 0);
+  drawSwirl(32, 1);
 }
 
 function drawNpc(ctx: Ctx): void {
@@ -308,6 +605,46 @@ function drawWalker(ctx: Ctx): void {
   };
   frame(0, 0, 1);
   frame(32, 2, -1);
+}
+
+function drawGlitch(ctx: Ctx): void {
+  // two 32x32 frames: 0 = dormant cube phantom, 1 = corrupted lunge form
+  ctx.clearRect(0, 0, 64, 32);
+
+  // Frame 0: dormant floating glitch block with scanline offset
+  ctx.fillStyle = '#3b2d66';
+  rounded(ctx, 5, 6, 22, 22, 5);
+  ctx.fill();
+  ctx.fillStyle = '#6c4df6';
+  rounded(ctx, 7, 8, 18, 16, 4);
+  ctx.fill();
+  // scanline glitch slices
+  ctx.fillStyle = '#7ef2d0';
+  ctx.fillRect(4, 12, 8, 2);
+  ctx.fillRect(19, 20, 9, 2);
+  // sleepy slits
+  ctx.fillStyle = '#d8f3ff';
+  ctx.fillRect(10, 14, 4, 2);
+  ctx.fillRect(18, 14, 4, 2);
+
+  // Frame 1: jagged aggressive form with glowing eyes & spikes
+  const ox = 32;
+  ctx.fillStyle = '#ff2e63';
+  ctx.fillRect(ox + 5, 5, 22, 23);
+  ctx.fillStyle = '#252a34';
+  ctx.fillRect(ox + 7, 8, 18, 18);
+  // RGB split glitch bars
+  ctx.fillStyle = '#08d9d6';
+  ctx.fillRect(ox + 3, 10, 6, 3);
+  ctx.fillStyle = '#ff2e63';
+  ctx.fillRect(ox + 23, 19, 6, 3);
+  // sharp eyes
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(ox + 10, 13, 4, 4);
+  ctx.fillRect(ox + 18, 13, 4, 4);
+  ctx.fillStyle = '#ff2e63';
+  ctx.fillRect(ox + 11, 14, 2, 2);
+  ctx.fillRect(ox + 19, 14, 2, 2);
 }
 
 function drawHero(ctx: Ctx): void {
@@ -434,12 +771,20 @@ export function createGameTextures(scene: Phaser.Scene): void {
   makeCanvas(scene, TEX.tileGrass, 32, 32, drawGrassTop);
   makeCanvas(scene, TEX.tileOneway, 32, 32, drawOneway);
   makeCanvas(scene, TEX.spike, 32, 32, drawSpike);
+  makeCanvas(scene, TEX.spikeDown, 32, 32, drawDownSpike);
   makeCanvas(scene, TEX.spring, 32, 32, drawSpring);
   makeCanvas(scene, TEX.platform, 96, 24, drawPlatform);
+  makeCanvas(scene, TEX.platformCrumble, 192, 24, drawPlatformCrumble);
+  makeCanvas(scene, TEX.terminal, 64, 32, drawTerminal);
+  makeCanvas(scene, TEX.firewall, 64, 32, drawFirewall);
   makeCanvas(scene, TEX.coin, 24, 24, drawCoin);
+  makeCanvas(scene, TEX.dashCrystal, 48, 24, drawDashCrystal);
+  makeCanvas(scene, TEX.streamChevron, 32, 32, drawStreamChevron);
   makeCanvas(scene, TEX.goal, 32, 96, drawGoal);
+  makeCanvas(scene, TEX.portal, 64, 48, drawPortal);
   makeCanvas(scene, TEX.npc, 32, 32, drawNpc);
   makeCanvas(scene, TEX.walker, 64, 32, drawWalker);
+  makeCanvas(scene, TEX.glitch, 64, 32, drawGlitch);
   makeCanvas(scene, TEX.particle, 8, 8, (ctx) => {
     circle(ctx, 4, 4, 4);
     ctx.fillStyle = '#ffffff';
@@ -453,12 +798,24 @@ export function createGameTextures(scene: Phaser.Scene): void {
   addStripFrames(scene, TEX.hero, HERO_FRAME_COUNT, HERO_FRAME_SIZE);
 
   addStripFrames(scene, TEX.walker, 2, 32);
+  addStripFrames(scene, TEX.glitch, 2, 32);
+  addStripFrames(scene, TEX.platformCrumble, 2, 96, 24);
+  addStripFrames(scene, TEX.terminal, 2, 32);
+  addStripFrames(scene, TEX.firewall, 2, 32);
+  addStripFrames(scene, TEX.portal, 2, 32, 48);
+  addStripFrames(scene, TEX.dashCrystal, 2, 24);
 }
 
-function addStripFrames(scene: Phaser.Scene, key: string, count: number, size: number): void {
+function addStripFrames(
+  scene: Phaser.Scene,
+  key: string,
+  count: number,
+  width: number,
+  height = width,
+): void {
   const texture = scene.textures.get(key);
   if (texture.frameTotal > 1) return;
   for (let i = 0; i < count; i++) {
-    texture.add(i, 0, i * size, 0, size, size);
+    texture.add(i, 0, i * width, 0, width, height);
   }
 }
