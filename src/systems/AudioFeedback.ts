@@ -1,7 +1,17 @@
 import Phaser from 'phaser';
 
 export type FeedbackCue =
-  'jump' | 'land' | 'collect' | 'stomp' | 'hurt' | 'death' | 'spring' | 'relay' | 'complete';
+  | 'jump'
+  | 'land'
+  | 'collect'
+  | 'stomp'
+  | 'hurt'
+  | 'death'
+  | 'spring'
+  | 'relay'
+  | 'complete'
+  | 'gameOver'
+  | 'jackpot';
 
 interface Tone {
   frequency: number;
@@ -18,11 +28,25 @@ interface Cue {
   tones: Tone[];
 }
 
+interface AudioAssetCue {
+  key: string;
+  volume: number;
+  cooldownMs: number;
+}
+
 interface Voice {
   oscillator: OscillatorNode;
   gain: GainNode;
   stopped: boolean;
 }
+
+const AUDIO_ASSETS = {
+  success: 'feedback-success',
+  lifeLost: 'feedback-life-lost',
+  gameOver: 'feedback-game-over',
+  victory: 'feedback-victory',
+  jackpot: 'feedback-jackpot',
+} as const;
 
 const CUES: Record<FeedbackCue, Cue> = {
   jump: {
@@ -111,30 +135,75 @@ const CUES: Record<FeedbackCue, Cue> = {
       { frequency: 1047, delay: 0.24, duration: 0.68, volume: 0.065, type: 'sine' },
     ],
   },
+  gameOver: {
+    cooldown: 1,
+    interrupt: true,
+    tones: [
+      {
+        frequency: 165,
+        endFrequency: 65,
+        delay: 0,
+        duration: 0.58,
+        volume: 0.12,
+        type: 'triangle',
+      },
+    ],
+  },
+  jackpot: {
+    cooldown: 0.8,
+    interrupt: true,
+    tones: [
+      { frequency: 784, delay: 0, duration: 0.16, volume: 0.1, type: 'sine' },
+      { frequency: 1047, delay: 0.08, duration: 0.2, volume: 0.11, type: 'sine' },
+      { frequency: 1318, delay: 0.16, duration: 0.34, volume: 0.12, type: 'sine' },
+    ],
+  },
+};
+
+const AUDIO_ASSET_CUES: Partial<Record<FeedbackCue, AudioAssetCue>> = {
+  collect: { key: AUDIO_ASSETS.success, volume: 0.62, cooldownMs: 260 },
+  stomp: { key: AUDIO_ASSETS.success, volume: 0.62, cooldownMs: 260 },
+  spring: { key: AUDIO_ASSETS.success, volume: 0.62, cooldownMs: 260 },
+  relay: { key: AUDIO_ASSETS.success, volume: 0.62, cooldownMs: 260 },
+  hurt: { key: AUDIO_ASSETS.lifeLost, volume: 0.7, cooldownMs: 500 },
+  death: { key: AUDIO_ASSETS.lifeLost, volume: 0.7, cooldownMs: 500 },
+  complete: { key: AUDIO_ASSETS.victory, volume: 0.75, cooldownMs: 1000 },
+  gameOver: { key: AUDIO_ASSETS.gameOver, volume: 0.75, cooldownMs: 1000 },
+  jackpot: { key: AUDIO_ASSETS.jackpot, volume: 0.68, cooldownMs: 800 },
 };
 
 const MAX_ACTIVE_VOICES = 12;
 
-/** Synthesizes short effects through Phaser's shared, globally-muted audio context. */
+/** Plays bundled sound effects with synthesized fallbacks through Phaser's audio system. */
 export class AudioFeedback {
   private readonly voices = new Set<Voice>();
   private readonly lastPlayed = new Map<FeedbackCue, number>();
+  private readonly lastAssetPlayed = new Map<string, number>();
 
   constructor(private readonly sound: Phaser.Sound.BaseSoundManager) {}
 
   play(cue: FeedbackCue): void {
-    if (
-      !(this.sound instanceof Phaser.Sound.WebAudioSoundManager) ||
-      this.sound.locked ||
-      this.sound.mute
-    ) {
-      return;
+    if (this.sound.locked || this.sound.mute) return;
+    const definition = CUES[cue];
+    const webAudio =
+      this.sound instanceof Phaser.Sound.WebAudioSoundManager ? this.sound : undefined;
+    const context = webAudio?.context;
+
+    if (definition.interrupt && context) this.stopVoices(context.currentTime);
+
+    const assetCue = AUDIO_ASSET_CUES[cue];
+    if (assetCue && this.sound.game.cache.audio.exists(assetCue.key)) {
+      const now = Date.now();
+      const previous = this.lastAssetPlayed.get(assetCue.key) ?? Number.NEGATIVE_INFINITY;
+      if (now - previous < assetCue.cooldownMs) return;
+      this.lastAssetPlayed.set(assetCue.key, now);
+
+      this.stopLowerPriorityAssets(cue);
+      if (this.sound.isPlaying(assetCue.key)) this.sound.stopByKey(assetCue.key);
+      if (this.sound.play(assetCue.key, { volume: assetCue.volume })) return;
     }
 
-    const context = this.sound.context;
-    if (context.state !== 'running') return;
-
-    const definition = CUES[cue];
+    if (!webAudio || !context || context.state !== 'running') return;
     const now = context.currentTime;
     const previous = this.lastPlayed.get(cue) ?? Number.NEGATIVE_INFINITY;
     if (now - previous < definition.cooldown) return;
@@ -147,7 +216,7 @@ export class AudioFeedback {
       this.stopVoice(oldest.value, context.currentTime);
     }
 
-    for (const tone of definition.tones) this.playTone(context, this.sound.destination, tone);
+    for (const tone of definition.tones) this.playTone(context, webAudio.destination, tone);
   }
 
   destroy(): void {
@@ -155,6 +224,17 @@ export class AudioFeedback {
       this.stopVoices(this.sound.context.currentTime);
     }
     this.lastPlayed.clear();
+    this.lastAssetPlayed.clear();
+  }
+
+  private stopLowerPriorityAssets(cue: FeedbackCue): void {
+    if (cue === 'complete' || cue === 'gameOver') {
+      this.sound.stopByKey(AUDIO_ASSETS.lifeLost);
+      this.sound.stopByKey(AUDIO_ASSETS.success);
+      this.sound.stopByKey(AUDIO_ASSETS.jackpot);
+    } else if (cue === 'death' || cue === 'hurt' || cue === 'jackpot') {
+      this.sound.stopByKey(AUDIO_ASSETS.success);
+    }
   }
 
   private playTone(context: AudioContext, destination: AudioNode, tone: Tone): void {

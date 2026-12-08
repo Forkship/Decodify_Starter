@@ -172,16 +172,16 @@ bundle. If you add a webfont, put the `.woff2` in `public/fonts/`, load it with
 
 ## Audio
 
-Core sound effects are synthesized by `src/systems/AudioFeedback.ts` through
-Phaser's shared Web Audio context. They need no external files, downloads, or
-asset licenses, and they respect Phaser's global mute setting. Playback waits
-until the browser has unlocked audio after user input.
+Gameplay sound clips live in `public/audio/` and are preloaded by
+`PreloadScene`. `src/systems/AudioFeedback.ts` routes pickups and other
+successful actions, lost lives, game over, and victory to those clips, while
+keeping synthesized fallbacks for missing files and other cues. Playback
+respects Phaser's global mute setting and browser audio unlock.
 
-The effects cover jumps, landings, pickups, hits, relays, death, and level
-completion. Optional music or replacement samples belong in `public/audio/`;
-load them from `PreloadScene` only if you also preserve the procedural
-fallback. See [challenge 11](CHALLENGES.md#challenge-11--give-it-a-voice) for
-the optional music and mute-toggle extension.
+The bundled clips were provided for this project. Confirm their distribution
+rights with their respective sources before publishing. See
+[challenge 11](CHALLENGES.md#challenge-11--give-it-a-voice) for optional music
+and a persisted mute toggle.
 
 ---
 

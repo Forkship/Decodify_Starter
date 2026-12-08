@@ -24,7 +24,7 @@ npm test            # fast unit tests
 
 > **AI Bonus track (up to +15%).** Base gameplay accounts for 100% of the core score (`30% Gameplay, 25% Technical, 25% Creativity, 20% Craft`). A working runtime AI feature in [Challenge 12](#challenge-12--add-ai-dynamic-content-advanced) adds up to +15% bonus if it degrades cleanly offline. See [AI.md](AI.md).
 
-> The base game ships **silent** on purpose. Audio is [Challenge 11](#challenge-11--give-it-a-voice). See also [ASSETS.md](ASSETS.md#audio-is-a-participant-challenge).
+> Gameplay has bundled sound effects and synthesized fallbacks. Optional music and a persisted mute toggle are in [Challenge 11](#challenge-11--give-it-a-voice). See also [ASSETS.md](ASSETS.md#audio).
 
 ---
 
@@ -507,12 +507,12 @@ if (wren) (wren as Npc).setLines(['You actually made it.', 'I owe someone a coin
 
 ## Challenge 11 — Give it a voice
 
-**Goal:** optional music and a mute toggle, extending the built-in procedural
-sound effects.
+**Goal:** optional music and a mute toggle, extending the bundled sound effects
+and their procedural fallbacks.
 
-The game already synthesizes gameplay effects through Phaser's Web Audio
-context. This challenge adds optional audio files and music; the game must
-still boot, play, and complete if those files are missing.
+The game already uses short generated sound clips for gameplay feedback and
+synthesizes fallbacks through Phaser's Web Audio context. This challenge adds
+music or additional audio files; gameplay must remain usable without them.
 
 ### Step 1 — get license-safe audio
 

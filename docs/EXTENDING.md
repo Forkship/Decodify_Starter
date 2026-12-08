@@ -350,14 +350,12 @@ new art.
 
 ## 8. Audio
 
-The game synthesizes gameplay effects through
-`src/systems/AudioFeedback.ts` and Phaser's shared Web Audio context. The
-effects are available offline and wait for browser audio unlock after user
-input. Optional music or replacement samples can follow
-[challenge 11](CHALLENGES.md#challenge-11--give-it-a-voice): load files from
-`public/audio/`, guard any file-backed playback, and start music after the
-first user gesture. Keep the procedural cues as a fallback and record the
-license for any track you ship.
+Gameplay clips in `public/audio/` are routed by
+`src/systems/AudioFeedback.ts`; other cues use its synthesized effects. Phaser
+handles browser audio unlock and global mute. Optional music or extra samples
+can follow [challenge 11](CHALLENGES.md#challenge-11--give-it-a-voice). Keep
+the procedural cues as a fallback and confirm distribution rights for audio
+you ship.
 
 ---
 

@@ -317,6 +317,7 @@ export class GameScene extends Phaser.Scene {
   private finishRun(outcome: RunResult['outcome']): void {
     if (this.finished && outcome === 'gameover') return;
     this.finished = true;
+    if (outcome === 'gameover') this.playFeedbackSound('gameOver');
 
     const result: RunResult = {
       outcome,

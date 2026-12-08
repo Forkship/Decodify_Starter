@@ -51,18 +51,17 @@ async function bootToLevel(page: Page): Promise<void> {
   expect(scenes).toContain('Hud');
 }
 
-async function observeProceduralSounds(page: Page): Promise<void> {
+async function observeAudioPlays(page: Page): Promise<void> {
   await page.evaluate(() => {
     const game = (window as { __DECODIFY__?: any }).__DECODIFY__;
-    const context = game?.sound?.context as AudioContext | undefined;
-    if (!context) throw new Error('Phaser Web Audio context is unavailable');
+    if (!game?.sound) throw new Error('Phaser sound manager is unavailable');
 
-    const browser = window as Window & { __DECODIFY_SFX_COUNT__?: number };
-    const createOscillator = context.createOscillator.bind(context);
-    browser.__DECODIFY_SFX_COUNT__ = 0;
-    context.createOscillator = () => {
-      browser.__DECODIFY_SFX_COUNT__ = (browser.__DECODIFY_SFX_COUNT__ ?? 0) + 1;
-      return createOscillator();
+    const browser = window as Window & { __DECODIFY_AUDIO_PLAYS__?: string[] };
+    const play = game.sound.play.bind(game.sound);
+    browser.__DECODIFY_AUDIO_PLAYS__ = [];
+    game.sound.play = (key: string, config?: unknown) => {
+      browser.__DECODIFY_AUDIO_PLAYS__?.push(key);
+      return play(key, config);
     };
   });
 }
@@ -83,7 +82,7 @@ test('boots, starts 1-1, and survives movement input', async ({ page }) => {
 test('completing 1-1 unlocks 1-2 and Enter starts the next level', async ({ page }) => {
   const errors = collectErrors(page);
   await bootToLevel(page);
-  await observeProceduralSounds(page);
+  await observeAudioPlays(page);
 
   // Move the player onto the goal instead of playing the whole level. This
   // tests the completion -> save -> next-level path without a long input
@@ -114,10 +113,11 @@ test('completing 1-1 unlocks 1-2 and Enter starts the next level', async ({ page
   expect(result.outcome).toBe('complete');
   expect(result.unlocked).toContain('1-2');
   expect(result.best['1-1']).toBeTruthy();
-  const soundCount = await page.evaluate(
-    () => (window as Window & { __DECODIFY_SFX_COUNT__?: number }).__DECODIFY_SFX_COUNT__ ?? 0,
+  const playedAudio = await page.evaluate(
+    () =>
+      (window as Window & { __DECODIFY_AUDIO_PLAYS__?: string[] }).__DECODIFY_AUDIO_PLAYS__ ?? [],
   );
-  expect(soundCount).toBeGreaterThanOrEqual(7);
+  expect(playedAudio).toContain('feedback-victory');
 
   await page.keyboard.press('Enter');
   await page.waitForFunction(
@@ -134,24 +134,35 @@ test('completing 1-1 unlocks 1-2 and Enter starts the next level', async ({ page
   expect(errors, errors.join('\n')).toEqual([]);
 });
 
-test('plays the death cue when the player falls out of the level', async ({ page }) => {
+test('plays life-lost and game-over sounds after repeated falls', async ({ page }) => {
   const errors = collectErrors(page);
   await bootToLevel(page);
-  await observeProceduralSounds(page);
+  await observeAudioPlays(page);
 
-  await page.evaluate(() => {
-    const game = (window as { __DECODIFY__?: any }).__DECODIFY__;
-    const scene = game.scene.getScene('Game');
-    scene.player.body.reset(scene.player.x, scene.level.heightPx + 180);
-  });
+  for (let death = 0; death < 3; death += 1) {
+    await page.evaluate(() => {
+      const game = (window as { __DECODIFY__?: any }).__DECODIFY__;
+      const scene = game.scene.getScene('Game');
+      scene.player.body.reset(scene.player.x, scene.level.heightPx + 180);
+    });
 
-  await page.waitForFunction(
+    await page.waitForFunction(
+      (isFinalDeath) => {
+        const game = (window as { __DECODIFY__?: any }).__DECODIFY__;
+        if (isFinalDeath) return game.scene.isActive('Result');
+        const scene = game.scene.getScene('Game');
+        return scene?.player && !scene.player.dead && scene.player.y < scene.level.heightPx;
+      },
+      death === 2,
+      { timeout: 8000 },
+    );
+  }
+
+  const playedAudio = await page.evaluate(
     () =>
-      ((window as Window & { __DECODIFY_SFX_COUNT__?: number }).__DECODIFY_SFX_COUNT__ ?? 0) > 0,
+      (window as Window & { __DECODIFY_AUDIO_PLAYS__?: string[] }).__DECODIFY_AUDIO_PLAYS__ ?? [],
   );
-  const soundCount = await page.evaluate(
-    () => (window as Window & { __DECODIFY_SFX_COUNT__?: number }).__DECODIFY_SFX_COUNT__ ?? 0,
-  );
-  expect(soundCount).toBeGreaterThanOrEqual(2);
+  expect(playedAudio.filter((key) => key === 'feedback-life-lost')).toHaveLength(3);
+  expect(playedAudio).toContain('feedback-game-over');
   expect(errors, errors.join('\n')).toEqual([]);
 });
