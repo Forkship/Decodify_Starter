@@ -47,6 +47,20 @@ export class PreloadScene extends Phaser.Scene {
     this.load.image('npc-autumn', 'assets/npc_assets/npc_autumn_32x32.png');
     this.load.image('npc-winter', 'assets/npc_assets/npc_winter_32x32.png');
 
+    // Power-up art.
+    this.load.image('asset-powerup-energy', 'assets/power ups/Energy_spell.png');
+    this.load.image('asset-powerup-health', 'assets/power ups/health_spell.png');
+    this.load.image('asset-powerup-shield', 'assets/power ups/shield_spell.png');
+
+    // Boss / error arena art.
+    this.load.image('asset-boss-main', 'assets/boss elements/mainboss.png');
+    this.load.image('asset-boss-null', 'assets/boss elements/text_null.png');
+    this.load.image('asset-boss-nan', 'assets/boss elements/text_nan.png');
+    this.load.image('asset-boss-orb', 'assets/boss elements/projectile_orb.png');
+    this.load.image('asset-boss-glitch-red', 'assets/boss elements/glitch_red.png');
+    this.load.image('asset-boss-glitch-white', 'assets/boss elements/glitch_white.png');
+    this.load.image('asset-boss-trail', 'assets/boss elements/trail_dots.png');
+
     // Ready-made examples live in public/assets/demo-*.png. Uncomment to try
     // them before drawing your own (see docs/CHARACTERS.md).
     // this.load.spritesheet('demo-hero', 'assets/demo-hero.png', {

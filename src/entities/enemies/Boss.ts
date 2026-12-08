@@ -31,10 +31,12 @@ export class Boss extends Enemy {
   private shotSide = 0;
 
   constructor(scene: GameScene, x: number, y: number, options: BossOptions = {}) {
-    super(scene, x, y, options.texture ?? TEX.boss, 0);
+    const key = options.texture ?? (scene.textures.exists('asset-boss-main') ? 'asset-boss-main' : TEX.boss);
+    super(scene, x, y, key, 0);
     this.points = 500;
+    if (this.width > 72 || this.height > 72) this.setDisplaySize(72, 72);
     this.body.setSize(56, 56);
-    this.body.setOffset(4, 4);
+    this.body.setOffset(Math.max(0, (this.displayWidth - 56) / 2), Math.max(0, (this.displayHeight - 56) / 2));
     this.body.setCollideWorldBounds(true);
     if (typeof options.tint === 'number') this.setTint(options.tint);
     scene.groups.enemies.add(this);

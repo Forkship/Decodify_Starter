@@ -3,7 +3,7 @@ import { generateLevel } from '@/levels/generator';
 import { getLevel } from '@/levels/worlds';
 import { validateLevel } from '@/utils/validateLevel';
 
-const IDS = ['1-1', '1-2', '1-3', '1-4', '1-5', '2-1', '2-2'];
+const IDS = ['1-1', '1-2', '1-3', '1-4', '1-5'];
 
 describe('procedural generator', () => {
   it('generates valid, playable-looking levels for many seeds', () => {
@@ -50,7 +50,7 @@ describe('procedural generator', () => {
   });
 
   it('keeps boss arena handcrafted', () => {
-    const t = getLevel('2-3')!;
+    const t = getLevel('2-1')!;
     const g = generateLevel(t, 999);
     expect(g.map).toEqual(t.map);
   });

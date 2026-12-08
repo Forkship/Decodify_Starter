@@ -13,7 +13,7 @@ import { TEX } from '@/core/textures';
 import { createPlayer } from '@/content/player';
 import type { Coin } from '@/entities/Coin';
 import type { Enemy } from '@/entities/Enemy';
-import type { Boss } from '@/entities/enemies/Boss';
+import { Boss } from '@/entities/enemies/Boss';
 import type { Goal } from '@/entities/Goal';
 import type { MovingPlatform } from '@/entities/MovingPlatform';
 import type { Npc } from '@/entities/Npc';
@@ -124,9 +124,7 @@ export class GameScene extends Phaser.Scene {
 
     this.boss = this.groups.enemies
       .getChildren()
-      .find((child) => child instanceof Phaser.GameObjects.Sprite && child.texture?.key === TEX.boss) as
-      | Boss
-      | undefined;
+      .find((child): child is Boss => child instanceof Boss);
 
     this.seasonSystem = new SeasonSystem(this, def.season ?? 'spring');
 

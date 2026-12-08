@@ -20,13 +20,16 @@ export class BossProjectile extends Phaser.Physics.Arcade.Image {
     lift: number,
     label: 'null' | 'NaN',
   ) {
-    super(scene, x, y, label === 'null' ? TEX.projectileNull : TEX.projectileNaN);
+    const asset = label === 'null' ? 'asset-boss-null' : 'asset-boss-nan';
+    const key = scene.textures.exists(asset) ? asset : (label === 'null' ? TEX.projectileNull : TEX.projectileNaN);
+    super(scene, x, y, key);
     scene.add.existing(this);
     scene.physics.add.existing(this);
     this.setDepth(DEPTH.enemies + 1);
+    if (this.width > 40 || this.height > 40) this.setDisplaySize(34, 24);
     this.body.setAllowGravity(true);
     this.body.setSize(28, 18);
-    this.body.setOffset(3, 3);
+    this.body.setOffset(Math.max(0, (this.displayWidth - 28) / 2), Math.max(0, (this.displayHeight - 18) / 2));
     scene.groups.projectiles.add(this);
 
     const dx = targetX - x;

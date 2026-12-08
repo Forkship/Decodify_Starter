@@ -215,7 +215,7 @@ export class LevelSelectScene extends Phaser.Scene {
 
   private refreshHardcoreText(): void {
     if (!hardcore.unlocked) {
-      this.hardcoreText.setText('HARDCORE locked — clear 2-3 to unlock').setColor('#9fb4cc');
+      this.hardcoreText.setText('HARDCORE locked — clear 2-1 to unlock').setColor('#9fb4cc');
     } else {
       this.hardcoreText
         .setText(`HARDCORE ${hardcore.active ? 'ON' : 'OFF'}  (X toggles)`)

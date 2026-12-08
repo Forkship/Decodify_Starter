@@ -6,7 +6,7 @@ export const HARDCORE = {
   /** Level hints are hidden. */
   hints: false,
   /** Completing this level unlocks hardcore. */
-  unlockLevel: '2-3',
+  unlockLevel: '2-1',
 } as const;
 
 export const HARDCORE_KEY = 'decodify.hardcore.v1';

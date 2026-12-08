@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+﻿import { expect, test, type Page } from '@playwright/test';
 
 /**
  * Boots every shipped level and finishes it by moving the player onto the
@@ -6,7 +6,7 @@ import { expect, test, type Page } from '@playwright/test';
  * entities, and boss-goal wiring without brittle input sequences.
  */
 
-const LEVELS = ['1-1', '1-2', '1-3', '1-4', '1-5', '2-1', '2-2', '2-3'];
+const LEVELS = ['1-1', '1-2', '1-3', '1-4', '1-5', '2-1'];
 
 function collectErrors(page: Page): string[] {
   const errors: string[] = [];
@@ -47,7 +47,7 @@ async function startLevel(page: Page, levelId: string): Promise<void> {
   );
 }
 
-test('judge unlock shows all eight cards and pickups wire into the season system', async ({
+test('judge unlock shows all six cards and pickups wire into the season system', async ({
   page,
 }) => {
   const errors = collectErrors(page);
@@ -66,8 +66,8 @@ test('judge unlock shows all eight cards and pickups wire into the season system
       cards: game.scene.getScene('LevelSelect')?.cards?.length ?? 0,
     };
   });
-  expect(unlocked.ids).toHaveLength(8);
-  expect(unlocked.cards).toBe(8);
+  expect(unlocked.ids).toHaveLength(6);
+  expect(unlocked.cards).toBe(6);
 
   await startLevel(page, '1-2');
   await page.waitForTimeout(450);
@@ -144,7 +144,7 @@ test('judge unlock shows all eight cards and pickups wire into the season system
 test('the boss takes three stunned stomps and unlocks hardcore', async ({ page }) => {
   const errors = collectErrors(page);
   await boot(page);
-  await startLevel(page, '2-3');
+  await startLevel(page, '2-1');
 
   await page.evaluate(() => {
     const game = (window as { __DECODIFY__?: any }).__DECODIFY__;
@@ -193,7 +193,7 @@ test('every level boots, and every goal completes', async ({ page }) => {
   for (const levelId of LEVELS) {
     await startLevel(page, levelId);
 
-    if (levelId === '2-3') {
+    if (levelId === '2-1') {
       // The boss arena's goal is intentionally hidden until The Error dies.
       await page.evaluate(() => {
         const game = (window as { __DECODIFY__?: any }).__DECODIFY__;

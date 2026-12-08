@@ -173,7 +173,7 @@ function placePowerups(ctx: BuildCtx, count: number): void {
 
 export function generateLevel(template: LevelDef, seed: number): LevelDef {
   // Keep handcrafted boss arena stable.
-  if (template.id === '2-3') return structuredClone(template);
+  if (template.id === '2-1' && template.world === 2) return structuredClone(template);
 
   const season = (template.season ?? 'spring') as Season;
   const cfg = generationFor(template.id, season);
