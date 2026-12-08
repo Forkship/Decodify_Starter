@@ -137,17 +137,17 @@
       "y": 11
     },
     {
-      "type": "enemy.walker",
+      "type": "enemy.chaser",
       "x": 12,
       "y": 14
     },
     {
-      "type": "enemy.walker",
+      "type": "enemy.chaser",
       "x": 28,
       "y": 14
     },
     {
-      "type": "enemy.walker",
+      "type": "enemy.chaser",
       "x": 47,
       "y": 14
     },

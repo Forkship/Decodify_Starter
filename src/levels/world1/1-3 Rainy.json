@@ -133,19 +133,32 @@
       "y": 14
     },
     {
-      "type": "enemy.walker",
-      "x": 12,
+      "type": "enemy.chaser",
+      "x": 14,
       "y": 14
     },
     {
-      "type": "enemy.walker",
-      "x": 36,
+      "type": "enemy.jumper",
+      "x": 32,
       "y": 14
     },
     {
-      "type": "enemy.walker",
-      "x": 57,
+      "type": "enemy.shooter",
+      "x": 38,
       "y": 14
+    },
+    {
+      "type": "enemy.chaser",
+      "x": 60,
+      "y": 14
+    },
+    {
+      "type": "platform.moving",
+      "x": 23,
+      "y": 13,
+      "dx": 5,
+      "dy": 0,
+      "speed": 90
     },
     {
       "type": "goal",

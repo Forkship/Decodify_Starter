@@ -18,8 +18,9 @@ import type { Goal } from '@/entities/Goal';
 import type { MovingPlatform } from '@/entities/MovingPlatform';
 import type { Npc } from '@/entities/Npc';
 import type { Player } from '@/entities/Player';
+import { BossProjectile } from '@/entities/BossProjectile';
 import type { PowerUp } from '@/entities/PowerUp';
-import type { BossProjectile } from '@/entities/BossProjectile';
+import { Projectile } from '@/entities/Projectile';
 import { SeasonPickup } from '@/entities/SeasonPickup';
 import type { Spring } from '@/entities/Spring';
 import { hardcore } from '@/systems/Hardcore';
@@ -109,7 +110,7 @@ export class GameScene extends Phaser.Scene {
       hazards: this.physics.add.staticGroup(),
       platforms: this.physics.add.group({ allowGravity: false }),
       powerups: this.physics.add.group({ allowGravity: false }),
-      projectiles: this.physics.add.group({ allowGravity: true }),
+      projectiles: this.physics.add.group({ allowGravity: false }),
     };
 
     this.level = new LevelManager(this, def);
@@ -226,16 +227,27 @@ export class GameScene extends Phaser.Scene {
       this.handleSpring(object as Spring);
     });
 
+    this.physics.add.overlap(this.player, this.groups.projectiles, (_p, object) => {
+      this.handleProjectile(object as Projectile | BossProjectile);
+    });
+
+    this.physics.add.collider(this.groups.projectiles, this.level.solids, (object) => {
+      const projectile = object as Projectile | BossProjectile;
+      if (projectile instanceof BossProjectile) projectile.poof();
+      else projectile.destroy();
+    });
+    this.physics.add.collider(this.groups.projectiles, this.level.oneways, (object) => {
+      const projectile = object as Projectile | BossProjectile;
+      if (projectile instanceof BossProjectile) projectile.poof();
+      else projectile.destroy();
+    });
+
     this.physics.add.overlap(this.player, this.groups.npcs, (_p, object) => {
       (object as Npc).talk(this.time.now);
     });
 
     this.physics.add.overlap(this.player, this.groups.powerups, (_p, object) => {
       this.handlePowerUp(object as PowerUp);
-    });
-
-    this.physics.add.overlap(this.player, this.groups.projectiles, (_p, object) => {
-      this.handleProjectile(object as BossProjectile);
     });
 
     if (this.level.goal) {
@@ -358,15 +370,24 @@ export class GameScene extends Phaser.Scene {
     this.emitPowerUps(now);
   }
 
-  private handleProjectile(projectile: BossProjectile): void {
+  private handleProjectile(projectile: Projectile | BossProjectile): void {
     if (!projectile.active) return;
-    projectile.poof();
-    if (this.shieldCharges > 0) {
-      this.consumeShield();
+
+    if (projectile instanceof BossProjectile) {
+      projectile.poof();
+      if (this.shieldCharges > 0) {
+        this.consumeShield();
+        return;
+      }
+      // A thrown null is a normal hit: it costs one life, not the whole level.
+      this.damagePlayer(projectile.x, false);
       return;
     }
-    // A thrown null is a normal hit: it costs one life, not the whole level.
-    this.damagePlayer(projectile.x, false);
+
+    projectile.destroy();
+    if (!this.player.hurt(projectile.x, this.time.now)) return;
+    this.burst(this.player.x, this.player.y, 0x7fd4ff, 5);
+    if (!gameState.loseLife()) this.gameOver();
   }
 
   private damagePlayer(fromX: number, lethalWithoutShield: boolean): void {
