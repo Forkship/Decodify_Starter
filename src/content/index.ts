@@ -1,5 +1,6 @@
 import { registerEntity } from '@/core/Registry';
 import { Coin } from '@/entities/Coin';
+import { JowarFerry } from '@/entities/JowarFerry';
 import { Goal } from '@/entities/Goal';
 import { MovingPlatform } from '@/entities/MovingPlatform';
 import { Npc } from '@/entities/Npc';
@@ -20,6 +21,8 @@ import { Walker } from '@/entities/enemies/Walker';
  */
 
 /* ------------------------------------------------------------ built-ins */
+
+registerEntity('ferry.jowar', (scene, spec) => new JowarFerry(scene, spec.x, spec.y, Number(spec.dx ?? 8)));
 
 registerEntity('coin', (scene, spec) => new Coin(scene, spec.x, spec.y));
 

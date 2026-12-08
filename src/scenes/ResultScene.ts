@@ -28,7 +28,7 @@ export class ResultScene extends Phaser.Scene {
       .setDepth(DEPTH.background);
 
     this.add
-      .text(GAME.WIDTH / 2, 118, complete ? 'LEVEL COMPLETE' : 'GAME OVER', {
+      .text(GAME.WIDTH / 2, 118, complete ? (next ? 'LEVEL COMPLETE' : 'LAST FERRY CAUGHT!') : 'GAME OVER', {
         fontFamily: GAME.FONT,
         fontSize: '54px',
         fontStyle: 'bold',
@@ -40,7 +40,7 @@ export class ResultScene extends Phaser.Scene {
       .setDepth(DEPTH.overlay);
 
     this.add
-      .text(GAME.WIDTH / 2, 172, level?.name ?? data.levelId, {
+      .text(GAME.WIDTH / 2, 172, complete && !next ? 'Ferry-o dhorsen, deadline-o dhorsen!' : (level?.name ?? data.levelId), {
         fontFamily: GAME.FONT,
         fontSize: '20px',
         color: '#eaf3ff',

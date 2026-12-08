@@ -1,7 +1,7 @@
 {
   "id": "1-2",
   "world": 1,
-  "name": "The Toolkit",
+  "name": "Bazaar Rush",
   "theme": "dusk",
   "playerStart": {
     "x": 2,
@@ -38,11 +38,11 @@
       "type": "npc.keeper",
       "x": 5,
       "y": 14,
-      "name": "Keeper",
+      "name": "Cha Mama",
       "lines": [
-        "Welcome to the workshop!",
-        "Open src/content/index.ts to add your own rules.",
-        "The spring over there is very proud of itself."
+        "Bhai, age cha khan!",
+        "Ferry misses no one. Except late students.",
+        "Mind the gap and catch the last ferry!"
       ]
     },
     {
