@@ -108,20 +108,36 @@ export class Boss extends Enemy {
     if (!target || target.dead) return;
 
     this.shotSide += 1;
-    const label = this.shotSide % 3 === 0 ? 'NaN' : 'null';
     const speed =
       BOSS_TUNING.projectileSpeed * (this.hp === 1 ? BOSS_TUNING.finalPhaseSpeedMul : 1);
+    const shots = this.hp === 1 ? BOSS_TUNING.finalPhaseShots : BOSS_TUNING.shotsPerVolley;
 
-    new BossProjectile(
-      scene,
-      this.x + (this.shotSide % 2 === 0 ? 22 : -22),
-      this.y - 12,
-      target.x,
-      target.y,
-      speed,
-      BOSS_TUNING.projectileLift,
-      label,
-    );
+    // Lead the player a little so standing still or running in a straight line
+    // no longer dodges every volley.
+    const dist = Phaser.Math.Distance.Between(this.x, this.y, target.x, target.y);
+    const lead = Phaser.Math.Clamp(dist / speed, 0, 0.55);
+    const aimX = target.x + target.body.velocity.x * lead * 0.55;
+    const aimY = target.y + target.body.velocity.y * lead * 0.3;
+
+    const baseAngle = Math.atan2(aimY - this.y, aimX - this.x);
+    const spread = Phaser.Math.DegToRad(BOSS_TUNING.spreadDegrees);
+    const reach = Math.max(120, Phaser.Math.Distance.Between(this.x, this.y, aimX, aimY));
+
+    for (let i = 0; i < shots; i++) {
+      const angle = baseAngle + (i - (shots - 1) / 2) * spread;
+      const label: 'null' | 'NaN' = (this.shotSide + i) % 3 === 0 ? 'NaN' : 'null';
+
+      new BossProjectile(
+        scene,
+        this.x + (i % 2 === 0 ? 22 : -22),
+        this.y - 12,
+        this.x + Math.cos(angle) * reach,
+        this.y + Math.sin(angle) * reach,
+        speed,
+        BOSS_TUNING.projectileLift,
+        label,
+      );
+    }
 
     this.scene.tweens.add({
       targets: this,

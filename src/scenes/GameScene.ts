@@ -350,13 +350,14 @@ export class GameScene extends Phaser.Scene {
     const player = this.player;
     const stomping = player.body.velocity.y > 40 && player.body.bottom <= enemy.body.top + 18;
 
-    if (enemy.texture.key === TEX.boss) {
-      const boss = enemy as Boss;
+    if (enemy instanceof Boss) {
+      const boss = enemy;
       if (stomping && boss.tryStomp()) {
         player.bounce();
         gameState.addScore(150);
         this.burst(enemy.x, enemy.y, 0x9a6cff, 10);
-        const phase = BOSS_TUNING.phases[BOSS_TUNING.hp - boss.hp];
+        // Index with the hit that just landed, not the HP that remains.
+        const phase = BOSS_TUNING.phases[boss.maxHp - boss.hp - 1];
         if (phase) this.flipBossSeason(phase);
         return;
       }
