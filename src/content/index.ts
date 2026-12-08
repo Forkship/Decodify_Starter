@@ -3,8 +3,14 @@ import { Coin } from '@/entities/Coin';
 import { Goal } from '@/entities/Goal';
 import { MovingPlatform } from '@/entities/MovingPlatform';
 import { Npc } from '@/entities/Npc';
+import { RelayBarrier } from '@/entities/RelayBarrier';
 import { RelayGate } from '@/entities/RelayGate';
-import { normalizeChannel, normalizeRequiredCount } from '@/entities/RelayState';
+import { RelayPlatform } from '@/entities/RelayPlatform';
+import {
+  normalizeChannel,
+  normalizeDurationMs,
+  normalizeRequiredCount,
+} from '@/entities/RelayState';
 import { RelaySwitch } from '@/entities/RelaySwitch';
 import { Dropper } from '@/entities/enemies/Dropper';
 import { Walker } from '@/entities/enemies/Walker';
@@ -54,13 +60,42 @@ registerEntity('npc.keeper', (scene, spec) => {
 
 registerEntity(
   'relay.switch',
-  (scene, spec) => new RelaySwitch(scene, spec.x, spec.y, normalizeChannel(spec.channel)),
+  (scene, spec) =>
+    new RelaySwitch(
+      scene,
+      spec.x,
+      spec.y,
+      normalizeChannel(spec.channel),
+      normalizeDurationMs(spec.durationMs),
+    ),
 );
 
 registerEntity(
   'relay.gate',
   (scene, spec) =>
     new RelayGate(
+      scene,
+      spec.x,
+      spec.y,
+      normalizeChannel(spec.channel),
+      normalizeRequiredCount(spec.requiredCount),
+    ),
+);
+
+registerEntity('platform.relay', (scene, spec) => {
+  return new RelayPlatform(scene, spec.x, spec.y, {
+    channel: normalizeChannel(spec.channel),
+    requiredCount: normalizeRequiredCount(spec.requiredCount),
+    dx: Number(spec.dx ?? 0),
+    dy: Number(spec.dy ?? 0),
+    speed: Number(spec.speed ?? 80),
+  });
+});
+
+registerEntity(
+  'relay.barrier',
+  (scene, spec) =>
+    new RelayBarrier(
       scene,
       spec.x,
       spec.y,

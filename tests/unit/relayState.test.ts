@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   RelayState,
   normalizeChannel,
+  normalizeDurationMs,
   normalizeRequiredCount,
 } from '@/entities/RelayState';
 
@@ -40,6 +41,26 @@ describe('normalizeRequiredCount', () => {
     expect(normalizeRequiredCount(Number.NaN)).toBe(1);
     expect(normalizeRequiredCount(Number.POSITIVE_INFINITY)).toBe(1);
     expect(normalizeRequiredCount(Number.MAX_SAFE_INTEGER + 1)).toBe(1);
+  });
+});
+
+describe('normalizeDurationMs', () => {
+  it('returns positive safe integers unchanged', () => {
+    expect(normalizeDurationMs(1)).toBe(1);
+    expect(normalizeDurationMs(1500)).toBe(1500);
+    expect(normalizeDurationMs(5000)).toBe(5000);
+  });
+
+  it('returns null for invalid, non-positive, fractional, or non-number values', () => {
+    expect(normalizeDurationMs(undefined)).toBeNull();
+    expect(normalizeDurationMs(null)).toBeNull();
+    expect(normalizeDurationMs(0)).toBeNull();
+    expect(normalizeDurationMs(-250)).toBeNull();
+    expect(normalizeDurationMs(12.5)).toBeNull();
+    expect(normalizeDurationMs('1000')).toBeNull();
+    expect(normalizeDurationMs(Number.NaN)).toBeNull();
+    expect(normalizeDurationMs(Number.POSITIVE_INFINITY)).toBeNull();
+    expect(normalizeDurationMs(Number.MAX_SAFE_INTEGER + 1)).toBeNull();
   });
 });
 
@@ -172,7 +193,7 @@ describe('RelayState', () => {
     expect(onB).toHaveBeenCalledWith(1);
   });
 
-  it('clears counts and activated switch history on reset()', () => {
+  it('clears counts, latches, and activated switch history on reset()', () => {
     const state = new RelayState();
 
     expect(state.activate('sw-a1', 'A')).toEqual({
@@ -185,15 +206,113 @@ describe('RelayState', () => {
       channel: 'T',
       count: 1,
     });
+    state.latchChannel('T');
+    expect(state.isLatched('T')).toBe(true);
 
     state.reset();
 
     expect(state.getCount('A')).toBe(0);
     expect(state.getCount('T')).toBe(0);
+    expect(state.isLatched('T')).toBe(false);
     expect(state.activate('sw-a1', 'A')).toEqual({
       activated: true,
       channel: 'A',
       count: 1,
     });
+    expect(state.activate('sw-t1', 'T', 1000)).toEqual({
+      activated: true,
+      channel: 'T',
+      count: 1,
+    });
+    expect(state.deactivate('sw-t1', 'T')).toEqual({
+      deactivated: true,
+      channel: 'T',
+      count: 0,
+    });
+  });
+
+  it('deactivates unlatched switches, decrements count, and allows reactivation', () => {
+    const state = new RelayState();
+    const listener = vi.fn();
+    state.subscribe('T', listener);
+
+    expect(state.activate('t1', 'T', 800)).toEqual({ activated: true, channel: 'T', count: 1 });
+    expect(state.activate('t2', 'T', 800)).toEqual({ activated: true, channel: 'T', count: 2 });
+
+    expect(state.deactivate('missing', 'T')).toEqual({
+      deactivated: false,
+      channel: 'T',
+      count: 2,
+    });
+    expect(state.deactivate('t1', 'A')).toEqual({
+      deactivated: false,
+      channel: 'A',
+      count: 0,
+    });
+    expect(state.deactivate('t1', '')).toEqual({
+      deactivated: false,
+      channel: '',
+      count: 0,
+    });
+
+    expect(state.deactivate('t1', 'T')).toEqual({
+      deactivated: true,
+      channel: 'T',
+      count: 1,
+    });
+    expect(state.getCount('T')).toBe(1);
+
+    // Repeating deactivate on already-expired switch is a no-op.
+    expect(state.deactivate('t1', 'T')).toEqual({
+      deactivated: false,
+      channel: 'T',
+      count: 1,
+    });
+
+    // Reactivating t1 succeeds and brings count back to 2.
+    expect(state.activate('t1', 'T', 800)).toEqual({ activated: true, channel: 'T', count: 2 });
+
+    // Calling deactivate without rawChannel falls back to the recorded channel.
+    expect(state.deactivate('t2')).toEqual({
+      deactivated: true,
+      channel: 'T',
+      count: 1,
+    });
+    expect(state.deactivate('t1')).toEqual({
+      deactivated: true,
+      channel: 'T',
+      count: 0,
+    });
+    expect(state.getCount('T')).toBe(0);
+    expect(listener.mock.calls.map(([c]) => c)).toEqual([1, 2, 1, 2, 1, 0]);
+  });
+
+  it('prevents deactivate from reducing latched channels via latchChannel/isLatched', () => {
+    const state = new RelayState();
+    const listener = vi.fn();
+    state.subscribe('T', listener);
+
+    expect(state.isLatched('T')).toBe(false);
+    expect(state.isLatched('')).toBe(false);
+    state.latchChannel('');
+    expect(state.isLatched('')).toBe(false);
+
+    state.activate('t1', 'T', 600);
+    state.activate('t2', 'T', 600);
+    state.latchChannel(' T ');
+    expect(state.isLatched('T')).toBe(true);
+
+    expect(state.deactivate('t1', 'T')).toEqual({
+      deactivated: false,
+      channel: 'T',
+      count: 2,
+    });
+    expect(state.getCount('T')).toBe(2);
+    expect(state.activate('t1', 'T')).toEqual({
+      activated: false,
+      channel: 'T',
+      count: 2,
+    });
+    expect(listener.mock.calls.map(([c]) => c)).toEqual([1, 2]);
   });
 });

@@ -13,6 +13,8 @@ import type { Enemy } from '@/entities/Enemy';
 import type { MovingPlatform } from '@/entities/MovingPlatform';
 import type { Npc } from '@/entities/Npc';
 import type { Player } from '@/entities/Player';
+import { RelayConduit } from '@/entities/RelayConduit';
+import { RelayGate } from '@/entities/RelayGate';
 import { RelayState } from '@/entities/RelayState';
 import type { RelaySwitch } from '@/entities/RelaySwitch';
 import type { Spring } from '@/entities/Spring';
@@ -58,6 +60,7 @@ export class GameScene extends Phaser.Scene {
   private tuning?: TuningPanel;
   private audioFeedback!: AudioFeedback;
   private onScenarioRelay?: (relay: RelaySwitch) => void;
+  private relayConduit?: RelayConduit;
   private readonly particleEmitters = new Map<
     number,
     Phaser.GameObjects.Particles.ParticleEmitter
@@ -104,6 +107,7 @@ export class GameScene extends Phaser.Scene {
 
     this.level = new LevelManager(this, def);
     this.level.build();
+    this.relayConduit = new RelayConduit(this);
     this.onScenarioRelay = createFoundryScenario(this);
 
     const spawn = this.level.tileToWorld(def.playerStart.x, def.playerStart.y);
@@ -129,6 +133,8 @@ export class GameScene extends Phaser.Scene {
 
     this.events.once('shutdown', () => {
       this.onScenarioRelay = undefined;
+      this.relayConduit?.destroy();
+      this.relayConduit = undefined;
       this.relayState.reset();
       this.scene.stop(SCENES.HUD);
       this.audioFeedback.destroy();
@@ -147,6 +153,9 @@ export class GameScene extends Phaser.Scene {
 
     if (this.finished || this.dying) return;
 
+    for (const child of this.groups.relaySwitches.getChildren()) {
+      (child as RelaySwitch).tick(delta);
+    }
     this.player.update(time, delta);
     this.carryRiders();
 
@@ -167,7 +176,9 @@ export class GameScene extends Phaser.Scene {
     this.physics.add.collider(this.player, this.level.solids);
     this.physics.add.collider(this.player, this.level.oneways);
     this.physics.add.collider(this.player, this.groups.platforms);
-    this.physics.add.collider(this.player, this.groups.relayGates);
+    this.physics.add.collider(this.player, this.groups.relayGates, (_player, object) => {
+      if (object instanceof RelayGate) object.onLockedTouch();
+    });
 
     this.physics.add.collider(this.groups.enemies, this.level.solids);
     this.physics.add.collider(this.groups.enemies, this.level.oneways);
@@ -224,6 +235,7 @@ export class GameScene extends Phaser.Scene {
     if (this.finished || this.dying || !relay.activate()) return;
 
     this.relayActivated(relay.x, relay.y - 8);
+    this.relayConduit?.pulse(relay);
     this.onScenarioRelay?.(relay);
   }
 
@@ -280,6 +292,10 @@ export class GameScene extends Phaser.Scene {
       this.sound.play('foundry-relay-activate');
     else this.playFeedbackSound('relay');
     this.burst(x, y, 0x7ef2d0, 10);
+  }
+
+  onGateOpened(): void {
+    this.cameras.main.shake(90, 0.0022);
   }
 
   playerLanded(x: number, y: number, impactSpeed: number): void {
@@ -406,7 +422,7 @@ export class GameScene extends Phaser.Scene {
 
   /* ------------------------------------------------------------ effects */
 
-  private burst(x: number, y: number, tint: number, quantity: number): void {
+  burst(x: number, y: number, tint: number, quantity: number): void {
     const count = Math.min(24, Math.max(0, Math.floor(quantity)));
     if (count === 0) return;
 

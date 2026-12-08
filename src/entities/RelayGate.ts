@@ -42,9 +42,13 @@ export class RelayGate extends Phaser.Physics.Arcade.Image {
   readonly requiredCount: number;
   opened = false;
 
+  private readonly relayScene: GameScene;
   private readonly label: Phaser.GameObjects.Text;
   private readonly tile: number;
   private unsubscribe?: () => void;
+  private glowFx?: Phaser.FX.Glow;
+  private flashRing?: Phaser.GameObjects.Arc;
+  private lastLockedTouchAt = Number.NEGATIVE_INFINITY;
 
   constructor(scene: GameScene, x: number, y: number, channel: string, requiredCount: number) {
     const textureKey = scene.textures.exists(FOUNDRY_GATE_CLOSED)
@@ -54,6 +58,7 @@ export class RelayGate extends Phaser.Physics.Arcade.Image {
         : (ensurePlaceholderGateTexture(scene), PLACEHOLDER_GATE_CLOSED);
 
     super(scene, x, y, textureKey, textureKey === TEX.relayGate ? 0 : undefined);
+    this.relayScene = scene;
     this.channel = normalizeChannel(channel);
     this.requiredCount = normalizeRequiredCount(requiredCount);
     this.tile = scene.level?.tileSize ?? GAME.TILE_SIZE;
@@ -63,13 +68,13 @@ export class RelayGate extends Phaser.Physics.Arcade.Image {
     this.setDepth(DEPTH.tiles + 1);
     scene.add.existing(this);
     scene.physics.add.existing(this, true);
-    this.body.setSize(32, 96);
+    this.body.setSize(this.tile, this.tile * 3);
     this.refreshBody();
     scene.groups.relayGates.add(this);
 
     const displayChannel = this.channel || '?';
     this.label = scene.add
-      .text(this.x, this.y - 48, `${displayChannel}\n0/${this.requiredCount}`, {
+      .text(this.x, this.y - this.tile * 1.5, `${displayChannel}\n0/${this.requiredCount}`, {
         fontFamily: GAME.MONO,
         fontSize: '12px',
         align: 'center',
@@ -92,7 +97,41 @@ export class RelayGate extends Phaser.Physics.Arcade.Image {
     this.once('destroy', () => {
       this.unsubscribe?.();
       this.unsubscribe = undefined;
+      this.relayScene.tweens?.killTweensOf(this);
+      this.relayScene.tweens?.killTweensOf(this.label);
+      if (this.flashRing) {
+        this.relayScene.tweens?.killTweensOf(this.flashRing);
+        this.flashRing.destroy();
+        this.flashRing = undefined;
+      }
+      if (this.glowFx && this.postFX) {
+        this.postFX.remove(this.glowFx);
+        this.glowFx = undefined;
+      }
       this.label.destroy();
+    });
+  }
+
+  /** Throttled feedback when the player bumps a closed gate. */
+  onLockedTouch(): void {
+    if (this.opened) return;
+    const now = this.relayScene.time.now;
+    if (now - this.lastLockedTouchAt < 450) return;
+    this.lastLockedTouchAt = now;
+
+    this.relayScene.burst(this.x, this.y - this.tile * 1.5, 0xf2bf68, 6);
+    this.relayScene.tweens.killTweensOf(this.label);
+    this.label.setScale(1).setTint(0xf2bf68);
+    this.relayScene.tweens.add({
+      targets: this.label,
+      scaleX: 1.18,
+      scaleY: 1.18,
+      duration: 95,
+      yoyo: true,
+      ease: 'Quad.easeOut',
+      onComplete: () => {
+        if (this.label.scene) this.label.clearTint();
+      },
     });
   }
 
@@ -110,16 +149,49 @@ export class RelayGate extends Phaser.Physics.Arcade.Image {
     this.opened = true;
     this.body.enable = false;
     this.body.checkCollision.none = true;
-    if (this.texture.key === TEX.relayGate) this.setFrame(1);
+    this.relayScene.relayState.latchChannel(this.channel);
     this.label
       .setText(`${displayChannel}\n${this.requiredCount}/${this.requiredCount}\nOPEN`)
       .setColor('#96f7d6');
-    this.scene.tweens.add({
-      targets: this,
-      y: this.y - this.tile,
-      alpha: 0.2,
-      duration: 220,
+
+    if (this.texture.key === TEX.relayGate) {
+      this.setFrame(1);
+      this.setAlpha(0.9);
+      this.emitOpenRingFlash();
+      if (!this.glowFx && this.relayScene.game.renderer.type === Phaser.WEBGL && this.postFX) {
+        this.glowFx = this.postFX.addGlow(0x58e6c1, 2, 0, false, 0.1, 8);
+      }
+    } else {
+      this.relayScene.tweens.add({
+        targets: this,
+        y: this.y - this.tile,
+        alpha: 0.2,
+        duration: 220,
+        ease: 'Cubic.easeOut',
+      });
+    }
+
+    this.relayScene.onGateOpened?.();
+  }
+
+  private emitOpenRingFlash(): void {
+    const ring = this.relayScene.add
+      .circle(this.x, this.y - this.tile * 1.5, 14, 0x58e6c1, 0.14)
+      .setStrokeStyle(3, 0x96f7d6, 0.95)
+      .setDepth(DEPTH.effects)
+      .setScale(0.5);
+    this.flashRing = ring;
+
+    this.relayScene.tweens.add({
+      targets: ring,
+      scale: 2.3,
+      alpha: 0,
+      duration: 260,
       ease: 'Cubic.easeOut',
+      onComplete: () => {
+        if (this.flashRing === ring) this.flashRing = undefined;
+        ring.destroy();
+      },
     });
   }
 }
