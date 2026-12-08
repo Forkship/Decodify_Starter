@@ -26,6 +26,11 @@ export const TEX = {
   tileGrass: 'tile-grass',
   tileDirt: 'tile-dirt',
   tileOneway: 'tile-oneway',
+  tileFoundryTop: 'tile-foundry-top',
+  tileFoundryBody: 'tile-foundry-body',
+  tileFoundryOneway: 'tile-foundry-oneway',
+  relaySwitch: 'relay-switch',
+  relayGate: 'relay-gate',
 } as const;
 
 /** The hero sheet is 8 frames of 32×32, laid out left to right. */
@@ -123,6 +128,126 @@ function drawOneway(ctx: Ctx): void {
   ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
   ctx.fillRect(6, 14, 3, 4);
   ctx.fillRect(23, 14, 3, 4);
+}
+
+function drawFoundryBody(ctx: Ctx): void {
+  ctx.fillStyle = '#243746';
+  ctx.fillRect(0, 0, 32, 32);
+  ctx.fillStyle = '#304a5b';
+  ctx.fillRect(2, 2, 28, 27);
+  ctx.fillStyle = '#1b2b39';
+  ctx.fillRect(2, 23, 28, 7);
+  ctx.fillStyle = '#486475';
+  ctx.fillRect(3, 4, 26, 2);
+  ctx.strokeStyle = 'rgba(8, 18, 28, 0.72)';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(0.5, 0.5, 31, 31);
+
+  ctx.fillStyle = '#91aeb8';
+  [4, 27].forEach((x) => {
+    circle(ctx, x, 11, 1.5);
+    ctx.fill();
+    circle(ctx, x, 26, 1.5);
+    ctx.fill();
+  });
+  ctx.fillStyle = '#14232f';
+  ctx.fillRect(9, 13, 14, 1);
+  ctx.fillRect(9, 17, 14, 1);
+}
+
+function drawFoundryTop(ctx: Ctx): void {
+  drawFoundryBody(ctx);
+  ctx.fillStyle = '#58e6c1';
+  ctx.fillRect(0, 0, 32, 4);
+  ctx.fillStyle = '#b7ffea';
+  ctx.fillRect(2, 1, 17, 1);
+  ctx.fillStyle = '#162936';
+  ctx.fillRect(0, 5, 32, 2);
+}
+
+function drawFoundryOneway(ctx: Ctx): void {
+  ctx.clearRect(0, 0, 32, 32);
+  ctx.fillStyle = '#263d4d';
+  rounded(ctx, 0, 5, 32, 13, 3);
+  ctx.fill();
+  ctx.fillStyle = '#58e6c1';
+  ctx.fillRect(2, 5, 28, 3);
+  ctx.fillStyle = '#8ff7dd';
+  ctx.fillRect(4, 6, 12, 1);
+  ctx.fillStyle = '#162936';
+  ctx.fillRect(2, 15, 28, 3);
+  ctx.fillStyle = '#647f8d';
+  ctx.fillRect(6, 18, 3, 5);
+  ctx.fillRect(23, 18, 3, 5);
+}
+
+function drawRelaySwitchFrame(ctx: Ctx, x: number, active: boolean): void {
+  const edge = active ? '#8effdf' : '#f2bf68';
+  ctx.fillStyle = active ? '#17634f' : '#263746';
+  rounded(ctx, x + 2, 13, 28, 17, 4);
+  ctx.fill();
+  ctx.fillStyle = active ? '#58e6c1' : '#526b79';
+  rounded(ctx, x + 5, 16, 22, 10, 3);
+  ctx.fill();
+  ctx.strokeStyle = edge;
+  ctx.lineWidth = 2;
+  rounded(ctx, x + 2, 13, 28, 17, 4);
+  ctx.stroke();
+  ctx.fillStyle = active ? '#d9fff4' : '#f2bf68';
+  ctx.beginPath();
+  ctx.moveTo(x + 16, 2);
+  ctx.lineTo(x + 26, 10);
+  ctx.lineTo(x + 16, 18);
+  ctx.lineTo(x + 6, 10);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = active ? '#17634f' : '#263746';
+  circle(ctx, x + 16, 10, 4);
+  ctx.fill();
+  ctx.fillStyle = active ? '#d9fff4' : '#f2bf68';
+  circle(ctx, x + 16, 10, active ? 2.5 : 1.5);
+  ctx.fill();
+}
+
+function drawRelayGateFrame(ctx: Ctx, x: number, open: boolean): void {
+  ctx.clearRect(x, 0, 32, 96);
+  if (open) {
+    ctx.fillStyle = 'rgba(88, 230, 193, 0.18)';
+    ctx.fillRect(x + 7, 8, 18, 80);
+    ctx.fillStyle = '#58e6c1';
+    ctx.fillRect(x + 3, 4, 4, 88);
+    ctx.fillRect(x + 25, 4, 4, 88);
+    ctx.fillRect(x + 3, 4, 26, 4);
+    ctx.fillRect(x + 3, 88, 26, 4);
+    ctx.fillStyle = '#d9fff4';
+    ctx.fillRect(x + 12, 14, 8, 2);
+    ctx.fillRect(x + 12, 80, 8, 2);
+    return;
+  }
+
+  ctx.fillStyle = '#172735';
+  ctx.fillRect(x + 2, 2, 28, 92);
+  ctx.fillStyle = '#2c4657';
+  ctx.fillRect(x + 5, 7, 22, 82);
+  ctx.fillStyle = '#f2bf68';
+  ctx.fillRect(x + 2, 2, 28, 4);
+  ctx.fillRect(x + 2, 90, 28, 4);
+  ctx.fillStyle = '#1a2b38';
+  for (let y = 16; y < 84; y += 14) ctx.fillRect(x + 7, y, 18, 5);
+  ctx.fillStyle = '#f2bf68';
+  ctx.beginPath();
+  ctx.moveTo(x + 16, 16);
+  ctx.lineTo(x + 23, 23);
+  ctx.lineTo(x + 16, 30);
+  ctx.lineTo(x + 9, 23);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = '#fff2c7';
+  circle(ctx, x + 16, 23, 2);
+  ctx.fill();
+  ctx.strokeStyle = '#6f8793';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(x + 2.5, 2.5, 27, 91);
 }
 
 function drawSpike(ctx: Ctx): void {
@@ -433,6 +558,17 @@ export function createGameTextures(scene: Phaser.Scene): void {
   makeCanvas(scene, TEX.tileDirt, 32, 32, drawDirt);
   makeCanvas(scene, TEX.tileGrass, 32, 32, drawGrassTop);
   makeCanvas(scene, TEX.tileOneway, 32, 32, drawOneway);
+  makeCanvas(scene, TEX.tileFoundryBody, 32, 32, drawFoundryBody);
+  makeCanvas(scene, TEX.tileFoundryTop, 32, 32, drawFoundryTop);
+  makeCanvas(scene, TEX.tileFoundryOneway, 32, 32, drawFoundryOneway);
+  makeCanvas(scene, TEX.relaySwitch, 64, 32, (ctx) => {
+    drawRelaySwitchFrame(ctx, 0, false);
+    drawRelaySwitchFrame(ctx, 32, true);
+  });
+  makeCanvas(scene, TEX.relayGate, 64, 96, (ctx) => {
+    drawRelayGateFrame(ctx, 0, false);
+    drawRelayGateFrame(ctx, 32, true);
+  });
   makeCanvas(scene, TEX.spike, 32, 32, drawSpike);
   makeCanvas(scene, TEX.spring, 32, 32, drawSpring);
   makeCanvas(scene, TEX.platform, 96, 24, drawPlatform);
@@ -453,12 +589,20 @@ export function createGameTextures(scene: Phaser.Scene): void {
   addStripFrames(scene, TEX.hero, HERO_FRAME_COUNT, HERO_FRAME_SIZE);
 
   addStripFrames(scene, TEX.walker, 2, 32);
+  addStripFrames(scene, TEX.relaySwitch, 2, 32);
+  addStripFrames(scene, TEX.relayGate, 2, 32, 96);
 }
 
-function addStripFrames(scene: Phaser.Scene, key: string, count: number, size: number): void {
+function addStripFrames(
+  scene: Phaser.Scene,
+  key: string,
+  count: number,
+  width: number,
+  height = width,
+): void {
   const texture = scene.textures.get(key);
   if (texture.frameTotal > 1) return;
   for (let i = 0; i < count; i++) {
-    texture.add(i, 0, i * size, 0, size, size);
+    texture.add(i, 0, i * width, 0, width, height);
   }
 }

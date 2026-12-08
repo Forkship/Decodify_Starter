@@ -60,18 +60,18 @@ Objects are placed in tile units and may sit on empty tiles.
 
 ## Top-level fields
 
-| Field         | Type                           | Required | Notes                                                      |
-| ------------- | ------------------------------ | -------- | ---------------------------------------------------------- |
-| `id`          | string                         | yes      | Unique. Shown on level-select cards and saved as the key.  |
-| `world`       | number                         | yes      | Groups levels in level select.                             |
-| `name`        | string                         | yes      | Display name.                                              |
-| `theme`       | `"meadow" \| "cave" \| "dusk"` | no       | Defaults to `"meadow"`. Unknown themes fall back silently. |
-| `tileSize`    | number                         | no       | Defaults to `32`. Change only if you know why.             |
-| `playerStart` | `{ x, y }`                     | yes      | Tile coordinates. Must not be inside a solid tile.         |
-| `legend`      | `{ "<char>": "<kind>" }`       | yes      | Maps map characters to tile kinds.                         |
-| `map`         | string[]                       | yes      | Rows of equal length. Max 400×400.                         |
-| `objects`     | object[]                       | no       | Everything that is not a tile.                             |
-| `hint`        | string                         | no       | Toast shown for a few seconds on entry.                    |
+| Field         | Type                                        | Required | Notes                                                      |
+| ------------- | ------------------------------------------- | -------- | ---------------------------------------------------------- |
+| `id`          | string                                      | yes      | Unique. Shown on level-select cards and saved as the key.  |
+| `world`       | number                                      | yes      | Groups levels in level select.                             |
+| `name`        | string                                      | yes      | Display name.                                              |
+| `theme`       | `"meadow" \| "cave" \| "dusk" \| "foundry"` | no       | Defaults to `"meadow"`. Unknown themes fall back silently. |
+| `tileSize`    | number                                      | no       | Defaults to `32`. Change only if you know why.             |
+| `playerStart` | `{ x, y }`                                  | yes      | Tile coordinates. Must not be inside a solid tile.         |
+| `legend`      | `{ "<char>": "<kind>" }`                    | yes      | Maps map characters to tile kinds.                         |
+| `map`         | string[]                                    | yes      | Rows of equal length. Max 400×400.                         |
+| `objects`     | object[]                                    | no       | Everything that is not a tile.                             |
+| `hint`        | string                                      | no       | Toast shown for a few seconds on entry.                    |
 
 Validation rules are enforced by `npm run validate`; see
 [Validator](#validator) below.
