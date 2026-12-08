@@ -48,38 +48,66 @@ export class ResultScene extends Phaser.Scene {
       .setOrigin(0.5)
       .setDepth(DEPTH.overlay);
 
-    const lines = complete
-      ? [
-          `Coins collected   ${data.coins}`,
-          `Score             ${data.score}`,
-          `Lives remaining   ${data.lives}`,
-        ]
-      : [`Coins collected   ${data.coins}`, `Score             ${data.score}`];
+    const stats = [
+      { label: 'Coins collected', value: data.coins },
+      { label: 'Score', value: data.score },
+    ];
+    if (complete) stats.push({ label: 'Lives remaining', value: data.lives });
+
+    const personalBest = complete ? best : undefined;
+    const panelTop = 204;
+    const panelWidth = 396;
+    const horizontalPadding = 24;
+    const verticalPadding = 12;
+    const rowHeight = 26;
+    const statsHeight = stats.length * rowHeight;
+    const panelHeight = verticalPadding * 2 + statsHeight + (personalBest ? 38 : 0);
+    const left = (GAME.WIDTH - panelWidth) / 2 + horizontalPadding;
+    const right = (GAME.WIDTH + panelWidth) / 2 - horizontalPadding;
 
     this.add
-      .text(GAME.WIDTH / 2, 236, lines.join('\n'), {
-        fontFamily: GAME.MONO,
-        fontSize: '17px',
-        color: '#dbe7ff',
-        align: 'center',
-        lineSpacing: 8,
-      })
+      .rectangle(GAME.WIDTH / 2, panelTop, panelWidth, panelHeight, 0x0b1820, 0.68)
       .setOrigin(0.5, 0)
+      .setStrokeStyle(1, 0x819eab, 0.4)
       .setDepth(DEPTH.overlay);
 
-    if (complete && best) {
+    for (const [index, { label, value }] of stats.entries()) {
+      const y = panelTop + verticalPadding + (index + 0.5) * rowHeight;
       this.add
-        .text(
-          GAME.WIDTH / 2,
-          316,
-          `best on this level   ${best.coins} coins  ·  ${best.score} pts`,
-          {
-            fontFamily: GAME.MONO,
-            fontSize: '13px',
-            color: '#9fb4cc',
-          },
-        )
-        .setOrigin(0.5)
+        .text(left, y, label, { fontFamily: GAME.FONT, fontSize: '17px', color: '#dbe7ff' })
+        .setOrigin(0, 0.5)
+        .setDepth(DEPTH.overlay);
+      this.add
+        .text(right, y, String(value), {
+          fontFamily: GAME.MONO,
+          fontSize: '17px',
+          color: '#ffffff',
+        })
+        .setOrigin(1, 0.5)
+        .setDepth(DEPTH.overlay);
+    }
+
+    if (personalBest) {
+      const dividerY = panelTop + verticalPadding + statsHeight + 6;
+      this.add
+        .rectangle(GAME.WIDTH / 2, dividerY, right - left, 1, 0x819eab, 0.45)
+        .setDepth(DEPTH.overlay);
+      const y = dividerY + 19;
+      this.add
+        .text(left, y, 'Best on this level', {
+          fontFamily: GAME.FONT,
+          fontSize: '15px',
+          color: '#bccfda',
+        })
+        .setOrigin(0, 0.5)
+        .setDepth(DEPTH.overlay);
+      this.add
+        .text(right, y, `${personalBest.coins} coins · ${personalBest.score} pts`, {
+          fontFamily: GAME.MONO,
+          fontSize: '14px',
+          color: '#dbe7ff',
+        })
+        .setOrigin(1, 0.5)
         .setDepth(DEPTH.overlay);
     }
 
