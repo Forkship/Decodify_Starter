@@ -12,6 +12,7 @@ import type { Enemy } from '@/entities/Enemy';
 import type { MovingPlatform } from '@/entities/MovingPlatform';
 import type { Npc } from '@/entities/Npc';
 import type { Player } from '@/entities/Player';
+import type { Projectile } from '@/entities/Projectile';
 import type { Spring } from '@/entities/Spring';
 import { getLevel, nextLevel } from '@/levels/worlds';
 import { gameState } from '@/systems/GameState';
@@ -28,6 +29,7 @@ export interface WorldGroups {
   springs: Phaser.Physics.Arcade.StaticGroup;
   hazards: Phaser.Physics.Arcade.StaticGroup;
   platforms: Phaser.Physics.Arcade.Group;
+  projectiles: Phaser.Physics.Arcade.Group;
 }
 
 interface GameSceneData {
@@ -86,6 +88,7 @@ export class GameScene extends Phaser.Scene {
       springs: this.physics.add.staticGroup(),
       hazards: this.physics.add.staticGroup(),
       platforms: this.physics.add.group({ allowGravity: false }),
+      projectiles: this.physics.add.group({ allowGravity: false }),
     };
 
     this.level = new LevelManager(this, def);
@@ -171,6 +174,17 @@ export class GameScene extends Phaser.Scene {
       this.handleSpring(object as Spring);
     });
 
+    this.physics.add.overlap(this.player, this.groups.projectiles, (_p, object) => {
+      this.handleProjectile(object as Projectile);
+    });
+
+    this.physics.add.collider(this.groups.projectiles, this.level.solids, (object) => {
+      (object as Projectile).destroy();
+    });
+    this.physics.add.collider(this.groups.projectiles, this.level.oneways, (object) => {
+      (object as Projectile).destroy();
+    });
+
     this.physics.add.overlap(this.player, this.groups.npcs, (_p, object) => {
       (object as Npc).talk(this.time.now);
     });
@@ -229,6 +243,14 @@ export class GameScene extends Phaser.Scene {
     spring.trigger();
     player.springBounce();
     this.burst(spring.x, spring.y - 8, 0xff8ba5, 6);
+  }
+
+  private handleProjectile(projectile: Projectile): void {
+    if (!projectile.active) return;
+    projectile.destroy();
+    if (!this.player.hurt(projectile.x, this.time.now)) return;
+    this.burst(this.player.x, this.player.y, 0x7fd4ff, 5);
+    if (!gameState.loseLife()) this.gameOver();
   }
 
   /* ------------------------------------------------------------- state */

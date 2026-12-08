@@ -1,5 +1,9 @@
 import { registerEntity } from '@/core/Registry';
 import { Coin } from '@/entities/Coin';
+import { Boss } from '@/entities/enemies/Boss';
+import { Chaser } from '@/entities/enemies/Chaser';
+import { Jumper } from '@/entities/enemies/Jumper';
+import { Shooter } from '@/entities/enemies/Shooter';
 import { Goal } from '@/entities/Goal';
 import { MovingPlatform } from '@/entities/MovingPlatform';
 import { Npc } from '@/entities/Npc';
@@ -46,6 +50,66 @@ registerEntity('npc.keeper', (scene, spec) => {
 });
 
 /* ------------------------------------------------- PARTICIPANT ZONE ___ */
+
+/** JSON values arrive as `unknown`; keep only real numbers. */
+function numberOption(value: unknown): number | undefined {
+  if (typeof value === 'number') return Number.isFinite(value) ? value : undefined;
+  if (typeof value === 'string' && value.trim() !== '') {
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? parsed : undefined;
+  }
+  return undefined;
+}
+
+function textureOption(spec: Record<string, unknown>): string | undefined {
+  return typeof spec.texture === 'string' ? spec.texture : undefined;
+}
+
+/* Type 1: chases the player, refuses walls and ledges. */
+registerEntity('enemy.chaser', (scene, spec) => {
+  const data = spec as Record<string, unknown>;
+  return new Chaser(scene, spec.x, spec.y, {
+    tint: numberOption(data.tint),
+    speed: numberOption(data.speed),
+    speedMultiplier: numberOption(data.speedMultiplier),
+    texture: textureOption(data),
+  });
+});
+
+/* Type 2: stationary hopper that jumps toward the player (yellow). */
+registerEntity('enemy.jumper', (scene, spec) => {
+  const data = spec as Record<string, unknown>;
+  return new Jumper(scene, spec.x, spec.y, {
+    tint: numberOption(data.tint),
+    speed: numberOption(data.speed),
+    jumpVelocity: numberOption(data.jumpVelocity),
+    cooldownMs: numberOption(data.cooldownMs),
+    texture: textureOption(data),
+  });
+});
+
+/* Type 3: fires aimed projectiles; `mobile: true` shoots while patrolling (bluish). */
+registerEntity('enemy.shooter', (scene, spec) => {
+  const data = spec as Record<string, unknown>;
+  return new Shooter(scene, spec.x, spec.y, {
+    tint: numberOption(data.tint),
+    mobile: data.mobile === true,
+    speed: numberOption(data.speed),
+    fireCooldownMs: numberOption(data.fireCooldownMs),
+    range: numberOption(data.range),
+    projectileSpeed: numberOption(data.projectileSpeed),
+    texture: textureOption(data),
+  });
+});
+
+/* Type 4: placeholder boss for the World 2 arena. */
+registerEntity('enemy.boss', (scene, spec) => {
+  const data = spec as Record<string, unknown>;
+  return new Boss(scene, spec.x, spec.y, {
+    tint: numberOption(data.tint),
+    texture: textureOption(data),
+  });
+});
 
 // TODO(workshop): register your NPC here (challenge 1).
 // TODO(workshop): register your enemy here (challenge 2).

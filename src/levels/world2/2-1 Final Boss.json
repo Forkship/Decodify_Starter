@@ -186,23 +186,8 @@
       "y": 14
     },
     {
-      "type": "enemy.walker",
-      "x": 14,
-      "y": 14
-    },
-    {
-      "type": "enemy.walker",
-      "x": 32,
-      "y": 14
-    },
-    {
-      "type": "enemy.walker",
-      "x": 38,
-      "y": 14
-    },
-    {
-      "type": "enemy.walker",
-      "x": 60,
+      "type": "enemy.boss",
+      "x": 45,
       "y": 14
     },
     {
