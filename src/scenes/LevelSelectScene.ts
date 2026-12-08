@@ -14,14 +14,8 @@ interface LevelPreview {
   swatch: number;
 }
 
-/** Levels 1-3 to 1-5: card only, no map or gameplay yet. See PROJECT_RULES.md. */
+/** Levels 1-4 and 1-5: card only, no map or gameplay yet. See PROJECT_RULES.md. */
 const UPCOMING_LEVELS: LevelPreview[] = [
-  {
-    id: '1-3',
-    name: "Gopal's Fishy Business",
-    description: "Get the king his favourite fish while avoiding angry fish sellers.",
-    swatch: 0xd4a537,
-  },
   {
     id: '1-4',
     name: 'Gopal vs. The Ghost',

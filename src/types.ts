@@ -47,6 +47,8 @@ export interface LevelDef {
   objects?: SpawnSpec[];
   /** Short line shown when the level starts. */
   hint?: string;
+  /** Optional must-do before the exit works (shown in the HUD). */
+  objective?: { text: string; doneText: string };
 }
 
 export type ThemeName = 'meadow' | 'cave' | 'dusk';
@@ -76,6 +78,7 @@ export interface GameEvents {
   'level:complete': { levelId: string; coins: number; score: number; lives: number };
   'game:over': { levelId: string; coins: number; score: number };
   toast: { text: string };
+  'objective:changed': { done: boolean };
   'tuning:changed': { key: string; value: number };
 }
 

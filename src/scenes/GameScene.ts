@@ -2,6 +2,8 @@ import Phaser from 'phaser';
 import { DEPTH, GAME, SCENES } from '@/config/game';
 import { TUNING } from '@/config/physics';
 import { resolveTheme } from '@/config/theme';
+import { FishSeller } from '@/entities/enemies/FishSeller';
+import type { Hilsa } from '@/entities/Hilsa';
 import { createBackground } from '@/core/background';
 import { bus } from '@/core/EventBus';
 import { TEX } from '@/core/textures';
@@ -27,6 +29,7 @@ export interface WorldGroups {
   springs: Phaser.Physics.Arcade.StaticGroup;
   hazards: Phaser.Physics.Arcade.StaticGroup;
   platforms: Phaser.Physics.Arcade.Group;
+  pickups: Phaser.Physics.Arcade.Group;
 }
 
 interface GameSceneData {
@@ -47,6 +50,8 @@ export class GameScene extends Phaser.Scene {
   levelDef!: LevelDef;
 
   private finished = false;
+  private objectiveDone = false;
+  private lastExitHint = 0;
   private dying = false;
   private tuning?: TuningPanel;
   /** Last-seen platform positions, so we can compute their per-frame motion. */
@@ -83,7 +88,9 @@ export class GameScene extends Phaser.Scene {
       springs: this.physics.add.staticGroup(),
       hazards: this.physics.add.staticGroup(),
       platforms: this.physics.add.group({ allowGravity: false }),
+      pickups: this.physics.add.group({ allowGravity: false }),
     };
+    this.objectiveDone = false;
 
     this.level = new LevelManager(this, def);
     this.level.build();
@@ -158,6 +165,16 @@ export class GameScene extends Phaser.Scene {
       this.handleEnemy(object as Enemy);
     });
 
+    this.physics.add.overlap(this.player, this.groups.pickups, (_p, object) => {
+      const fish = object as Hilsa;
+      if (!fish.collect()) return;
+      this.objectiveDone = true;
+      gameState.addScore(250);
+      this.burst(fish.x, fish.y, 0xf4c94f, 14);
+      bus.emit('objective:changed', { done: true });
+      bus.emit('toast', { text: "Got it! Now let's get out of here!" });
+    });
+
     this.physics.add.overlap(this.player, this.groups.hazards, () => {
       this.killPlayer();
     });
@@ -172,6 +189,13 @@ export class GameScene extends Phaser.Scene {
 
     if (this.level.goal) {
       this.physics.add.overlap(this.player, this.level.goal, () => {
+        if (this.levelDef.objective && !this.objectiveDone) {
+          if (this.time.now - this.lastExitHint > 2500) {
+            this.lastExitHint = this.time.now;
+            bus.emit('toast', { text: "Find the King's Hilsa first!" });
+          }
+          return;
+        }
         this.completeLevel();
       });
     }
@@ -214,6 +238,7 @@ export class GameScene extends Phaser.Scene {
 
     if (!player.hurt(enemy.x, this.time.now)) return;
     this.burst(player.x, player.y, 0xff6b6b, 5);
+    if (enemy instanceof FishSeller) bus.emit('toast', { text: "Oi! Don't touch my fish!" });
     if (!gameState.loseLife()) this.gameOver();
   }
 
@@ -250,6 +275,7 @@ export class GameScene extends Phaser.Scene {
   private completeLevel(): void {
     if (this.finished || this.dying) return;
     this.finished = true;
+    if (this.levelDef.objective) bus.emit('toast', { text: 'The king\'s Hilsa is finally here!' });
 
     this.player.body.setVelocity(0, 0);
     this.player.body.enable = false;

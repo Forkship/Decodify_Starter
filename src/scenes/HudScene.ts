@@ -92,6 +92,26 @@ export class HudScene extends Phaser.Scene {
       .setDepth(DEPTH.hud)
       .setAlpha(0);
 
+    if (level?.objective) {
+      const goal = level.objective;
+      const pill = this.add
+        .text(GAME.WIDTH / 2, 50, `◆ ${goal.text}`, {
+          fontFamily: GAME.FONT,
+          fontSize: '13px',
+          color: '#f4c94f',
+          backgroundColor: '#5c1a26dd',
+          padding: { x: 10, y: 4 },
+        })
+        .setOrigin(0.5)
+        .setDepth(DEPTH.hud);
+      this.unsubscribers.push(
+        bus.on('objective:changed', ({ done }) => {
+          pill.setText(done ? `✔ ${goal.doneText}` : `◆ ${goal.text}`);
+          pill.setColor(done ? '#7ef28f' : '#f4c94f');
+        }),
+      );
+    }
+
     this.refreshStats();
 
     this.unsubscribers.push(

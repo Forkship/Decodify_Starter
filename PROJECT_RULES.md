@@ -96,3 +96,14 @@ image pasted in as one texture.
 - Level select cards (real + preview): `src/scenes/LevelSelectScene.ts`.
 - Buttons: `src/ui/Button.ts` (maroon/gold palette, shared by every scene
   that uses `Button`).
+
+## Update — Level 1-3 implemented (owner-approved)
+
+- 1-3 *Gopal's Fishy Business* is now a real level (`src/levels/world1/1-3.json`,
+  theme `cave`). 1-4 and 1-5 remain UI cards only.
+- New entities: `enemy.fishseller` (`FishSeller`, `public/assets/seller.png`) and
+  `item.hilsa` (`Hilsa`, the level objective). Levels may set `objective`
+  in JSON; the exit stays closed until the Hilsa is collected.
+- Painted backgrounds live in `public/assets/backgrounds/` (court, market,
+  haunted); `BG_KEY` in `src/core/background.ts` maps level ids to them.
+  1-2 and 1-5 temporarily reuse the court art (tinted) until their art arrives.

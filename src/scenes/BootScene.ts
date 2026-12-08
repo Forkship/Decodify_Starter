@@ -45,6 +45,7 @@ export class PreloadScene extends Phaser.Scene {
     this.load.spritesheet(TEX.walker, 'assets/guard.png', { frameWidth: 48, frameHeight: 48 });
     this.load.image(TEX.raja, 'assets/raja.png');
     this.load.image(TEX.montri, 'assets/montri.png');
+    this.load.image(TEX.seller, 'assets/seller.png');
     this.load.image(TEX.coin, 'assets/coin.png');
     this.load.image('bg-court', 'assets/backgrounds/court.png');
     this.load.image('bg-market', 'assets/backgrounds/market.png');

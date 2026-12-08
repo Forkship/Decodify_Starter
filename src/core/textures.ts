@@ -18,6 +18,8 @@ import { seededRandom } from '@/utils/math';
 
 export const TEX = {
   hero: 'hero',
+  seller: 'seller',
+  hilsa: 'hilsa',
   walker: 'walker',
   npc: 'npc',
   raja: 'raja',
@@ -206,6 +208,35 @@ function drawGoal(ctx: Ctx): void {
   ctx.fill();
 }
 
+/** The king's Hilsa: a silver fish with a gold rim so it reads as special. */
+function drawHilsa(ctx: Ctx): void {
+  ctx.clearRect(0, 0, 44, 24);
+  ctx.fillStyle = '#f4c94f';
+  ctx.beginPath();
+  ctx.ellipse(20, 12, 20, 10, 0, 0, Math.PI * 2);
+  ctx.moveTo(36, 12);
+  ctx.lineTo(44, 3);
+  ctx.lineTo(44, 21);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = '#cfd9e6';
+  ctx.beginPath();
+  ctx.ellipse(20, 12, 18, 8, 0, 0, Math.PI * 2);
+  ctx.moveTo(35, 12);
+  ctx.lineTo(42, 5);
+  ctx.lineTo(42, 19);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = '#5f7fa8';
+  ctx.beginPath();
+  ctx.ellipse(20, 8, 15, 3.5, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(8, 13, 22, 3);
+  ctx.fillStyle = '#1b2a4a';
+  ctx.fillRect(7, 9, 3, 3);
+}
+
 /** Generic attendant — the default Npc texture when no specific cast member is given. */
 function drawNpc(ctx: Ctx): void {
   ctx.clearRect(0, 0, 32, 32);
@@ -247,6 +278,7 @@ export function createGameTextures(scene: Phaser.Scene): void {
   makeCanvas(scene, TEX.spring, 32, 32, drawSpring);
   makeCanvas(scene, TEX.platform, 96, 24, drawPlatform);
   makeCanvas(scene, TEX.goal, 32, 96, drawGoal);
+  makeCanvas(scene, TEX.hilsa, 44, 24, drawHilsa);
   makeCanvas(scene, TEX.npc, 32, 32, drawNpc);
   makeCanvas(scene, TEX.particle, 8, 8, (ctx) => {
     circle(ctx, 4, 4, 4);
