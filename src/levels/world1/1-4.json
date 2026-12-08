@@ -2,7 +2,7 @@
   "id": "1-4",
   "world": 1,
   "name": "Signal Tower",
-  "theme": "foundry",
+  "theme": "storm",
   "playerStart": {
     "x": 13,
     "y": 14
@@ -11,7 +11,7 @@
     "#": "solid",
     "=": "oneway"
   },
-  "hint": "Power both T relays. Watch the east landing, then cross by shuttle or the service ledges.",
+  "hint": "Light both tower beacons with the T relays. Cross by shuttle or the service ledges.",
   "map": [
     ".............#.........................................",
     ".............#.........................................",

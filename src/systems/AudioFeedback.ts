@@ -161,7 +161,6 @@ const CUES: Record<FeedbackCue, Cue> = {
 };
 
 const AUDIO_ASSET_CUES: Partial<Record<FeedbackCue, AudioAssetCue>> = {
-  collect: { key: AUDIO_ASSETS.success, volume: 0.62, cooldownMs: 260 },
   stomp: { key: AUDIO_ASSETS.success, volume: 0.62, cooldownMs: 260 },
   spring: { key: AUDIO_ASSETS.success, volume: 0.62, cooldownMs: 260 },
   relay: { key: AUDIO_ASSETS.success, volume: 0.62, cooldownMs: 260 },

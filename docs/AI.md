@@ -2,7 +2,11 @@
 
 > **How scoring works:** The base game accounts for 100% of the core rubric (`30% Gameplay, 25% Technical, 25% Creativity, 20% Craft`). Shipping a working runtime AI feature (generated levels, NPCs, or dialogue) earns **up to +15% bonus**, provided the game still plays normally when the model is slow, wrong, or offline.
 
-This guide is optional. The base game never imports an AI module and never makes a network request. Everything below is a seam you can wire in when ready.
+## Core Vault Keeper hints
+
+On Level Select, press `U` to unlock the stages and `6` to open Core Vault. Press `H` or click **Keeper hint**. The game shows a clue immediately based on which relays are powered. With a configured gateway, the Keeper rephrases the clue in the background. Replies are cached for the current attempt and applied only while that clue is still relevant.
+
+To demo the fallback, stop the gateway and restart Core Vault. The hint still changes as you power the relays. An unset `VITE_AI_BASE_URL` skips the request entirely. Keeper requests time out after four seconds, and other calls use the client's 25-second default.
 
 ---
 
@@ -25,13 +29,11 @@ This guide is optional. The base game never imports an AI module and never makes
 | File                         | What it does                                                          |
 | ---------------------------- | --------------------------------------------------------------------- |
 | `src/ai/client.ts`           | `ask`, `askJson`, `askLines` for any OpenAI-compatible `/v1` endpoint |
-| `.env.example`               | The three variables you copy into `.env.local`                        |
+| `.env.example`               | Gateway URL, model, and server-side credential settings               |
 | `vite.config.ts`             | `/llm` dev proxy → `FREELLMAPI_URL` (default `http://localhost:3001`) |
 | `src/levels/worlds.ts`       | `registerLevel(level)` + `getLevel(id)` for runtime levels            |
 | `src/entities/Npc.ts`        | `setLines(lines)` to replace dialogue after creation                  |
 | `src/utils/validateLevel.ts` | `validateLevel()` / `assertValidLevel()` for generated maps           |
-
-Nothing is wired in. You choose the feature.
 
 ---
 
@@ -55,14 +57,23 @@ cp .env.example .env.local
 
 ```dotenv
 VITE_AI_BASE_URL=/llm/v1
-VITE_AI_API_KEY=your-unified-key
 VITE_AI_MODEL=auto
 FREELLMAPI_URL=http://localhost:3001
+FREELLMAPI_API_KEY=your-unified-key
 ```
 
 ### Option B: Any OpenAI-compatible `/v1` endpoint
 
-Point `FREELLMAPI_URL` at the provider's base URL (e.g., `https://api.groq.com/openai` or `https://generativelanguage.googleapis.com/v1beta/openai` with `VITE_AI_BASE_URL=/llm`), and set `VITE_AI_API_KEY` and `VITE_AI_MODEL` in `.env.local`. Never commit `.env.local`.
+Point `FREELLMAPI_URL` at the provider's base URL and set `FREELLMAPI_API_KEY` and `VITE_AI_MODEL` in `.env.local`. Choose `VITE_AI_BASE_URL` so the path left after stripping `/llm` matches the provider's endpoint. If you already set up a key from the competition brief, move it from `VITE_AI_API_KEY` to `FREELLMAPI_API_KEY` and remove the old variable.
+
+For Groq, create a project key and use the following settings. [Groq API Keys](https://console.groq.com/keys) · [Groq model list](https://console.groq.com/docs/models)
+
+```dotenv
+VITE_AI_BASE_URL=/llm/openai/v1
+VITE_AI_MODEL=openai/gpt-oss-20b
+FREELLMAPI_URL=https://api.groq.com
+FREELLMAPI_API_KEY=your-groq-key
+```
 
 Start the game:
 
@@ -83,8 +94,7 @@ const r = await fetch('/llm/v1/models');
 console.log(r.status, await r.text());
 ```
 
-`200` means the proxy and gateway agree. If it fails, the problem is the
-gateway or the proxy — not your game code.
+For Groq, use `/llm/openai/v1/models` instead. A `200` response with a model list confirms the proxy can reach the gateway.
 
 > **Judges:** point `FREELLMAPI_URL` at your own local gateway. If you use a
 > different OpenAI-compatible server, keep the same shape (`/v1/models`,
@@ -280,7 +290,7 @@ success case.
 
 ## 8. Shipping safely
 
-The Vite proxy only exists in `npm run dev`. A production build is static, so:
+The Vite proxy is available when running the game through Vite. A hosted static build needs its own proxy for live AI:
 
 - **Best:** a tiny serverless function (Vercel/Netlify) that holds the key and
   forwards `/api/llm/*` to your gateway. Point `VITE_AI_BASE_URL` at it.
@@ -289,8 +299,7 @@ The Vite proxy only exists in `npm run dev`. A production build is static, so:
 - **Never:** commit `.env.local`, or put a provider key in `import.meta.env`
   with a `VITE_` prefix. Anything `VITE_`-prefixed is public.
 
-`VITE_AI_BASE_URL` is public by design (it is a URL). `VITE_AI_API_KEY` is only
-acceptable for a throwaway local key on a machine you control.
+`VITE_AI_BASE_URL` and `VITE_AI_MODEL` are public. The proxy reads the credential from `FREELLMAPI_API_KEY` on the server.
 
 ---
 
@@ -314,7 +323,7 @@ acceptable for a throwaway local key on a machine you control.
 | -------------------------------- | ------------------------------------------ | ------------------------------------------------------------ |
 | `fetch('/llm/v1/models')` is 404 | gateway not on `:3001`, or wrong base path | set `FREELLMAPI_URL`; confirm `/v1` is the API root          |
 | Browser CORS error               | calling the gateway URL directly           | use `/llm/v1` through the dev proxy                          |
-| `401` / `403`                    | missing or wrong unified key               | set `VITE_AI_API_KEY` in `.env.local`, restart `npm run dev` |
+| `401` / `403`                    | missing or wrong unified key               | set `FREELLMAPI_API_KEY` in `.env.local`, restart `npm run dev` |
 | Always `null`                    | gateway down, timeout, or model error      | check the gateway logs; call `/v1/models` first              |
 | Level starts then crashes        | invalid LevelDef slipped past validation   | call `validateLevel` in the `askJson` guard                  |
 | Dialogue never changes           | request finished after scene restart       | guard with `npc.active`; keep authored fallback lines        |

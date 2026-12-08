@@ -222,8 +222,7 @@ test('game over shows the final run totals and makes Retry the default action', 
     await page.evaluate(() => {
       const game = (window as { __DECODIFY__?: any }).__DECODIFY__;
       const scene = game.scene.getScene('Game');
-      const spike = scene.groups.hazards.getChildren()[0];
-      scene.player.body.reset(spike.x, spike.y);
+      scene.player.body.reset(scene.player.x, scene.level.heightPx + 180);
     });
     if (hearts === '♡♡♡') break;
     await expect

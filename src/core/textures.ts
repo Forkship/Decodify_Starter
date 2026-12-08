@@ -1,5 +1,7 @@
 import Phaser from 'phaser';
+import { THEMES } from '@/config/theme';
 import { seededRandom } from '@/utils/math';
+import type { FoundryEnvironment, Theme } from '@/types';
 
 /**
  * All art in the starter is **generated at runtime** with the canvas API.
@@ -155,30 +157,53 @@ function drawFoundryBody(ctx: Ctx): void {
   ctx.fillRect(9, 17, 14, 1);
 }
 
-function drawFoundryTop(ctx: Ctx): void {
+function drawFoundryTop(ctx: Ctx, trim = '#58e6c1', gleam = '#b7ffea'): void {
   drawFoundryBody(ctx);
-  ctx.fillStyle = '#58e6c1';
+  ctx.fillStyle = trim;
   ctx.fillRect(0, 0, 32, 4);
-  ctx.fillStyle = '#b7ffea';
+  ctx.fillStyle = gleam;
   ctx.fillRect(2, 1, 17, 1);
   ctx.fillStyle = '#162936';
   ctx.fillRect(0, 5, 32, 2);
 }
 
-function drawFoundryOneway(ctx: Ctx): void {
+function drawFoundryOneway(ctx: Ctx, trim = '#58e6c1', gleam = '#8ff7dd'): void {
   ctx.clearRect(0, 0, 32, 32);
   ctx.fillStyle = '#263d4d';
   rounded(ctx, 0, 5, 32, 13, 3);
   ctx.fill();
-  ctx.fillStyle = '#58e6c1';
+  ctx.fillStyle = trim;
   ctx.fillRect(2, 5, 28, 3);
-  ctx.fillStyle = '#8ff7dd';
+  ctx.fillStyle = gleam;
   ctx.fillRect(4, 6, 12, 1);
   ctx.fillStyle = '#162936';
   ctx.fillRect(2, 15, 28, 3);
   ctx.fillStyle = '#647f8d';
   ctx.fillRect(6, 18, 3, 5);
   ctx.fillRect(23, 18, 3, 5);
+}
+
+export function foundrySurfaceTextures(environment?: FoundryEnvironment) {
+  const suffix = environment ? `-${environment}` : '';
+  return {
+    top: TEX.tileFoundryTop + suffix,
+    oneway: TEX.tileFoundryOneway + suffix,
+  };
+}
+
+function createFoundrySurfaces(scene: Phaser.Scene, theme: Theme): void {
+  const keys = foundrySurfaceTextures(theme.environment);
+  const trim = `#${theme.accent.toString(16).padStart(6, '0')}`;
+  makeCanvas(scene, keys.top, 32, 32, (ctx) => {
+    drawFoundryTop(ctx, trim, '#f5fbff');
+    if (theme.environment === 'snow') {
+      ctx.fillStyle = '#e9f7ff';
+      ctx.fillRect(0, 0, 32, 3);
+      ctx.fillRect(3, 3, 6, 3);
+      ctx.fillRect(21, 3, 8, 2);
+    }
+  });
+  makeCanvas(scene, keys.oneway, 32, 32, (ctx) => drawFoundryOneway(ctx, trim, '#f5fbff'));
 }
 
 function drawRelaySwitchFrame(ctx: Ctx, x: number, active: boolean): void {
@@ -559,8 +584,11 @@ export function createGameTextures(scene: Phaser.Scene): void {
   makeCanvas(scene, TEX.tileGrass, 32, 32, drawGrassTop);
   makeCanvas(scene, TEX.tileOneway, 32, 32, drawOneway);
   makeCanvas(scene, TEX.tileFoundryBody, 32, 32, drawFoundryBody);
-  makeCanvas(scene, TEX.tileFoundryTop, 32, 32, drawFoundryTop);
-  makeCanvas(scene, TEX.tileFoundryOneway, 32, 32, drawFoundryOneway);
+  makeCanvas(scene, TEX.tileFoundryTop, 32, 32, (ctx) => drawFoundryTop(ctx));
+  makeCanvas(scene, TEX.tileFoundryOneway, 32, 32, (ctx) => drawFoundryOneway(ctx));
+  for (const theme of Object.values(THEMES)) {
+    if (theme.environment) createFoundrySurfaces(scene, theme);
+  }
   makeCanvas(scene, TEX.relaySwitch, 64, 32, (ctx) => {
     drawRelaySwitchFrame(ctx, 0, false);
     drawRelaySwitchFrame(ctx, 32, true);

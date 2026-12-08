@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { DEPTH, GAME } from '@/config/game';
 import { resolveTheme } from '@/config/theme';
 import { createEntity } from '@/core/Registry';
-import { TEX } from '@/core/textures';
+import { foundrySurfaceTextures, TEX } from '@/core/textures';
 import { levelHeight, levelWidth, kindForChar } from '@/data/legend';
 import { Spring } from '@/entities/Spring';
 import { Spikes } from '@/entities/Spikes';
@@ -79,10 +79,12 @@ export class LevelManager {
   }
 
   private buildTiles(): void {
-    const foundryTheme = resolveTheme(this.def.theme).style === 'foundry';
-    const topTexture = foundryTheme ? TEX.tileFoundryTop : TEX.tileGrass;
+    const theme = resolveTheme(this.def.theme);
+    const foundryTheme = theme.style === 'foundry';
+    const foundrySurfaces = foundrySurfaceTextures(theme.environment);
+    const topTexture = foundryTheme ? foundrySurfaces.top : TEX.tileGrass;
     const bodyTexture = foundryTheme ? TEX.tileFoundryBody : TEX.tileDirt;
-    const onewayTexture = foundryTheme ? TEX.tileFoundryOneway : TEX.tileOneway;
+    const onewayTexture = foundryTheme ? foundrySurfaces.oneway : TEX.tileOneway;
 
     for (let y = 0; y < this.heightTiles; y++) {
       for (let x = 0; x < this.widthTiles; x++) {

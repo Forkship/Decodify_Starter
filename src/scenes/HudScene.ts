@@ -1,9 +1,11 @@
 import Phaser from 'phaser';
+import { KEEPER_HINT_LEVEL } from '@/ai/keeperHints';
 import { DEPTH, GAME, SCENES } from '@/config/game';
 import { bus } from '@/core/EventBus';
 import { TEX } from '@/core/textures';
 import { getLevel } from '@/levels/worlds';
 import { gameState } from '@/systems/GameState';
+import { Button } from '@/ui/Button';
 import { TouchControls } from '@/ui/TouchControls';
 
 const HUD_BAR_HEIGHT = 54;
@@ -75,6 +77,14 @@ export class HudScene extends Phaser.Scene {
       .setDepth(DEPTH.hud)
       .setInteractive({ useHandCursor: true })
       .on('pointerdown', () => this.pauseGame());
+
+    if (this.levelId === KEEPER_HINT_LEVEL) {
+      new Button(this, GAME.WIDTH - 193, 27, 'Keeper hint [H]', {
+        width: 152,
+        height: 38,
+        onClick: () => bus.emit('keeper:hint-requested', undefined),
+      }).setDepth(DEPTH.hud);
+    }
 
     this.toast = this.add
       .text(GAME.WIDTH / 2, HUD_BAR_HEIGHT + 8, '', {

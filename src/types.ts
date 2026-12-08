@@ -49,11 +49,13 @@ export interface LevelDef {
   hint?: string;
 }
 
-export type ThemeName = 'meadow' | 'cave' | 'dusk' | 'foundry';
+export type FoundryEnvironment = 'snow' | 'storm' | 'embers' | 'reactor';
+export type ThemeName = 'meadow' | 'cave' | 'dusk' | 'foundry' | FoundryEnvironment;
 
 /** Theme colours + which tile textures to draw. */
 export interface Theme {
   style: 'landscape' | 'foundry';
+  environment?: FoundryEnvironment;
   sky: number;
   hillFar: number;
   hillNear: number;
@@ -77,6 +79,7 @@ export interface GameEvents {
   'level:complete': { levelId: string; coins: number; score: number; lives: number };
   'game:over': { levelId: string; coins: number; score: number };
   toast: { text: string };
+  'keeper:hint-requested': undefined;
   'tuning:changed': { key: string; value: number };
 }
 

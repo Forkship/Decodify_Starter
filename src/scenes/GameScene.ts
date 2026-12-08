@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { KEEPER_HINT_LEVEL, writeKeeperHint } from '@/ai/keeperHints';
 import { DEPTH, GAME, SCENES } from '@/config/game';
 import { TUNING } from '@/config/physics';
 import { resolveTheme } from '@/config/theme';
@@ -7,6 +8,7 @@ import { bus } from '@/core/EventBus';
 import { TEX } from '@/core/textures';
 import { createPlayer } from '@/content/player';
 import { AudioFeedback, type FeedbackCue } from '@/systems/AudioFeedback';
+import { createFoundryScenario } from '@/systems/FoundryScenarios';
 import type { Coin } from '@/entities/Coin';
 import type { Enemy } from '@/entities/Enemy';
 import type { MovingPlatform } from '@/entities/MovingPlatform';
@@ -56,6 +58,7 @@ export class GameScene extends Phaser.Scene {
   private dying = false;
   private tuning?: TuningPanel;
   private audioFeedback!: AudioFeedback;
+  private onScenarioRelay?: (relay: RelaySwitch) => void;
   private readonly particleEmitters = new Map<
     number,
     Phaser.GameObjects.Particles.ParticleEmitter
@@ -102,6 +105,7 @@ export class GameScene extends Phaser.Scene {
 
     this.level = new LevelManager(this, def);
     this.level.build();
+    this.onScenarioRelay = createFoundryScenario(this);
 
     const spawn = this.level.tileToWorld(def.playerStart.x, def.playerStart.y);
     this.player = createPlayer(this, spawn.x, spawn.y);
@@ -123,8 +127,10 @@ export class GameScene extends Phaser.Scene {
     });
 
     this.bindKeys();
+    if (def.id === KEEPER_HINT_LEVEL) this.bindKeeperHints();
 
     this.events.once('shutdown', () => {
+      this.onScenarioRelay = undefined;
       this.relayState.reset();
       this.scene.stop(SCENES.HUD);
       this.audioFeedback.destroy();
@@ -214,12 +220,61 @@ export class GameScene extends Phaser.Scene {
     });
   }
 
+  private bindKeeperHints(): void {
+    const [upperRelay, lowerRelay] = (this.groups.relaySwitches.getChildren() as RelaySwitch[])
+      .filter((relay) => relay.channel === 'C')
+      .sort((a, b) => a.y - b.y);
+    const attempt = new AbortController();
+    const replies = new Map<string, string>();
+    const pending = new Set<string>();
+
+    const currentClue = () => {
+      if (this.relayState.getCount('I') === 0) return 'Follow the coins up to relay I to open the intake.';
+      if (upperRelay?.activated && lowerRelay?.activated) {
+        return 'Both C relays are powered. Head through gate C and climb to the exit.';
+      }
+      if (upperRelay?.activated) return 'Follow the coins down to relay C in the lower gallery.';
+      if (lowerRelay?.activated) return 'Climb to the upper deck to power the remaining C relay.';
+      return 'Gate C needs two relays. Look for one on each deck.';
+    };
+
+    const canShowHint = () => this.scene.isActive() && !this.finished && !this.dying;
+    const showHint = (line: string) => bus.emit('toast', { text: `Keeper: ${line}` });
+
+    const requestHint = () => {
+      if (!canShowHint()) return;
+
+      const clue = currentClue();
+      const cached = replies.get(clue);
+      showHint(cached ?? clue);
+      if (cached || pending.has(clue)) return;
+
+      pending.add(clue);
+      void writeKeeperHint(clue, attempt.signal).then((line) => {
+        pending.delete(clue);
+        if (!line || attempt.signal.aborted) return;
+
+        replies.set(clue, line);
+        if (canShowHint() && currentClue() === clue) showHint(line);
+      });
+    };
+
+    const off = bus.on('keeper:hint-requested', requestHint);
+    this.input.keyboard?.on('keydown-H', requestHint);
+    this.events.once('shutdown', () => {
+      off();
+      this.input.keyboard?.off('keydown-H', requestHint);
+      attempt.abort();
+    });
+  }
+
   /* ------------------------------------------------------- interaction */
 
   private handleRelaySwitch(relay: RelaySwitch): void {
     if (this.finished || this.dying || !relay.activate()) return;
 
     this.relayActivated(relay.x, relay.y - 8);
+    this.onScenarioRelay?.(relay);
   }
 
   private handleCoin(coin: Coin): void {

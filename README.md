@@ -8,14 +8,14 @@ Two levels, three lives, coins, stompable enemies, springs, moving platforms, NP
 
 Signal Foundry adds four stages after First Steps (1-1) and The Toolkit (1-2).
 
-| Stage | Route |
-| --- | --- |
-| 1-3 · Relay Yard | Power gate A, pick the low route or the guarded lookout, then climb to relay B and the raised exit. |
-| 1-4 · Signal Tower | Power both T relays in either order. Try the hidden skybridge or cross the service gap by shuttle or fixed ledges. |
-| 1-5 · Slag Run | Collect both S relays, then choose the high cooling catwalk or jump the hazards along the low route. |
-| 1-6 · Core Vault | Open the intake gate, power both C relays, and climb to the extraction beacon past the last ambush. |
+| Stage | Environment | Route |
+| --- | --- | --- |
+| 1-3 · Relay Yard | Falling snow, mountain ridges, and snow-capped platforms | Restart the yard circuits to light the route to relay B and the raised exit. |
+| 1-4 · Signal Tower | Driving rain, storm clouds, and distant lightning | Switch on both sweeping beacons, then cross by shuttle or follow the service ledge lights. |
+| 1-5 · Slag Run | Glowing slag and rising embers | The first S relay releases coolant and raises a shortcut across the slag basin. The second opens the gate. |
+| 1-6 · Core Vault | A violet underground chamber with crystal walls and drifting motes | Send power from both decks to the reactor to light the extraction climb. |
 
-Touch a relay to add power to gates on the same channel. Each relay counts once per attempt. A gate opens when its required count is reached, and restarting or retrying after death resets the relays and gates. The mechanic uses the existing movement controls. The chapter is scoped to run offline without a runtime AI service. See the [integration and release plan](MASTERPLAN.md) for the build status, QA results, and submission handoff.
+Touch a relay to add power to gates on the same channel. Each relay counts once per attempt. A gate opens when its required count is reached, and restarting or retrying after death resets the relays and gates. In Core Vault, press **H** or tap **Keeper hint** for a clue based on the relays you’ve powered. The authored clue appears immediately and works offline. A configured gateway can rephrase it in the Keeper’s voice. [AI setup and offline demo](docs/AI.md) · [Integration and release plan](MASTERPLAN.md)
 
 ## Prerequisites and quickstart
 
@@ -80,7 +80,7 @@ A strong non-AI game competes at full 100% weight. If you add AI, the game must 
 - **Live tuning panel** (`~`) to adjust gravity, jump height, and acceleration during play.
 - **Level validator** (`npm run validate`) checking ragged maps, unknown legend characters, spawns inside walls, and missing goals.
 - **Unit and E2E tests** via Vitest and Playwright (`tests/`).
-- **Optional AI seam** in `src/ai/client.ts` (`ask`, `askJson`, `askLines`, `25 s` timeout) wired through Vite's `/llm` dev proxy for FreeLLMAPI or any OpenAI-compatible `/v1` endpoint. Read [docs/AI.md](docs/AI.md) before using it.
+- **Adaptive Keeper hints** in Core Vault with an optional OpenAI-compatible gateway and an immediate offline fallback. [AI guide](docs/AI.md)
 
 ## Project map
 
@@ -88,7 +88,7 @@ A strong non-AI game competes at full 100% weight. If you add AI, the game must 
 src/
   main.ts                 Phaser config + scene list
   types.ts                shared, Phaser-free data types
-  ai/client.ts            optional OpenAI-compatible client (unused by default)
+  ai/                     Keeper hints and optional OpenAI-compatible client
   config/                 game size, depth, physics tuning, themes
   core/                   event bus, entity registry, procedural art, animations
   content/                hero spec + custom entity registrations

@@ -2,7 +2,7 @@
   "id": "1-5",
   "world": 1,
   "name": "Slag Run",
-  "theme": "foundry",
+  "theme": "embers",
   "playerStart": {
     "x": 2,
     "y": 14
@@ -12,7 +12,7 @@
     "=": "oneway",
     "^": "spike"
   },
-  "hint": "Power both S relays. Take the high catwalk, or time the low jumps and watch for broken grates.",
+  "hint": "The first S relay raises a coolant bridge. Power both relays to open the gate.",
   "map": [
     "........................................#...........................",
     "........................................#...........................",

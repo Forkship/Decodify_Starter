@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { DEPTH, GAME } from '@/config/game';
+import { createFoundryEnvironment } from '@/core/foundryEnvironment';
 import type { Theme } from '@/types';
 
 /**
@@ -11,6 +12,7 @@ export function createBackground(scene: Phaser.Scene, theme: Theme, widthPx: num
 
   if (theme.style === 'foundry') {
     createFoundryBackground(scene, theme, widthPx);
+    if (theme.environment) createFoundryEnvironment(scene, theme, theme.environment);
     return;
   }
 
@@ -95,6 +97,8 @@ function createFoundryBackground(scene: Phaser.Scene, theme: Theme, widthPx: num
     near.lineBetween(x + 55, baseY - height - 34, x + 55, baseY - height - 58);
     near.strokeCircle(x + 55, baseY - height - 60, 4);
   }
+
+  if (theme.environment) return;
 
   const starWidth = widthPx * 0.08 + GAME.WIDTH;
   const stars = scene.add.graphics().setScrollFactor(0.08).setDepth(DEPTH.clouds);

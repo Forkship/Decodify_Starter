@@ -2,7 +2,7 @@
   "id": "1-3",
   "world": 1,
   "name": "Relay Yard",
-  "theme": "foundry",
+  "theme": "snow",
   "playerStart": {
     "x": 2,
     "y": 14
@@ -12,7 +12,7 @@
     "=": "oneway",
     "^": "spike"
   },
-  "hint": "The lookout skips the broken floor. On the low route, follow the jump coins to relay B.",
+  "hint": "Power relay A to light the route to B. Take the lookout or follow the jump coins below.",
   "map": [
     ".............................................................",
     ".............................................................",
