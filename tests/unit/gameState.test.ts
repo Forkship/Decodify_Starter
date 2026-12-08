@@ -87,4 +87,25 @@ describe('GameState checkpoints and rollback', () => {
     expect(gameState.spendSouls(31)).toBe(false);
     expect(gameState.souls).toBe(30);
   });
+  it('coins are a spendable wallet; spending cannot be refunded by dying', () => {
+    for (let i = 0; i < 8; i++) gameState.addCoin(`1-3:c${i}`);
+    gameState.setCheckpoint('1-3', 10, 10);
+    expect(gameState.spendCoins(99)).toBe(false);
+    expect(gameState.spendCoins(6)).toBe(true);
+    expect(gameState.coins).toBe(2);
+    gameState.enterLevel('1-3', 'respawn');
+    expect(gameState.coins).toBe(2);
+  });
+
+  it('exchanging coins for Souls survives a respawn', () => {
+    for (let i = 0; i < 10; i++) gameState.addCoin(`1-3:c${i}`);
+    gameState.setCheckpoint('1-3', 10, 10);
+    const souls = gameState.souls;
+    const gained = gameState.exchangeCoins(10, 30);
+    expect(gained).toBeGreaterThanOrEqual(30);
+    gameState.enterLevel('1-3', 'respawn');
+    expect(gameState.coins).toBe(0);
+    expect(gameState.souls).toBe(souls + gained);
+    expect(gameState.exchangeCoins(10, 30)).toBe(0);
+  });
 });

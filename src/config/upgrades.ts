@@ -56,6 +56,33 @@ export function upgradeCost(def: UpgradeDef, currentLevel: number): number | nul
   return def.baseCost * (currentLevel + 1);
 }
 
+/**
+ * Merchant supplies, paid in Coins. Unlike upgrades they can be bought again
+ * and again: coins are the "everyday" money, Souls the permanent one.
+ */
+export type SupplyId = 'herb' | 'exchange';
+
+export interface SupplyDef {
+  id: SupplyId;
+  name: string;
+  description: string;
+  cost: number;
+}
+
+export const SUPPLIES: SupplyDef[] = [
+  { id: 'herb', name: 'Healing Herb', description: 'Restores 3 hearts right now.', cost: 6 },
+  {
+    id: 'exchange',
+    name: 'Soul Exchange',
+    description: 'Trade 10 coins for 30 Souls (Soul Collector adds its bonus).',
+    cost: 10,
+  },
+];
+
+/** Souls given by one Soul Exchange, before the Soul Collector bonus. */
+export const EXCHANGE_SOULS = 30;
+export const HERB_HEAL = 3;
+
 export type AbilityId = 'flame' | 'unstoppable' | 'phantom';
 
 export interface AbilityDef {

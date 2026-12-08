@@ -31,9 +31,10 @@ Node 22.12+ is required. On Windows PowerShell use `npm.cmd` if script execution
 | Restart level | `R` |
 | Mute | `M` |
 | Unlock all levels (Level Select) | `U` |
+| Show / hide the on-screen controls card | `H` |
 | Tuning panel | `~` (backtick) |
 
-Touch devices get on-screen buttons for move, jump, dash, attacks, abilities and interact.
+A small **controls card** sits in the bottom-right corner while you play (`H` hides it). Touch devices get on-screen buttons for move, jump, dash, attacks, abilities and interact.
 
 ## Gameplay
 
@@ -52,18 +53,26 @@ Touch devices get on-screen buttons for move, jump, dash, attacks, abilities and
 
 Locked slots show greyed in the HUD. Cooldowns and active durations are shown on the slot itself.
 
-### Souls, shrines and the merchant
-- **Souls** are the currency: dropped by enemies, soul gems and bosses (coins give a few too). Shown in the HUD.
+### Souls, coins, shrines and the merchant
+- **Two currencies, both spendable**, both shown in the HUD and both saved:
+  - **Souls** (blue): dropped by enemies, soul gems and bosses. Spent on permanent **upgrades**.
+  - **Coins** (gold): placed along jump arcs, over spikes, poison pools and enemies, so following them teaches the jump. Spent on **supplies**, which you can buy again and again.
+- Both follow the Soulslike rule: whatever you gathered since the last shrine is lost if you die. Anything you spend is gone for good, and dying never refunds it.
 - **Shrines** (glowing heart-crystal pillars) wake when touched: they heal you, save your Souls and become your respawn point. **Dying costs the Souls gathered since your last shrine**, and enemies you already beat stay beaten if you passed a shrine afterwards.
-- **The Merchant** stands near shrines. Press `E` to trade. Five upgrades, three levels each, rising prices, a **confirm-before-buying** step and an affordability check; purchases are saved immediately and cannot be refunded by dying:
+- **The Merchant** stands near shrines. Press `E` to trade. Every purchase has a **confirm-before-buying** step and an affordability check, and is saved immediately.
 
-| Upgrade | Effect per level |
+| Upgrade (Souls) | Effect per level |
 | :--- | :--- |
 | Sharpened Blade | +1 sword damage |
 | Vitality Heart | +1 max health |
 | Swift Boots | Dash cooldown -150 ms |
 | Soul Collector | +25% Souls earned |
 | Flame Mastery | +1 fireball damage |
+
+| Supply (Coins) | Cost | Effect |
+| :--- | :-: | :--- |
+| Healing Herb | 6 | Restores 3 hearts (refused when already full) |
+| Soul Exchange | 10 | Trade coins for 30 Souls (+ Soul Collector bonus) |
 
 - **Signposts** (`E`) carry lore and tips.
 
@@ -109,7 +118,8 @@ The **Merchant's greeting** can be written by a model through the existing OpenA
 - Combat framework: enemy health and hit reactions, projectiles (`Shot`), damage zones, five enemy types, a reusable **Boss** base class and two bosses.
 - Two new levels (1-3, 1-4) with new themes, tiles, parallax scenery and music.
 - Original art and audio, all procedural.
-- HUD: hearts, Souls, ability slots with cooldown/duration, boss bar, dash meter, interact prompts.
+- Title screen redrawn in the game's own style: the Knight Cat and the merchant between the two bosses, on garden and mushroom ground.
+- HUD: high-contrast dash / guard / boss bars (guard turns amber then red as it empties), an on-screen controls card, hearts, Souls, coins, ability slots with cooldown/duration, boss bar, dash meter, interact prompts.
 - Starter fixes: Level Select stale-card bug (the `U` shortcut now behaves), farmable coins on restart, key handling in menus.
 - Tests: 60+ unit tests (rollback rules, saves, upgrades, level validation, AI fallback) and a Playwright smoke test.
 

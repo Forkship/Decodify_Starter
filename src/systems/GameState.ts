@@ -39,7 +39,7 @@ class GameState {
   deaths = 0;
   /** Souls: the currency. Mirrors the saved wallet and rolls back on death. */
   souls = 0;
-  /** Coins collected across the whole run (shown in the HUD). */
+  /** Coins: the second currency (merchant supplies). Mirrors the saved wallet, rolls back on death. */
   coins = 0;
   score = 0;
   /** Coins collected in the current level (saved as the level best). */
@@ -78,7 +78,7 @@ class GameState {
   startRun(levelId: string): void {
     this.hp = this.maxHp;
     this.souls = save.souls;
-    this.coins = 0;
+    this.coins = save.coins;
     this.score = 0;
     this.crystals = 0;
     this.entry = null;
@@ -155,7 +155,6 @@ class GameState {
     this.levelCoins += 1;
     if (spawnId) this.collected.add(spawnId);
     this.addScore(10);
-    this.addSouls(2);
     bus.emit('coins:changed', { coins: this.coins });
   }
 
@@ -179,9 +178,35 @@ class GameState {
     return true;
   }
 
-  /** Write the wallet to the save file (shrines, boss kills, purchases, level end). */
+  /** Spend Coins. Returns false (and spends nothing) when the purse is too small. */
+  spendCoins(cost: number): boolean {
+    if (cost > this.coins) return false;
+    this.coins -= cost;
+    for (const snap of [this.checkpoint?.snap, this.entry?.snap]) {
+      if (snap) snap.coins = Math.max(0, snap.coins - cost);
+    }
+    bus.emit('coins:changed', { coins: this.coins });
+    return true;
+  }
+
+  /**
+   * Trade Coins for Souls at the merchant. Like a purchase, the trade is final:
+   * the snapshots move too, so dying neither refunds the coins nor loses the Souls.
+   * Returns the Souls received, or 0 when the purse is too small.
+   */
+  exchangeCoins(cost: number, souls: number): number {
+    if (!this.spendCoins(cost)) return 0;
+    const gained = this.addSouls(souls);
+    for (const snap of [this.checkpoint?.snap, this.entry?.snap]) {
+      if (snap) snap.souls += gained;
+    }
+    return gained;
+  }
+
+  /** Write both wallets to the save file (shrines, boss kills, purchases, level end). */
   persistSouls(): void {
     save.setSouls(this.souls);
+    save.setCoins(this.coins);
   }
 
   addCrystal(spawnId: string | undefined, core: boolean): void {
@@ -226,7 +251,7 @@ class GameState {
   reset(): void {
     this.hp = this.maxHp;
     this.souls = save.souls;
-    this.coins = 0;
+    this.coins = save.coins;
     this.score = 0;
     this.levelCoins = 0;
     this.crystals = 0;

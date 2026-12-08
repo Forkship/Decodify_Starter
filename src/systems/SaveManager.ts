@@ -15,6 +15,8 @@ export interface BestEntry {
 /** Permanent progression: survives deaths, restarts and new runs. */
 export interface MetaData {
   souls: number;
+  /** Coin wallet: the second currency, spent on the merchant's supplies. */
+  coins: number;
   upgrades: Record<string, number>;
   abilities: string[];
   bosses: string[];
@@ -33,7 +35,7 @@ export interface SaveData {
 const DEFAULT_UNLOCKED = ['1-1'];
 
 function defaultMeta(): MetaData {
-  return { souls: 0, upgrades: {}, abilities: [], bosses: [] };
+  return { souls: 0, coins: 0, upgrades: {}, abilities: [], bosses: [] };
 }
 
 function defaultSave(): SaveData {
@@ -46,6 +48,7 @@ function cleanMeta(raw: unknown): MetaData {
   if (typeof raw !== 'object' || raw === null) return meta;
   const r = raw as Partial<MetaData>;
   if (typeof r.souls === 'number' && Number.isFinite(r.souls)) meta.souls = Math.max(0, r.souls);
+  if (typeof r.coins === 'number' && Number.isFinite(r.coins)) meta.coins = Math.max(0, r.coins);
   if (r.upgrades && typeof r.upgrades === 'object') {
     for (const [key, value] of Object.entries(r.upgrades)) {
       if (typeof value === 'number' && Number.isFinite(value)) meta.upgrades[key] = value;
@@ -119,6 +122,7 @@ export class SaveManager {
       best: { ...this.data.best },
       meta: {
         souls: this.data.meta.souls,
+        coins: this.data.meta.coins,
         upgrades: { ...this.data.meta.upgrades },
         abilities: [...this.data.meta.abilities],
         bosses: [...this.data.meta.bosses],
@@ -134,6 +138,15 @@ export class SaveManager {
 
   setSouls(value: number): void {
     this.data.meta.souls = Math.max(0, Math.floor(value));
+    this.persist();
+  }
+
+  get coins(): number {
+    return this.data.meta.coins;
+  }
+
+  setCoins(value: number): void {
+    this.data.meta.coins = Math.max(0, Math.floor(value));
     this.persist();
   }
 

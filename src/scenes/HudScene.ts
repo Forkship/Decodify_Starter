@@ -10,6 +10,27 @@ import { gameState } from '@/systems/GameState';
 import { save } from '@/systems/SaveManager';
 import { TouchControls } from '@/ui/TouchControls';
 
+/** Dash bar colours: bright green when ready, hot magenta while recharging. */
+const DASH_READY = 0x39ff88;
+const DASH_CHARGING = 0xff2fa8;
+
+/** Whether the on-screen controls card is shown. Module-level so it survives respawns. */
+let controlsVisible = true;
+
+/** Key, label pairs for the controls card (two per line). */
+const CONTROLS: Array<[string, string]> = [
+  ['A D', 'move'],
+  ['SPACE', 'jump ×2'],
+  ['J', 'attack'],
+  ['K', 'heavy'],
+  ['L', 'block'],
+  ['SHIFT', 'dash'],
+  ['Q X C', 'skills'],
+  ['E', 'talk / shop'],
+  ['ESC', 'pause'],
+  ['R', 'restart'],
+];
+
 interface Slot {
   box: Phaser.GameObjects.Rectangle;
   icon: Phaser.GameObjects.Arc;
@@ -52,6 +73,8 @@ export class HudScene extends Phaser.Scene {
   private touch?: TouchControls;
   private unsubscribers: Array<() => void> = [];
   private levelId = '';
+  private controlsCard?: Phaser.GameObjects.Container;
+  private controlsTab?: Phaser.GameObjects.Text;
 
   constructor() {
     super(SCENES.HUD);
@@ -65,7 +88,7 @@ export class HudScene extends Phaser.Scene {
     this.shownSouls = gameState.souls;
 
     this.add
-      .rectangle(0, 0, GAME.WIDTH, 60, 0x1b1230, 0.55)
+      .rectangle(0, 0, GAME.WIDTH, 60, 0x0d0818, 0.78)
       .setOrigin(0)
       .setScrollFactor(0)
       .setDepth(DEPTH.hud - 1);
@@ -111,30 +134,32 @@ export class HudScene extends Phaser.Scene {
 
     // Dash recharge, tucked under the bar.
     this.add
-      .text(14, 74, 'DASH', { fontFamily: GAME.MONO, fontSize: '10px', color: '#ffc2df' })
+      .text(14, 74, 'DASH', { fontFamily: GAME.MONO, fontSize: '11px', fontStyle: 'bold', color: '#ffffff' })
+      .setStroke('#000000', 3)
       .setOrigin(0, 0.5)
       .setDepth(DEPTH.hud);
     this.add
-      .rectangle(58, 74, 62, 6, 0x1b1230, 0.7)
+      .rectangle(58, 74, 72, 9, 0x05030a, 0.95)
       .setOrigin(0, 0.5)
-      .setStrokeStyle(1, 0xff9ccb, 0.8)
+      .setStrokeStyle(2, 0xffffff, 0.95)
       .setDepth(DEPTH.hud);
     this.dashFill = this.add
-      .rectangle(58, 74, 62, 6, 0xffc2df, 1)
+      .rectangle(58, 74, 72, 9, DASH_READY, 1)
       .setOrigin(0, 0.5)
       .setDepth(DEPTH.hud + 1);
 
     this.add
-      .text(14, 88, 'GUARD', { fontFamily: GAME.MONO, fontSize: '10px', color: '#cfe3ff' })
+      .text(14, 90, 'GUARD', { fontFamily: GAME.MONO, fontSize: '11px', fontStyle: 'bold', color: '#ffffff' })
+      .setStroke('#000000', 3)
       .setOrigin(0, 0.5)
       .setDepth(DEPTH.hud);
     this.add
-      .rectangle(58, 88, 62, 6, 0x1b1230, 0.7)
+      .rectangle(58, 90, 72, 9, 0x05030a, 0.95)
       .setOrigin(0, 0.5)
-      .setStrokeStyle(1, 0xcfe3ff, 0.8)
+      .setStrokeStyle(2, 0xffffff, 0.95)
       .setDepth(DEPTH.hud);
     this.guardFill = this.add
-      .rectangle(58, 88, 62, 6, 0xcfe3ff, 1)
+      .rectangle(58, 90, 72, 9, 0x22d3ff, 1)
       .setOrigin(0, 0.5)
       .setDepth(DEPTH.hud + 1);
 
@@ -186,6 +211,10 @@ export class HudScene extends Phaser.Scene {
 
     if (typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches) {
       this.touch = new TouchControls(this);
+    } else {
+      // Touch screens have labelled buttons; keyboard players get a key card.
+      this.createControlsCard();
+      this.input.keyboard?.on('keydown-H', () => this.setControlsVisible(!controlsVisible));
     }
 
     this.events.once('shutdown', () => {
@@ -199,7 +228,11 @@ export class HudScene extends Phaser.Scene {
   override update(time: number): void {
     const game = this.scene.get(SCENES.GAME) as unknown as { player?: { guard?: number } };
     const guard = game.player?.guard;
-    if (typeof guard === 'number') this.guardFill.setScale(Math.max(0, guard / 100), 1);
+    if (typeof guard === 'number') {
+      const g = Math.max(0, guard / 100);
+      // Cyan when healthy, amber when low, red when nearly broken.
+      this.guardFill.setScale(g, 1).setFillStyle(g > 0.5 ? 0x22d3ff : g > 0.25 ? 0xffb020 : 0xff2e4d);
+    }
 
     // Ease the Souls counter toward the real value.
     if (this.shownSouls !== gameState.souls) {
@@ -275,7 +308,7 @@ export class HudScene extends Phaser.Scene {
         .setOrigin(0.5)
         .setDepth(DEPTH.hud + 3);
       const active = this.add
-        .rectangle(x - 22, y - 28, 44, 4, 0xffe27a, 1)
+        .rectangle(x - 22, y - 28, 44, 5, 0x39ff88, 1)
         .setOrigin(0, 0.5)
         .setDepth(DEPTH.hud + 3)
         .setVisible(false);
@@ -325,20 +358,20 @@ export class HudScene extends Phaser.Scene {
         fontFamily: GAME.FONT,
         fontSize: '16px',
         fontStyle: 'bold',
-        color: '#ffd9ec',
-        stroke: '#3a1048',
+        color: '#ffffff',
+        stroke: '#000000',
         strokeThickness: 5,
       })
       .setOrigin(0.5)
       .setDepth(DEPTH.hud + 1);
-    this.bossBack = this.add.rectangle(cx, y, 440, 16, 0x1b1230, 0.85).setDepth(DEPTH.hud);
+    this.bossBack = this.add.rectangle(cx, y, 440, 16, 0x05030a, 0.95).setDepth(DEPTH.hud);
     this.bossFill = this.add
-      .rectangle(cx - 218, y, 436, 12, 0xff4d8d, 1)
+      .rectangle(cx - 218, y, 436, 12, 0xff1f3d, 1)
       .setOrigin(0, 0.5)
       .setDepth(DEPTH.hud + 1);
     this.bossFrame = this.add
       .rectangle(cx, y, 444, 20, 0x000000, 0)
-      .setStrokeStyle(2, 0xffd9ec, 0.9)
+      .setStrokeStyle(3, 0xffd34d, 1)
       .setDepth(DEPTH.hud + 2);
     this.hideBoss();
   }
@@ -363,16 +396,68 @@ export class HudScene extends Phaser.Scene {
     this.bossFrame?.setVisible(false);
   }
 
+  /* ---------------------------------------------------- controls card */
+
+  private createControlsCard(): void {
+    const colW = 104;
+    const lineH = 17;
+    const rows = Math.ceil(CONTROLS.length / 2);
+    const w = colW * 2 + 16;
+    const h = rows * lineH + 30;
+    const x = GAME.WIDTH - w - 10;
+    const y = GAME.HEIGHT - h - 10;
+
+    const card = this.add.container(x, y).setDepth(DEPTH.hud);
+    card.add(this.add.rectangle(0, 0, w, h, 0x1b1230, 0.62).setOrigin(0).setStrokeStyle(1, 0xffb3dc, 0.6));
+    card.add(
+      this.add.text(8, 5, 'CONTROLS', { fontFamily: GAME.MONO, fontSize: '10px', fontStyle: 'bold', color: '#ffb3dc' }),
+    );
+    card.add(
+      this.add
+        .text(w - 8, 5, 'H hide', { fontFamily: GAME.MONO, fontSize: '10px', color: '#b8a8d8' })
+        .setOrigin(1, 0),
+    );
+    CONTROLS.forEach(([key, label], i) => {
+      const cx = 8 + (i % 2) * colW;
+      const cy = 22 + Math.floor(i / 2) * lineH;
+      card.add(
+        this.add.text(cx, cy, key, { fontFamily: GAME.MONO, fontSize: '11px', fontStyle: 'bold', color: '#ffe9a8' }),
+      );
+      card.add(
+        this.add.text(cx + 46, cy, label, { fontFamily: GAME.FONT, fontSize: '11px', color: '#f3eaff' }),
+      );
+    });
+    this.controlsCard = card;
+
+    this.controlsTab = this.add
+      .text(GAME.WIDTH - 10, GAME.HEIGHT - 10, 'H  controls', {
+        fontFamily: GAME.MONO,
+        fontSize: '11px',
+        color: '#ffe9a8',
+        backgroundColor: '#1b1230aa',
+        padding: { x: 6, y: 3 },
+      })
+      .setOrigin(1, 1)
+      .setDepth(DEPTH.hud);
+    this.setControlsVisible(controlsVisible);
+  }
+
+  private setControlsVisible(show: boolean): void {
+    controlsVisible = show;
+    this.controlsCard?.setVisible(show);
+    this.controlsTab?.setVisible(!show);
+  }
+
   /* -------------------------------------------------------------- misc */
 
   private runDashBar(cooldownMs: number): void {
     this.tweens.killTweensOf(this.dashFill);
-    this.dashFill.setScale(0, 1).setFillStyle(0xff7eb6);
+    this.dashFill.setScale(0, 1).setFillStyle(DASH_CHARGING);
     this.tweens.add({
       targets: this.dashFill,
       scaleX: 1,
       duration: cooldownMs,
-      onComplete: () => this.dashFill.setFillStyle(0xffc2df),
+      onComplete: () => this.dashFill.setFillStyle(DASH_READY),
     });
   }
 
