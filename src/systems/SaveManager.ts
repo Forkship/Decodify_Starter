@@ -10,6 +10,8 @@ export interface StorageLike {
 export interface BestEntry {
   coins: number;
   score: number;
+  /** Best (lowest) clear time in ms, when recorded. */
+  timeMs?: number;
 }
 
 export interface SaveData {
@@ -117,10 +119,15 @@ export class SaveManager {
 
   recordBest(levelId: string, entry: BestEntry): void {
     const previous = this.data.best[levelId];
-    this.data.best[levelId] = {
+    const next: BestEntry = {
       coins: Math.max(previous?.coins ?? 0, entry.coins),
       score: Math.max(previous?.score ?? 0, entry.score),
     };
+    const times = [previous?.timeMs, entry.timeMs].filter(
+      (value): value is number => typeof value === 'number' && Number.isFinite(value),
+    );
+    if (times.length > 0) next.timeMs = Math.min(...times);
+    this.data.best[levelId] = next;
     this.persist();
   }
 

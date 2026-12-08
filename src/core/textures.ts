@@ -312,9 +312,12 @@ function drawWalker(ctx: Ctx): void {
 
 function drawHero(ctx: Ctx): void {
   const ink = '#241a12';
-  const body = '#f7a83c';
-  const bodyDark = '#d9842a';
-  const scarf = '#ef476f';
+  const skin = '#f7a83c';
+  const skinDark = '#d9842a';
+  const jacket = '#2B1B4F';
+  const cap = '#19E3D0';
+  const badge = '#FFC857';
+  const antennaTip = '#FF3D8B';
   const shoe = '#2c2f3a';
 
   const drawFrame = (index: number) => {
@@ -363,19 +366,41 @@ function drawHero(ctx: Ctx): void {
     rounded(ctx, ox + 16 + offB, footB, 6, 4, 2);
     ctx.fill();
 
-    // body
-    ctx.fillStyle = body;
+    // navy courier jacket (same silhouette as the old body)
+    ctx.fillStyle = jacket;
     rounded(ctx, ox + 8, 7 + bob, 16, 20, 7);
     ctx.fill();
-    ctx.fillStyle = bodyDark;
-    rounded(ctx, ox + 8, 21 + bob, 16, 6, 5);
+
+    // warm skin face / head
+    ctx.fillStyle = skin;
+    rounded(ctx, ox + 9, 8 + bob, 14, 9, 6);
+    ctx.fill();
+    ctx.fillStyle = skinDark;
+    rounded(ctx, ox + 10, 14 + bob, 12, 3, 2);
     ctx.fill();
 
-    // scarf
-    ctx.fillStyle = scarf;
-    rounded(ctx, ox + 8, 16 + bob, 16, 4, 2);
+    // teal cap (stays inside the frame; y >= 0)
+    ctx.fillStyle = cap;
+    rounded(ctx, ox + 9, 3 + bob, 14, 5, 3);
     ctx.fill();
-    ctx.fillRect(ox + 21, 18 + bob, 5, 3);
+    ctx.fillRect(ox + 10, 7 + bob, 12, 2);
+
+    // antenna on the cap: 1px stem + 2×2 pink tip, clipped to this frame
+    const antX = ox + 22;
+    const antTop = bob; // 0 or 1 — never negative
+    ctx.fillStyle = antennaTip;
+    ctx.fillRect(antX - 1, antTop, 2, 2);
+    ctx.fillStyle = ink;
+    ctx.fillRect(antX, antTop + 2, 1, 4);
+
+    // gold signal badge on the chest
+    ctx.fillStyle = badge;
+    rounded(ctx, ox + 13, 18 + bob, 6, 4, 1);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(36, 26, 18, 0.45)';
+    ctx.lineWidth = 1;
+    rounded(ctx, ox + 13, 18 + bob, 6, 4, 1);
+    ctx.stroke();
 
     // eyes
     ctx.fillStyle = '#ffffff';
@@ -403,8 +428,8 @@ function drawHero(ctx: Ctx): void {
       ctx.fill();
     }
 
-    // arms
-    ctx.fillStyle = body;
+    // arms (jacket sleeves)
+    ctx.fillStyle = jacket;
     if (index === 5) {
       rounded(ctx, ox + 5, 10 + bob, 4, 8, 2);
       ctx.fill();

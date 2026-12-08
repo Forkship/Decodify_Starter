@@ -76,4 +76,37 @@ describe('SaveManager', () => {
     expect(second.isUnlocked('1-2')).toBe(true);
     expect(second.isUnlocked('1-3')).toBe(true);
   });
+
+  it('keeps the lowest timeMs across recordings', () => {
+    const save = new SaveManager(memoryStorage());
+    save.recordBest('1-1', { coins: 1, score: 10, timeMs: 9000 });
+    save.recordBest('1-1', { coins: 1, score: 10, timeMs: 7000 });
+    save.recordBest('1-1', { coins: 1, score: 10, timeMs: 8000 });
+
+    expect(save.bestFor('1-1')?.timeMs).toBe(7000);
+  });
+
+  it('loads an old v1 save that has no timeMs on best entries', () => {
+    const storage = memoryStorage();
+    storage.setItem(
+      'decodify.save.v1',
+      JSON.stringify({
+        version: 1,
+        unlocked: ['1-1', '1-2'],
+        best: { '1-1': { coins: 8, score: 120 } },
+      }),
+    );
+
+    const save = new SaveManager(storage);
+    expect(save.bestFor('1-1')).toEqual({ coins: 8, score: 120 });
+    expect(save.bestFor('1-1')?.timeMs).toBeUndefined();
+  });
+
+  it('keeps an existing timeMs when a later record omits it', () => {
+    const save = new SaveManager(memoryStorage());
+    save.recordBest('1-1', { coins: 2, score: 40, timeMs: 5500 });
+    save.recordBest('1-1', { coins: 5, score: 80 });
+
+    expect(save.bestFor('1-1')).toEqual({ coins: 5, score: 80, timeMs: 5500 });
+  });
 });
