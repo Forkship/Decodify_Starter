@@ -5,6 +5,7 @@ import { MovingPlatform } from '@/entities/MovingPlatform';
 import { Npc } from '@/entities/Npc';
 import { RelayGate } from '@/entities/RelayGate';
 import { RelaySwitch } from '@/entities/RelaySwitch';
+import { Dropper } from '@/entities/enemies/Dropper';
 import { Walker } from '@/entities/enemies/Walker';
 
 /**
@@ -26,6 +27,7 @@ import { Walker } from '@/entities/enemies/Walker';
 registerEntity('coin', (scene, spec) => new Coin(scene, spec.x, spec.y));
 
 registerEntity('enemy.walker', (scene, spec) => new Walker(scene, spec.x, spec.y));
+registerEntity('enemy.dropper', (scene, spec) => new Dropper(scene, spec.x, spec.y));
 
 registerEntity('goal', (scene, spec) => new Goal(scene, spec.x, spec.y));
 

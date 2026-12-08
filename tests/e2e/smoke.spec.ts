@@ -221,6 +221,45 @@ test('game over makes Retry the default keyboard action', async ({ page }) => {
   expect(errors, errors.join('\n')).toEqual([]);
 });
 
+test('the Relay Yard ambush warns before contact and resets with the attempt', async ({ page }) => {
+  const errors = collectErrors(page);
+  await bootToTitle(page);
+  await page.keyboard.press('Enter');
+  await expect.poll(() => activeScenes(page)).toContain('LevelSelect');
+  await page.keyboard.press('u');
+  await expect.poll(async () => (await levelCards(page)).every(({ locked }) => !locked)).toBe(true);
+  await page.keyboard.press('3');
+  await expect.poll(() => activeScenes(page)).toContain('Game');
+
+  const ambush = () =>
+    page.evaluate(() => {
+      const scene = window.__DECODIFY__?.scene.getScene('Game');
+      const children = (scene as any)?.groups.enemies.getChildren();
+      const guard = children?.find((enemy: object) => 'phase' in enemy);
+      return guard && { phase: guard.phase, collides: guard.body.enable, visible: guard.visible };
+    });
+
+  await expect.poll(ambush).toEqual({ phase: 'hidden', collides: false, visible: false });
+  await page.evaluate(() => {
+    const scene = window.__DECODIFY__?.scene.getScene('Game') as any;
+    const point = scene.level.tileToWorld(42, 14);
+    scene.player.body.reset(point.x, point.y);
+  });
+  await expect
+    .poll(ambush, { intervals: [20, 40, 50] })
+    .toEqual({ phase: 'warning', collides: false, visible: true });
+  await page.keyboard.press('Escape');
+  await expect.poll(() => activeScenes(page)).toContain('Pause');
+  await page.waitForTimeout(420);
+  expect(await ambush()).toEqual({ phase: 'warning', collides: false, visible: true });
+
+  await page.keyboard.press('Escape');
+  await expect.poll(ambush).toEqual({ phase: 'landed', collides: true, visible: true });
+  await page.keyboard.press('r');
+  await expect.poll(ambush).toEqual({ phase: 'hidden', collides: false, visible: false });
+  expect(errors, errors.join('\n')).toEqual([]);
+});
+
 test('a fresh save can advance through every registered stage and return to Level Select', async ({
   page,
 }) => {

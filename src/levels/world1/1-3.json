@@ -12,7 +12,7 @@
     "=": "oneway",
     "^": "spike"
   },
-  "hint": "After A, take the trench or the lookout to B. Past B, follow the coin steps up to the exit.",
+  "hint": "The lookout skips the broken floor. On the low route, follow the jump coins to relay B.",
   "map": [
     ".............................................................",
     ".............................................................",
@@ -29,8 +29,10 @@
     "...............................======..............===.......",
     "................===........====...............====...........",
     ".......................^^........................^^..........",
-    "#############################################################",
-    "#############################################################"
+    "###################..########################################",
+    "###################..########################################",
+    "..................####.......................................",
+    "..................####......................................."
   ],
   "objects": [
     {
@@ -40,7 +42,8 @@
       "name": "Keeper",
       "lines": [
         "The tower is dark. Restore the yard circuits to reach it.",
-        "A walker guards the lookout. Land on its head to clear the way."
+        "A walker guards the lookout. Land on its head to clear the way.",
+        "If an overhead guard reveals itself, step away from where it will land."
       ]
     },
     { "type": "coin", "x": 7, "y": 14 },
@@ -48,8 +51,8 @@
     { "type": "coin", "x": 9, "y": 14 },
     { "type": "relay.switch", "x": 10, "y": 14, "channel": "A" },
     { "type": "relay.gate", "x": 15, "y": 14, "channel": "A" },
-    { "type": "coin", "x": 19, "y": 14 },
-    { "type": "coin", "x": 20, "y": 14 },
+    { "type": "coin", "x": 19, "y": 12 },
+    { "type": "coin", "x": 20, "y": 12 },
     { "type": "coin", "x": 22, "y": 14 },
     { "type": "coin", "x": 23, "y": 12 },
     { "type": "coin", "x": 26, "y": 14 },
@@ -78,6 +81,9 @@
     { "type": "coin", "x": 54, "y": 10 },
     { "type": "coin", "x": 55, "y": 10 },
     { "type": "goal", "x": 57, "y": 10 },
-    { "type": "enemy.walker", "x": 19, "y": 10 }
+    { "type": "enemy.walker", "x": 19, "y": 10 },
+    { "type": "coin", "x": 19, "y": 16 },
+    { "type": "coin", "x": 20, "y": 16 },
+    { "type": "enemy.dropper", "x": 44, "y": 10 }
   ]
 }
