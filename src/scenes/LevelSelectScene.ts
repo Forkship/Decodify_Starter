@@ -4,7 +4,9 @@ import { resolveTheme } from '@/config/theme';
 import { createBackground } from '@/core/background';
 import { WORLDS, type World } from '@/levels/worlds';
 import { save } from '@/systems/SaveManager';
+import { audio } from '@/systems/Audio';
 import { gameState } from '@/systems/GameState';
+import { formatTime } from '@/utils/stars';
 import type { LevelDef } from '@/types';
 
 interface Card {
@@ -29,9 +31,11 @@ export class LevelSelectScene extends Phaser.Scene {
   create(): void {
     const theme = resolveTheme('meadow');
     createBackground(this, theme, GAME.WIDTH);
+    audio.startMusic('menu');
+    this.cards = [];
 
     this.add
-      .text(GAME.WIDTH / 2, 64, 'Choose a Level', {
+      .text(GAME.WIDTH / 2, 64, 'Choose a World', {
         fontFamily: GAME.FONT,
         fontSize: '42px',
         fontStyle: 'bold',
@@ -42,7 +46,7 @@ export class LevelSelectScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     this.add
-      .text(GAME.WIDTH / 2, 106, 'Beat a level to unlock the next one', {
+      .text(GAME.WIDTH / 2, 106, 'Finish = ★   60% coins = ★★   every coin = ★★★', {
         fontFamily: GAME.FONT,
         fontSize: '16px',
         color: '#e6f0ff',
@@ -98,9 +102,9 @@ export class LevelSelectScene extends Phaser.Scene {
 
   private createCard(world: World, level: LevelDef, localIndex: number, y: number): void {
     const unlocked = save.isUnlocked(level.id);
-    const width = 230;
-    const height = 168;
-    const gap = 34;
+    const width = 200;
+    const height = 190;
+    const gap = 22;
     const total = world.levels.length * width + (world.levels.length - 1) * gap;
     const x = GAME.WIDTH / 2 - total / 2 + width / 2 + localIndex * (width + gap);
 
@@ -115,24 +119,40 @@ export class LevelSelectScene extends Phaser.Scene {
       })
       .setOrigin(0.5, 0);
 
-    const name = this.add
-      .text(0, -22, level.name, {
+    const best = save.bestFor(level.id);
+    const starCount = best?.stars ?? 0;
+    const stars = this.add
+      .text(0, -height / 2 + 40, '★'.repeat(starCount) + '☆'.repeat(3 - starCount), {
         fontFamily: GAME.FONT,
-        fontSize: '22px',
+        fontSize: '24px',
+        color: starCount > 0 ? '#ffd166' : '#56627a',
+      })
+      .setOrigin(0.5);
+
+    const name = this.add
+      .text(0, 2, level.name, {
+        fontFamily: GAME.FONT,
+        fontSize: '21px',
         color: unlocked ? '#ffffff' : '#7d8ea6',
         align: 'center',
         wordWrap: { width: width - 30 },
       })
       .setOrigin(0.5);
 
-    const best = save.bestFor(level.id);
     const stats = this.add
-      .text(0, 34, best ? `best  ${best.coins} coins  ·  ${best.score} pts` : 'not played yet', {
-        fontFamily: GAME.MONO,
-        fontSize: '12px',
-        color: '#b9c9dd',
-        align: 'center',
-      })
+      .text(
+        0,
+        44,
+        best
+          ? `best  ${best.coins} coins${best.timeMs !== undefined ? `  ·  ${formatTime(best.timeMs)}` : ''}`
+          : level.hint ? 'not played yet' : 'not played yet',
+        {
+          fontFamily: GAME.MONO,
+          fontSize: '12px',
+          color: '#b9c9dd',
+          align: 'center',
+        },
+      )
       .setOrigin(0.5);
 
     const badge = this.add
@@ -144,7 +164,7 @@ export class LevelSelectScene extends Phaser.Scene {
       })
       .setOrigin(0.5);
 
-    const container = this.add.container(x, y, [frame, number, name, stats, badge]);
+    const container = this.add.container(x, y, [frame, number, stars, name, stats, badge]);
     container.setSize(width, height);
     container.setInteractive({ useHandCursor: true });
 
@@ -156,11 +176,14 @@ export class LevelSelectScene extends Phaser.Scene {
     });
 
     this.cards.push({ level, container, frame, locked: !unlocked });
+    if (!unlocked) container.setAlpha(0.7);
   }
 
   private select(index: number): void {
     if (this.cards.length === 0) return;
+    const previous = this.selected;
     this.selected = (index + this.cards.length) % this.cards.length;
+    if (previous !== this.selected) audio.play('ui');
     this.cards.forEach((card, i) => {
       const active = i === this.selected;
       card.frame.setStrokeStyle(active ? 3 : 2, active ? 0xffd166 : 0xffffff, active ? 0.95 : 0.2);
@@ -181,6 +204,7 @@ export class LevelSelectScene extends Phaser.Scene {
       return;
     }
 
+    audio.play('select');
     gameState.startRun(card.level.id);
     this.scene.start(SCENES.GAME, { levelId: card.level.id });
   }

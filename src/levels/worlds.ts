@@ -1,5 +1,7 @@
 import level11 from './world1/1-1.json';
 import level12 from './world1/1-2.json';
+import level13 from './world1/1-3.json';
+import level14 from './world1/1-4.json';
 import type { LevelDef } from '@/types';
 
 /**
@@ -22,11 +24,12 @@ export interface World {
 export const WORLDS: World[] = [
   {
     id: 1,
-    name: 'Meadow World',
+    name: 'Decodify Quest',
     levels: [
-      level11 as unknown as LevelDef,
-      level12 as unknown as LevelDef,
-      // TODO(workshop): add your level here (challenge 3).
+      level11 as unknown as LevelDef, // Meadow: slimes, spikes, springs
+      level12 as unknown as LevelDef, // Dusk: saws, falling floors, Sky Gem
+      level13 as unknown as LevelDef, // Frost: ice physics, bats, ice blocks
+      level14 as unknown as LevelDef, // Ember: fire vents, lava, long gaps
     ],
   },
 ];

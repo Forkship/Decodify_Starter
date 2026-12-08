@@ -10,6 +10,10 @@ export interface StorageLike {
 export interface BestEntry {
   coins: number;
   score: number;
+  /** Best star rating (1-3). Absent in saves from before stars existed. */
+  stars?: number;
+  /** Fastest completion time in ms. */
+  timeMs?: number;
 }
 
 export interface SaveData {
@@ -117,10 +121,17 @@ export class SaveManager {
 
   recordBest(levelId: string, entry: BestEntry): void {
     const previous = this.data.best[levelId];
-    this.data.best[levelId] = {
+    const merged: BestEntry = {
       coins: Math.max(previous?.coins ?? 0, entry.coins),
       score: Math.max(previous?.score ?? 0, entry.score),
     };
+    if (entry.stars !== undefined || previous?.stars !== undefined) {
+      merged.stars = Math.max(previous?.stars ?? 0, entry.stars ?? 0);
+    }
+    if (entry.timeMs !== undefined || previous?.timeMs !== undefined) {
+      merged.timeMs = Math.min(previous?.timeMs ?? Infinity, entry.timeMs ?? Infinity);
+    }
+    this.data.best[levelId] = merged;
     this.persist();
   }
 

@@ -4,6 +4,14 @@ import { Goal } from '@/entities/Goal';
 import { MovingPlatform } from '@/entities/MovingPlatform';
 import { Npc } from '@/entities/Npc';
 import { Walker } from '@/entities/enemies/Walker';
+import { Bat } from '@/entities/enemies/Bat';
+import { Slime } from '@/entities/enemies/Slime';
+import { FallingFloor } from '@/entities/hazards/FallingFloor';
+import { FireVent } from '@/entities/hazards/FireVent';
+import { Saw } from '@/entities/hazards/Saw';
+import { Checkpoint } from '@/entities/pickups/Checkpoint';
+import { HeartPickup } from '@/entities/pickups/HeartPickup';
+import { SkyGem } from '@/entities/pickups/SkyGem';
 
 /**
  * ┌──────────────────────────────────────────────────────────────────┐
@@ -44,6 +52,52 @@ registerEntity('npc.keeper', (scene, spec) => {
     texture: typeof spec.texture === 'string' ? spec.texture : undefined,
   });
 });
+
+/* ------------------------------------------------------ Decodify Quest */
+
+/**
+ * Original content for this build. Each type is plain level data:
+ *
+ *   enemy.slime      { range }            patrols `range` tiles, stompable
+ *   enemy.bat        { range }            sine-wave flyer, stompable
+ *   hazard.saw       { range, axis }      spinning blade on a rail (x or y)
+ *   hazard.vent      { offset }           fire column: sleep, warn, blast
+ *   platform.falling { width }            crumbles ~0.4s after you land
+ *   checkpoint                            respawn point after a pit fall
+ *   pickup.heart                          +1 heart when below full
+ *   pickup.skygem                         unlocks the mid-air double jump
+ */
+
+registerEntity('enemy.slime', (scene, spec) => {
+  return new Slime(scene, spec.x, spec.y, Number(spec.range ?? 4));
+});
+
+registerEntity('enemy.bat', (scene, spec) => {
+  // Seed the sine phase from the tile position so bats in a row are out of sync.
+  const phase = Number(spec.phase ?? spec.x / 32);
+  return new Bat(scene, spec.x, spec.y, Number(spec.range ?? 3), phase);
+});
+
+registerEntity('hazard.saw', (scene, spec) => {
+  return new Saw(scene, spec.x, spec.y, {
+    range: Number(spec.range ?? 3),
+    axis: spec.axis === 'y' ? 'y' : 'x',
+    phase: Number(spec.phase ?? spec.x / 32),
+  });
+});
+
+registerEntity('hazard.vent', (scene, spec) => {
+  // `offset` is in 60 Hz frames in level data (ms = frames * 16.67).
+  return new FireVent(scene, spec.x, spec.y, Number(spec.offset ?? 0) * (1000 / 60));
+});
+
+registerEntity('platform.falling', (scene, spec) => {
+  return new FallingFloor(scene, spec.x, spec.y, Number(spec.width ?? 3));
+});
+
+registerEntity('checkpoint', (scene, spec) => new Checkpoint(scene, spec.x, spec.y));
+registerEntity('pickup.heart', (scene, spec) => new HeartPickup(scene, spec.x, spec.y));
+registerEntity('pickup.skygem', (scene, spec) => new SkyGem(scene, spec.x, spec.y));
 
 /* ------------------------------------------------- PARTICIPANT ZONE ___ */
 

@@ -15,6 +15,66 @@ npm run dev
 
 On Windows PowerShell, if `npm` fails with a script execution policy error, run `npm.cmd` (or use Command Prompt or Git Bash). Open the printed URL, press Enter twice, and play.
 
+## Decodify Quest: change summary
+
+This build turns the 2-level starter into a four-world adventure, ported from our standalone HTML prototype ("Decodify Quest") onto the Phaser starter so it keeps the data-driven level format, registry, tests and tuning panel.
+
+### Added levels
+
+All four live in `src/levels/world1/` as JSON and are listed in `src/levels/worlds.ts`. Each is 90 to 120 tiles long and has an NPC keeper who teaches the new mechanic.
+
+| Level | Theme | New ideas |
+| :--- | :--- | :--- |
+| **1-1 First Steps** | Meadow | Slimes, spikes, springs, checkpoints, one-way platforms, pits |
+| **1-2 The Toolkit** | Dusk | Spinning saws, crumbling floors, moving platforms, **Sky Gem** (double jump) |
+| **1-3 Frost Peaks** | Frost | **Ice physics** (slow start, long slides), swooping bats, ice-block stepping stones |
+| **1-4 Ember Keep** | Ember | **Fire vents** (sleep, flicker, blast), lava pits, long platform-hopping gaps |
+
+### Custom mechanics and entities
+
+| Type in level JSON | What it does | File |
+| :--- | :--- | :--- |
+| `enemy.slime` (`range`) | Patrols a fixed stretch of ground, stompable | `src/entities/enemies/Slime.ts` |
+| `enemy.bat` (`range`) | Sine-wave flyer that ignores tiles, stompable | `src/entities/enemies/Bat.ts` |
+| `hazard.saw` (`range`, `axis`) | Spinning blade gliding along a visible rail | `src/entities/hazards/Saw.ts` |
+| `hazard.vent` (`offset`) | Fire column on a sleep, warn, blast cycle; only the blast hurts | `src/entities/hazards/FireVent.ts` |
+| `platform.falling` (`width`) | Crumbles about 0.4 s after you land, reforms later | `src/entities/hazards/FallingFloor.ts` |
+| `checkpoint` | Respawn point after falling into a pit | `src/entities/pickups/Checkpoint.ts` |
+| `pickup.heart` | +1 heart (ignored at full health) | `src/entities/pickups/HeartPickup.ts` |
+| `pickup.skygem` | Unlocks a mid-air double jump for the level | `src/entities/pickups/SkyGem.ts` |
+| `"ice": true` (level flag) | Slippery ground, tuned by `iceAccel` and `iceDecel` | `src/entities/Player.ts` |
+
+Other rule changes:
+
+- **Hearts:** three hearts per level. Enemies, spikes, saws and fire cost a heart with knockback and a short invulnerability window. Falling into a pit costs a heart and respawns you at the last checkpoint. Zero hearts is Game Over.
+- **Stars:** finish = 1 star, 60% of coins = 2, every coin = 3. Best stars, coins, score and fastest time are saved and shown on Level Select.
+- **Score:** coins +10, stomps +50 (slime) or +75 (bat), and +100 per heart left when you finish.
+- **Timer:** per-level clock in the HUD and on the result screen.
+
+### Polish: sound and visual effects
+
+- **Sound (`src/systems/Audio.ts`):** every effect is synthesised with the Web Audio API (jump, double jump, land, coin, stomp, hurt, spring, checkpoint, gem, heart, fall, splash, fire whoosh, crumble rumble, win and lose jingles, UI ticks). Each world has its own looping chiptune score. No audio files are shipped, so nothing needs a licence. The context unlocks on the first key press or click.
+- **Effects (`src/systems/Fx.ts`):** hit-stop on stomps and hits, screen shake, red hurt flash, landing and running dust, double-jump rings, sparkles on pickups, floating score text, zoom punch on level complete, vignette, twinkling stars, snow in Frost Peaks, rising embers and glowing bubbling lava in Ember Keep, fireflies at dusk, animated pit liquid, distance-scaled sound for fire vents.
+- **HUD:** coins as collected/total, timer, hearts that pop on change, a "double jump" badge, and a mute indicator.
+- **Title, Level Select, Pause, Result:** new title cast, star ratings on cards, animated star reveal with sound, mute-aware menus, and music ducking while paused.
+
+### New controls
+
+| Action | Key |
+| :--- | :--- |
+| Double jump | Press jump again in mid-air (after collecting a Sky Gem) |
+| Mute or unmute all sound | `M` (remembered between sessions) |
+
+All starter controls are unchanged, including `U` on Level Select, which still unlocks every level.
+
+### Asset credits
+
+Every sprite, tile, particle and sound is generated at runtime from code (canvas drawing and Web Audio synthesis) and is original to this project. No third-party art, audio or fonts are used, so there is nothing to attribute.
+
+### Offline AI behaviour
+
+This build does **not** call any AI service. There is no network dependency, no API key, and nothing to switch off: the game boots, plays and finishes identically online and offline. `src/ai/client.ts` from the starter is untouched and unused.
+
 ## Keep the name
 
 The game must remain named **Decodify** across the title screen, browser tab (`index.html`), this README heading, and `package.json`. Change the levels, hero, story, mechanics, art, and audio, but keep the name so judging compares every team against the same baseline.
@@ -24,14 +84,15 @@ The game must remain named **Decodify** across the title screen, browser tab (`i
 | Action | Keys |
 | :--- | :--- |
 | Move | `A` / `D` or Left / Right |
-| Jump | `Space`, `W`, `Z`, or Up |
+| Jump (press again in mid-air with a Sky Gem) | `Space`, `W`, `Z`, or Up |
 | Pause | `Esc` or `P` |
 | Restart level | `R` |
 | Unlock all levels (Level Select) | `U` |
+| Mute / unmute | `M` |
 | Tuning panel | `~` (backtick) |
 | Erase saved progress | `R` twice on the title screen |
 
-Touch devices get on-screen controls automatically. The base game ships silent on purpose; adding sound and music is [Challenge 11](docs/CHALLENGES.md#challenge-11--give-it-a-voice).
+Touch devices get on-screen controls automatically. Sound and music are synthesised in code (see the change summary above).
 
 ## Hackathon rules and judging
 
@@ -54,7 +115,7 @@ A strong non-AI game competes at full 100% weight. If you add AI, the game must 
 
 ## What is in the box
 
-- **1-1 "First Steps"** and **1-2 "The Toolkit"**, plus `_template.json` for new levels.
+- Four Quest levels (**1-1 First Steps**, **1-2 The Toolkit**, **1-3 Frost Peaks**, **1-4 Ember Keep**), plus `_template.json` for new levels.
 - **Procedural canvas art** in `src/core/textures.ts`, plus ready-to-load PNG examples in `public/assets/`.
 - **Live tuning panel** (`~`) to adjust gravity, jump height, and acceleration during play.
 - **Level validator** (`npm run validate`) checking ragged maps, unknown legend characters, spawns inside walls, and missing goals.
@@ -72,10 +133,13 @@ src/
   core/                   event bus, entity registry, procedural art, animations
   content/                hero spec + custom entity registrations
   data/legend.ts          map character -> tile kind rules
-  entities/               Player, Enemy, Walker, Coin, Npc, Goal, MovingPlatform
+  entities/               Player, Hero, Enemy, Coin, Npc, Goal, MovingPlatform
+    enemies/              Walker, Slime, Bat
+    hazards/              Saw, FireVent, FallingFloor
+    pickups/              Pickup base, Checkpoint, HeartPickup, SkyGem
   levels/                 worlds.ts + world1/*.json
   scenes/                 Boot, Title, LevelSelect, Game, HUD, Pause, Result
-  systems/                input, save, run state, level builder
+  systems/                input, save, run state, level builder, Audio, Fx
   ui/                     Button, TuningPanel, TouchControls
   utils/                  math, level validation
 public/

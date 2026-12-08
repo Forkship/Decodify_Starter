@@ -25,6 +25,10 @@ export const TUNING = {
   airAccel: 1700,
   /** Top running speed, px/s. */
   maxRun: 265,
+  /** Ground acceleration on icy levels, px/s². Low = slow to get going. */
+  iceAccel: 650,
+  /** Ground deceleration on icy levels, px/s². Low = long slides. */
+  iceDecel: 240,
 
   /** Instant upward speed applied on jump, px/s. Height ≈ v² / (2·gravity). */
   jumpVelocity: 650,
@@ -67,6 +71,8 @@ export const TUNING_META: Record<TuningKey, TuningMeta> = {
   runDecel: { label: 'run decel', step: 100, min: 200, max: 6000 },
   airAccel: { label: 'air accel', step: 100, min: 200, max: 6000 },
   maxRun: { label: 'max run speed', step: 10, min: 60, max: 600 },
+  iceAccel: { label: 'ice accel', step: 50, min: 100, max: 3000 },
+  iceDecel: { label: 'ice decel', step: 20, min: 20, max: 3000 },
   jumpVelocity: {
     label: 'jump velocity',
     step: 10,
