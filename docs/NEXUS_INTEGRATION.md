@@ -177,3 +177,9 @@ Keep hints spoiler-light and factual. Nexus sends only the level ID, zone ID,
 phase, deaths, lives, dash readiness, and the matching verified zone fact to
 the model; it does not send the player's coordinates, score, coin count, API
 key, or personal data.
+
+Levels 1-3 and 1-4 also include `lasers` facts with each laser's `x`, `y`,
+`periodMs`, `activeMs`, `warningMs` (350), `warningIsSafe`, and
+`onlyActiveDamages`. Offline hints remind players that the warning is safe and
+only active lasers damage; the live prompt receives the same verified laser
+facts. Levels 1-1 and 1-2 have no laser facts.

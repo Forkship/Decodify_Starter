@@ -119,6 +119,56 @@ describe('getOfflineHint', () => {
 
     expect(getLevelFacts('unknown-level').defaultHint.length).toBeLessThan(120);
   });
+
+  it('includes laser guidance only for levels with laser facts', () => {
+    for (const levelId of ['1-3', '1-4']) {
+      const levelFacts = getLevelFacts(levelId);
+      const hint = getOfflineHint(snapshot({ levelId, zoneId: undefined }), levelFacts);
+
+      expect(hint).toContain('Laser reminder');
+      expect(hint).toContain('350ms');
+      expect(hint.length).toBeLessThanOrEqual(160);
+    }
+
+    for (const levelId of ['1-1', '1-2']) {
+      const levelFacts = getLevelFacts(levelId);
+      expect(levelFacts.lasers ?? []).toEqual([]);
+      expect(getOfflineHint(snapshot({ levelId }), levelFacts)).not.toContain('Laser');
+    }
+  });
+
+  it('keeps the existing phase-platform facts', () => {
+    const expectedHints: Record<string, string[]> = {
+      '1-1': ['Normal platform x16', 'corrupted platform x20'],
+      '1-2': ['Corrupted platform x19', 'Normal platform at x41', 'Corrupted x52'],
+      '1-3': ['corrupted platform x10', 'normal x14', 'corrupted x21', 'normal x29', 'corrupted platform x33'],
+      '1-4': ['corrupted x10', 'normal x15', 'corrupted x24', 'normal x31', 'corrupted x38', 'normal x44'],
+    };
+
+    for (const [levelId, expected] of Object.entries(expectedHints)) {
+      const zoneHints = getLevelFacts(levelId).zones.map((zone) => zone.hint).join(' ');
+      for (const fact of expected) expect(zoneHints).toContain(fact);
+    }
+  });
+
+  it('keeps every generated offline hint within 160 characters', () => {
+    for (const levelFacts of Object.values(LEVEL_FACTS)) {
+      const snapshots = [
+        snapshot({ levelId: levelFacts.levelId, zoneId: undefined }),
+        ...levelFacts.zones.map((zone) =>
+          snapshot({
+            levelId: levelFacts.levelId,
+            zoneId: zone.zoneId,
+            xTile: zone.xMin ?? zone.xMax ?? 0,
+          }),
+        ),
+      ];
+
+      for (const playerSnapshot of snapshots) {
+        expect(getOfflineHint(playerSnapshot, levelFacts).length).toBeLessThanOrEqual(160);
+      }
+    }
+  });
 });
 
 describe('requestHint', () => {
@@ -138,6 +188,21 @@ describe('requestHint', () => {
     expect(prompt).not.toContain('"coins"');
     expect(prompt).not.toContain('"score"');
     expect(prompt).not.toContain('"xTile"');
+  });
+
+  it('includes verified laser facts in the live prompt', async () => {
+    vi.mocked(ask).mockResolvedValue(null);
+
+    const levelFacts = getLevelFacts('1-3');
+    await requestHint(
+      snapshot({ levelId: '1-3', zoneId: '1-3-chain-middle', xTile: 16 }),
+      levelFacts,
+    );
+
+    const prompt = vi.mocked(ask).mock.calls[0][0];
+    expect(prompt).toContain('"laserFacts"');
+    expect(prompt).toContain('"x":16,"y":11,"periodMs":2400,"activeMs":900');
+    expect(prompt).toContain('"warningMs":350,"warningIsSafe":true,"onlyActiveDamages":true');
   });
 
   it('falls back when the client returns null', async () => {

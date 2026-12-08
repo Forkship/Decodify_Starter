@@ -18,6 +18,17 @@ export interface LevelFacts {
   levelId: string;
   zones: { zoneId: string; hint: string; xMin?: number; xMax?: number }[];
   defaultHint: string;
+  lasers?: LaserFact[];
+}
+
+export interface LaserFact {
+  x: number;
+  y: number;
+  periodMs: number;
+  activeMs: number;
+  warningMs: number;
+  warningIsSafe: true;
+  onlyActiveDamages: true;
 }
 
 export type HintSource = 'live' | 'offline';
@@ -31,9 +42,11 @@ const SAFE_DEFAULT_HINT = 'Keep going, one step at a time.';
 const MANY_DEATHS_THRESHOLD = 3;
 const LOW_LIVES_THRESHOLD = 1;
 const MAX_HINT_LENGTH = 119;
+const MAX_HINT_LENGTH_WITH_LASERS = 160;
 const MAX_LIVE_HINT_LENGTH = 160;
 const LIVE_REQUEST_INTERVAL_MS = 25_000;
 const LIVE_REQUEST_TIMEOUT_MS = 7_000;
+const LASER_HINT = 'Laser reminder: wait for the safe 350ms warning; only active lasers damage.';
 
 const hintCache = new Map<string, string>();
 let requestCounter = 0;
@@ -41,10 +54,10 @@ let inFlightToken: number | null = null;
 let lastLiveRequestAt = Number.NEGATIVE_INFINITY;
 let activeLevelId: string | undefined;
 
-function boundedHint(hint: string): string {
+function boundedHint(hint: string, maxLength = MAX_HINT_LENGTH): string {
   const trimmed = hint.trim() || SAFE_DEFAULT_HINT;
-  if (trimmed.length <= MAX_HINT_LENGTH) return trimmed;
-  return `${trimmed.slice(0, MAX_HINT_LENGTH - 3).trimEnd()}...`;
+  if (trimmed.length <= maxLength) return trimmed;
+  return `${trimmed.slice(0, maxLength - 3).trimEnd()}...`;
 }
 
 function findZone(snapshot: PlayerSnapshot, facts: LevelFacts): LevelFacts['zones'][number] | undefined {
@@ -75,6 +88,9 @@ export function getOfflineHint(snapshot: PlayerSnapshot, facts: LevelFacts): str
     hint = findZone(snapshot, facts)?.hint || defaultHint;
   }
 
+  if (snapshot.levelId === facts.levelId && facts.lasers?.length) {
+    return boundedHint(`${hint} ${LASER_HINT}`, MAX_HINT_LENGTH_WITH_LASERS);
+  }
   return boundedHint(hint);
 }
 
@@ -150,6 +166,7 @@ export async function requestHint(
     const prompt = [
       'Give ONE short gameplay hint in plain text, under 140 characters.',
       'Use only the provided facts. Do not invent mechanics.',
+      'When laser facts are present, mention the safe warning and that only active lasers damage.',
       JSON.stringify({
         levelId: snapshot.levelId,
         zoneId: verifiedZone?.zoneId ?? null,
@@ -157,6 +174,7 @@ export async function requestHint(
         deaths: snapshot.deaths,
         lives: snapshot.lives,
         dashReady: snapshot.dashReady,
+        laserFacts: snapshot.levelId === facts.levelId ? facts.lasers ?? [] : [],
         zoneFacts: verifiedZone
           ? { zoneId: verifiedZone.zoneId, hint: verifiedZone.hint }
           : null,
