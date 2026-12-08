@@ -55,11 +55,21 @@ async function levelCards(page: Page) {
   return page.evaluate(() => {
     const game = (window as { __DECODIFY__?: Phaser.Game }).__DECODIFY__;
     const scene = game?.scene.getScene('LevelSelect') as Phaser.Scene & {
-      cards: { level: { id: string }; locked: boolean; frame: Phaser.GameObjects.Rectangle }[];
+      cards: {
+        level: { id: string };
+        locked: boolean;
+        frame: Phaser.GameObjects.Rectangle;
+        focusMarker: Phaser.GameObjects.Text;
+      }[];
     };
-    return scene.cards.map(({ level, locked, frame }) => {
+    return scene.cards.map(({ level, locked, frame, focusMarker }) => {
       const { left, right } = frame.getBounds();
-      return { id: level.id, locked, insideCanvas: left >= 0 && right <= scene.scale.width };
+      return {
+        id: level.id,
+        locked,
+        focused: focusMarker.visible,
+        insideCanvas: left >= 0 && right <= scene.scale.width,
+      };
     });
   });
 }
@@ -77,13 +87,36 @@ test('judge shortcut unlocks every card and opens the final stage on a narrow sc
   expect(cards.map(({ locked }) => locked)).toEqual([false, ...cards.slice(1).map(() => true)]);
   expect(cards.length).toBeGreaterThan(1);
   expect(cards.every(({ insideCanvas }) => insideCanvas)).toBe(true);
+  expect(cards.filter(({ focused }) => focused).map(({ id }) => id)).toEqual([cards[0].id]);
+
+  await page.keyboard.press('ArrowLeft');
+  const lastId = cards.at(-1)?.id;
+  await expect
+    .poll(async () => (await levelCards(page)).filter(({ focused }) => focused).map(({ id }) => id))
+    .toEqual([lastId]);
+  await page.keyboard.press('Enter');
+  expect(await activeScenes(page)).toContain('LevelSelect');
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const scene = window.__DECODIFY__?.scene.getScene('LevelSelect') as Phaser.Scene & {
+          selectionStatus: Phaser.GameObjects.Text;
+        };
+        return scene.selectionStatus.text;
+      }),
+    )
+    .toContain('Locked');
 
   await page.keyboard.press('u');
   await expect
     .poll(() => levelCards(page))
-    .toEqual(cards.map((card) => ({ ...card, locked: false })));
+    .toEqual(cards.map((card) => ({ ...card, locked: false, focused: card.id === lastId })));
 
-  await page.keyboard.press(String(cards.length));
+  await page.keyboard.press('ArrowRight');
+  await expect.poll(async () => (await levelCards(page))[0].focused).toBe(true);
+  await page.keyboard.press('ArrowLeft');
+  await expect.poll(async () => (await levelCards(page)).at(-1)?.focused).toBe(true);
+  await page.keyboard.press('Space');
   await expect.poll(() => activeScenes(page)).toContain('Game');
   await expect
     .poll(() =>
@@ -101,12 +134,74 @@ test('boots, starts 1-1, and survives movement input', async ({ page }) => {
   const errors = collectErrors(page);
   await bootToLevel(page);
 
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const scene = window.__DECODIFY__?.scene.getScene('Hud') as Phaser.Scene & {
+          toast: Phaser.GameObjects.Text;
+        };
+        const bar = scene.children
+          .getAll()
+          .find((object) => object.type === 'Rectangle') as Phaser.GameObjects.Rectangle;
+        return {
+          belowBar: scene.toast.getBounds().top >= bar.getBounds().bottom,
+          shown: Boolean(scene.toast.text) && scene.toast.alpha > 0,
+        };
+      }),
+    )
+    .toEqual({ belowBar: true, shown: true });
+
   await page.keyboard.down('ArrowRight');
   await page.waitForTimeout(350);
   await page.keyboard.press('Space');
   await page.waitForTimeout(350);
   await page.keyboard.up('ArrowRight');
 
+  await page.keyboard.press('Escape');
+  await expect.poll(() => activeScenes(page)).toContain('Pause');
+  await page.keyboard.press('Escape');
+  await expect.poll(() => activeScenes(page)).not.toContain('Pause');
+  await expect.poll(() => activeScenes(page)).toContain('Game');
+
+  expect(errors, errors.join('\n')).toEqual([]);
+});
+
+test('game over makes Retry the default keyboard action', async ({ page }) => {
+  const errors = collectErrors(page);
+  await bootToLevel(page);
+
+  for (const hearts of ['♥♥♡', '♥♡♡', '♡♡♡']) {
+    await page.evaluate(() => {
+      const game = (window as { __DECODIFY__?: any }).__DECODIFY__;
+      const scene = game.scene.getScene('Game');
+      const spike = scene.groups.hazards.getChildren()[0];
+      scene.player.body.reset(spike.x, spike.y);
+    });
+    if (hearts === '♡♡♡') break;
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const game = (window as { __DECODIFY__?: any }).__DECODIFY__;
+          const scene = game.scene.getScene('Game');
+          return scene.dying ? null : game.scene.getScene('Hud').livesText.text;
+        }),
+      )
+      .toBe(hearts);
+  }
+
+  await expect.poll(() => activeScenes(page)).toContain('Result');
+  await page.keyboard.press('Enter');
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const game = (window as { __DECODIFY__?: any }).__DECODIFY__;
+        return game.scene.isActive('Game') && game.scene.isActive('Hud')
+          ? game.scene.getScene('Hud').livesText.text
+          : null;
+      }),
+    )
+    .toBe('♥♥♥');
+  await expect.poll(() => activeScenes(page)).not.toContain('LevelSelect');
   expect(errors, errors.join('\n')).toEqual([]);
 });
 

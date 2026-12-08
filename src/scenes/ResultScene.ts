@@ -83,36 +83,33 @@ export class ResultScene extends Phaser.Scene {
         .setDepth(DEPTH.overlay);
     }
 
-    if (complete && next) {
-      new Button(this, GAME.WIDTH / 2, 392, `Next: ${next.name}`, {
-        primary: true,
-        onClick: () => this.startNext(next.id),
-      });
-      new Button(this, GAME.WIDTH / 2, 452, 'Retry this level', { onClick: () => this.retry() });
-    } else {
-      new Button(this, GAME.WIDTH / 2, 392, complete ? 'Back to level select' : 'Try again', {
-        primary: !complete,
-        onClick: () => (complete ? this.toSelect() : this.retry()),
-      });
-      new Button(this, GAME.WIDTH / 2, 452, 'Level select', { onClick: () => this.toSelect() });
-    }
+    const primaryAction = !complete
+      ? { label: 'Retry this level', run: () => this.retry() }
+      : next
+        ? { label: `Next: ${next.name}`, run: () => this.startNext(next.id) }
+        : { label: 'Back to level select', run: () => this.toSelect() };
+
+    new Button(this, GAME.WIDTH / 2, 392, primaryAction.label, {
+      width: 340,
+      primary: true,
+      onClick: primaryAction.run,
+    }).setSelected(true);
+    new Button(this, GAME.WIDTH / 2, 452, complete ? 'Retry this level' : 'Level select', {
+      onClick: complete ? () => this.retry() : () => this.toSelect(),
+    });
 
     this.add
       .text(
         GAME.WIDTH / 2,
         GAME.HEIGHT - 26,
-        complete && next
-          ? 'ENTER  next      R  retry      ESC  level select'
-          : 'ENTER / ESC  level select      R  retry',
-        { fontFamily: GAME.MONO, fontSize: '12px', color: '#c9d6e8' },
+        'Enter / Space  Confirm    •    R  Retry    •    Esc  Level select',
+        { fontFamily: GAME.MONO, fontSize: '15px', color: '#e9f2ff' },
       )
       .setOrigin(0.5)
       .setDepth(DEPTH.overlay);
 
-    this.input.keyboard?.on('keydown-ENTER', () => {
-      if (complete && next) this.startNext(next.id);
-      else this.toSelect();
-    });
+    this.input.keyboard?.on('keydown-ENTER', primaryAction.run);
+    this.input.keyboard?.on('keydown-SPACE', primaryAction.run);
     this.input.keyboard?.on('keydown-ESC', () => this.toSelect());
     this.input.keyboard?.on('keydown-R', () => this.retry());
   }
