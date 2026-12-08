@@ -32,12 +32,12 @@ Integration owns submission. Named teammate assignments and starter launch repor
 | Combined build | `npm.cmd run check` passed in the isolated four-level checkout. Four levels validated without warnings, 25 unit tests passed, and Vite built successfully with a bundle-size warning. |
 | Production browser smoke | Chromium verified all four card bounds at 390 × 700, keyboard focus and locked states, `U`, and Space launch. The HUD hint, pause/resume, and retry action passed. A mobile browser also verified tap-to-play, touch jump, and tap pause/resume. |
 | Starter recording and retry | The local QA clip shows boot, gameplay, pause, resume, and restart without browser errors. A separate browser run also verified lethal contact and automatic retry. |
-| Final `npm.cmd run check` and `npm.cmd run test:e2e` | Pending the tested release commit. Browser smoke covers menu and progression wiring. |
-| Natural progression | Relay Yard and both Signal Tower relay orders reached Result with normal keyboard inputs and default physics when selected with the judge shortcut. A continuous keyboard run from a fresh save is pending. |
+| Candidate checks | `npm.cmd run check` and `npm.cmd run test:e2e` both exited 0 on `201fcef`. Four Chromium tests passed, including fresh-save completion wiring for all four levels with simulated goal contact. The final freeze commit still needs both checks. |
+| Natural progression | A separate continuous run passed 1-1 through 1-4 from a fresh save with normal keyboard input, default physics, and no judge shortcut. Both Signal Tower relay orders also passed in separate runs. |
 | Relay and attempt state | Passed in a fixture room for closed and open collision, channel isolation, repeat contact, both switch orders, pause and resume, restart, and hazard death with reset. Repeat these checks on the shipped routes and verify stage exit clears the attempt. |
 | Judge access and readability | Both added stages launched using `U` from fresh profiles. Recheck muted readability after the Art handoff. |
 | Final README | Updated stages, mechanics, controls, and credits for the current cave build. Final Foundry asset credits are pending Art. The chapter runs offline without runtime AI. |
-| Release SHA, source URL, video URL, independent access check, receipt | Pending a combined release. Have Levels open the source and video with judging access and verify the commit and recording before hand-in. |
+| Release SHA, source URL, video URL, independent access check, receipt | The tested cave build has a local captioned demo at `foundry-qa.local/decodify-signal-foundry-preview.webm` (2:23). Freeze, published links, Levels’ independent access check, and the submission receipt are pending. |
 
 ## Demo and submission
 
