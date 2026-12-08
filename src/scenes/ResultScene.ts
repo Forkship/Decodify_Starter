@@ -5,6 +5,7 @@ import { getLevel, nextLevel } from '@/levels/worlds';
 import { gameState } from '@/systems/GameState';
 import { save } from '@/systems/SaveManager';
 import { Button } from '@/ui/Button';
+import { formatTime } from '@/utils/time';
 import type { RunResult } from '@/types';
 
 /** End-of-level / game-over screen. */
@@ -27,12 +28,26 @@ export class ResultScene extends Phaser.Scene {
       .setOrigin(0)
       .setDepth(DEPTH.background);
 
+    if (complete) {
+      this.createComplete(data, level?.name ?? data.levelId, next?.id, next?.name, best);
+    } else {
+      this.createGameOver(data, level?.name ?? data.levelId);
+    }
+  }
+
+  private createComplete(
+    data: RunResult,
+    levelName: string,
+    nextId: string | undefined,
+    nextName: string | undefined,
+    best: ReturnType<typeof save.bestFor>,
+  ): void {
     this.add
-      .text(GAME.WIDTH / 2, 118, complete ? 'LEVEL COMPLETE' : 'GAME OVER', {
+      .text(GAME.WIDTH / 2, 98, 'LEVEL COMPLETE', {
         fontFamily: GAME.FONT,
         fontSize: '54px',
         fontStyle: 'bold',
-        color: complete ? '#b7f0c8' : '#ffb4b4',
+        color: '#b7f0c8',
         stroke: '#0b1220',
         strokeThickness: 8,
       })
@@ -40,7 +55,7 @@ export class ResultScene extends Phaser.Scene {
       .setDepth(DEPTH.overlay);
 
     this.add
-      .text(GAME.WIDTH / 2, 172, level?.name ?? data.levelId, {
+      .text(GAME.WIDTH / 2, 152, levelName, {
         fontFamily: GAME.FONT,
         fontSize: '20px',
         color: '#eaf3ff',
@@ -48,16 +63,14 @@ export class ResultScene extends Phaser.Scene {
       .setOrigin(0.5)
       .setDepth(DEPTH.overlay);
 
-    const lines = complete
-      ? [
-          `Coins collected   ${data.coins}`,
-          `Score             ${data.score}`,
-          `Lives remaining   ${data.lives}`,
-        ]
-      : [`Coins collected   ${data.coins}`, `Score             ${data.score}`];
+    const lines = [
+      `Coins collected   ${data.coins}`,
+      `Score             ${data.score}`,
+      `Lives remaining   ${data.lives}`,
+    ];
 
     this.add
-      .text(GAME.WIDTH / 2, 236, lines.join('\n'), {
+      .text(GAME.WIDTH / 2, 196, lines.join('\n'), {
         fontFamily: GAME.MONO,
         fontSize: '17px',
         color: '#dbe7ff',
@@ -67,11 +80,51 @@ export class ResultScene extends Phaser.Scene {
       .setOrigin(0.5, 0)
       .setDepth(DEPTH.overlay);
 
-    if (complete && best) {
+    this.add
+      .text(GAME.WIDTH / 2, 290, `Time   ${formatTime(gameState.levelTimeMs)}`, {
+        fontFamily: GAME.MONO,
+        fontSize: '17px',
+        color: '#dbe7ff',
+      })
+      .setOrigin(0.5)
+      .setDepth(DEPTH.overlay);
+
+    if (best?.timeMs !== undefined) {
+      this.add
+        .text(GAME.WIDTH / 2, 314, `Best   ${formatTime(best.timeMs)}`, {
+          fontFamily: GAME.MONO,
+          fontSize: '17px',
+          color: '#dbe7ff',
+        })
+        .setOrigin(0.5)
+        .setDepth(DEPTH.overlay);
+    }
+
+    if (best?.timeMs !== undefined && best.timeMs === gameState.levelTimeMs) {
+      const newBest = this.add
+        .text(GAME.WIDTH / 2, 340, 'NEW BEST!', {
+          fontFamily: GAME.FONT,
+          fontSize: '20px',
+          fontStyle: 'bold',
+          color: '#FFC857',
+        })
+        .setOrigin(0.5)
+        .setDepth(DEPTH.overlay);
+      this.tweens.add({
+        targets: newBest,
+        scale: 1.12,
+        duration: 420,
+        yoyo: true,
+        repeat: -1,
+        ease: 'Sine.easeInOut',
+      });
+    }
+
+    if (best) {
       this.add
         .text(
           GAME.WIDTH / 2,
-          316,
+          366,
           `best on this level   ${best.coins} coins  ·  ${best.score} pts`,
           {
             fontFamily: GAME.MONO,
@@ -83,25 +136,25 @@ export class ResultScene extends Phaser.Scene {
         .setDepth(DEPTH.overlay);
     }
 
-    if (complete && next) {
-      new Button(this, GAME.WIDTH / 2, 392, `Next: ${next.name}`, {
+    if (nextId && nextName) {
+      new Button(this, GAME.WIDTH / 2, 408, `Next: ${nextName}`, {
         primary: true,
-        onClick: () => this.startNext(next.id),
+        onClick: () => this.startNext(nextId),
       });
-      new Button(this, GAME.WIDTH / 2, 452, 'Retry this level', { onClick: () => this.retry() });
+      new Button(this, GAME.WIDTH / 2, 466, 'Retry this level', { onClick: () => this.retry() });
     } else {
-      new Button(this, GAME.WIDTH / 2, 392, complete ? 'Back to level select' : 'Try again', {
-        primary: !complete,
-        onClick: () => (complete ? this.toSelect() : this.retry()),
+      new Button(this, GAME.WIDTH / 2, 408, 'Back to level select', {
+        primary: true,
+        onClick: () => this.toSelect(),
       });
-      new Button(this, GAME.WIDTH / 2, 452, 'Level select', { onClick: () => this.toSelect() });
+      new Button(this, GAME.WIDTH / 2, 466, 'Level select', { onClick: () => this.toSelect() });
     }
 
     this.add
       .text(
         GAME.WIDTH / 2,
-        GAME.HEIGHT - 26,
-        complete && next
+        GAME.HEIGHT - 24,
+        nextId
           ? 'ENTER  next      R  retry      ESC  level select'
           : 'ENTER / ESC  level select      R  retry',
         { fontFamily: GAME.MONO, fontSize: '12px', color: '#c9d6e8' },
@@ -110,9 +163,67 @@ export class ResultScene extends Phaser.Scene {
       .setDepth(DEPTH.overlay);
 
     this.input.keyboard?.on('keydown-ENTER', () => {
-      if (complete && next) this.startNext(next.id);
+      if (nextId) this.startNext(nextId);
       else this.toSelect();
     });
+    this.input.keyboard?.on('keydown-ESC', () => this.toSelect());
+    this.input.keyboard?.on('keydown-R', () => this.retry());
+  }
+
+  private createGameOver(data: RunResult, levelName: string): void {
+    this.add
+      .text(GAME.WIDTH / 2, 118, 'GAME OVER', {
+        fontFamily: GAME.FONT,
+        fontSize: '54px',
+        fontStyle: 'bold',
+        color: '#ffb4b4',
+        stroke: '#0b1220',
+        strokeThickness: 8,
+      })
+      .setOrigin(0.5)
+      .setDepth(DEPTH.overlay);
+
+    this.add
+      .text(GAME.WIDTH / 2, 172, levelName, {
+        fontFamily: GAME.FONT,
+        fontSize: '20px',
+        color: '#eaf3ff',
+      })
+      .setOrigin(0.5)
+      .setDepth(DEPTH.overlay);
+
+    this.add
+      .text(
+        GAME.WIDTH / 2,
+        236,
+        [`Coins collected   ${data.coins}`, `Score             ${data.score}`].join('\n'),
+        {
+          fontFamily: GAME.MONO,
+          fontSize: '17px',
+          color: '#dbe7ff',
+          align: 'center',
+          lineSpacing: 8,
+        },
+      )
+      .setOrigin(0.5, 0)
+      .setDepth(DEPTH.overlay);
+
+    new Button(this, GAME.WIDTH / 2, 392, 'Try again', {
+      primary: true,
+      onClick: () => this.retry(),
+    });
+    new Button(this, GAME.WIDTH / 2, 452, 'Level select', { onClick: () => this.toSelect() });
+
+    this.add
+      .text(GAME.WIDTH / 2, GAME.HEIGHT - 26, 'ENTER / ESC  level select      R  retry', {
+        fontFamily: GAME.MONO,
+        fontSize: '12px',
+        color: '#c9d6e8',
+      })
+      .setOrigin(0.5)
+      .setDepth(DEPTH.overlay);
+
+    this.input.keyboard?.on('keydown-ENTER', () => this.toSelect());
     this.input.keyboard?.on('keydown-ESC', () => this.toSelect());
     this.input.keyboard?.on('keydown-R', () => this.retry());
   }

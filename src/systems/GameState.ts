@@ -26,6 +26,7 @@ class GameState {
   startLevel(levelId: string): void {
     this.currentLevelId = levelId;
     this.levelCoins = 0;
+    this.levelTimeMs = 0;
   }
 
   addCoin(): void {
@@ -53,6 +54,16 @@ class GameState {
     this.score = 0;
     this.levelCoins = 0;
     this.currentLevelId = '';
+    this.levelTimeMs = 0;
+  }
+
+  /** Elapsed time for the current level attempt, in milliseconds. */
+  levelTimeMs = 0;
+
+  /** Advance the level timer. Ignores non-finite or negative deltas. */
+  tick(deltaMs: number): void {
+    if (!Number.isFinite(deltaMs) || deltaMs < 0) return;
+    this.levelTimeMs += deltaMs;
   }
 }
 

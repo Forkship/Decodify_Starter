@@ -123,6 +123,7 @@ export class GameScene extends Phaser.Scene {
     this.physics.world.gravity.y = TUNING.gravity;
 
     if (this.finished || this.dying) return;
+    gameState.tick(delta);
 
     this.player.update(time, delta);
     this.carryRiders();
@@ -257,6 +258,7 @@ export class GameScene extends Phaser.Scene {
     save.recordBest(this.levelDef.id, {
       coins: gameState.levelCoins,
       score: gameState.score,
+      timeMs: gameState.levelTimeMs,
     });
 
     const next = nextLevel(this.levelDef.id);
