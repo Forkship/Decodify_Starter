@@ -4,6 +4,7 @@ import { TUNING } from '@/config/physics';
 import { resolveTheme } from '@/config/theme';
 import { createBackground } from '@/core/background';
 import { bus } from '@/core/EventBus';
+import { playSfx } from '@/core/sfx';
 import { TEX } from '@/core/textures';
 import { createPlayer } from '@/content/player';
 import type { Coin } from '@/entities/Coin';
@@ -193,6 +194,7 @@ export class GameScene extends Phaser.Scene {
 
   private handleCoin(coin: Coin): void {
     if (!coin.collect()) return;
+    playSfx('coin');
     gameState.addCoin();
     this.burst(coin.x, coin.y, 0xffd166, 6);
   }
@@ -206,6 +208,7 @@ export class GameScene extends Phaser.Scene {
     if (stomping) {
       enemy.kill();
       player.bounce();
+      playSfx('stomp');
       gameState.addScore(enemy.points);
       this.burst(enemy.x, enemy.y, 0x9a6cff, 8);
       this.cameras.main.shake(70, 0.0035);
@@ -213,6 +216,7 @@ export class GameScene extends Phaser.Scene {
     }
 
     if (!player.hurt(enemy.x, this.time.now)) return;
+    playSfx('hurt');
     this.burst(player.x, player.y, 0xff6b6b, 5);
     if (!gameState.loseLife()) this.gameOver();
   }
@@ -233,6 +237,7 @@ export class GameScene extends Phaser.Scene {
     this.dying = true;
 
     this.player.kill();
+    playSfx('hurt');
     const alive = gameState.loseLife();
     this.cameras.main.shake(140, 0.009);
 
@@ -250,6 +255,7 @@ export class GameScene extends Phaser.Scene {
   private completeLevel(): void {
     if (this.finished || this.dying) return;
     this.finished = true;
+    playSfx('win');
 
     this.player.body.setVelocity(0, 0);
     this.player.body.enable = false;
