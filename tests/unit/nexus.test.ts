@@ -39,7 +39,12 @@ function deferred<T>(): { promise: Promise<T>; resolve: (value: T) => void } {
   return { promise, resolve };
 }
 
+let fakeTime = 0;
+
 beforeEach(() => {
+  vi.useFakeTimers();
+  fakeTime += 100_000;
+  vi.setSystemTime(fakeTime);
   resetHintState();
   vi.mocked(ask).mockReset();
 });
@@ -125,7 +130,8 @@ describe('getOfflineHint', () => {
       const levelFacts = getLevelFacts(levelId);
       const hint = getOfflineHint(snapshot({ levelId, zoneId: undefined }), levelFacts);
 
-      expect(hint).toContain('Laser reminder');
+      expect(hint).toContain('avoid crossing during the 350ms warning');
+      expect(hint).toContain('cross only while inactive');
       expect(hint).toContain('350ms');
       expect(hint.length).toBeLessThanOrEqual(160);
     }
@@ -137,17 +143,41 @@ describe('getOfflineHint', () => {
     }
   });
 
+  it('includes the verified Q controls, phase colors, NPCs, hazards, and coordinates', () => {
+    expect(LEVEL_FACTS['1-1'].defaultHint).toContain('NORMAL (cyan)');
+    expect(LEVEL_FACTS['1-1'].defaultHint).toContain('CORRUPTED (violet)');
+    expect(LEVEL_FACTS['1-1'].defaultHint).toContain('250ms cooldown');
+
+    const levelHints = (levelId: string) =>
+      LEVEL_FACTS[levelId].zones.map((zone) => zone.hint).join(' ');
+
+    expect(levelHints('1-1')).toContain('BOOT-GUIDE at x3,y14');
+    expect(levelHints('1-1')).toContain('spikes at x31-32,y14');
+    expect(levelHints('1-2')).toContain('Keeper x5,y14');
+    expect(levelHints('1-2')).toContain('moving x22,y13');
+    expect(levelHints('1-2')).toContain('spikes x44-45,y14');
+    expect(levelHints('1-3')).toContain('NEXUS-ECHO at x4,y11');
+    expect(levelHints('1-3')).toContain('spring x33,y7');
+    expect(levelHints('1-3')).toContain('spikes x26-27,y12');
+    expect(levelHints('1-4')).toContain('VAULT-GUARD x4,y11');
+    expect(levelHints('1-4')).toContain('Spring x33,y6');
+    expect(levelHints('1-4')).toContain('spike x42,y12');
+  });
+
   it('keeps the existing phase-platform facts', () => {
     const expectedHints: Record<string, string[]> = {
       '1-1': ['Normal platform x16', 'corrupted platform x20'],
-      '1-2': ['Corrupted platform x19', 'Normal platform at x41', 'Corrupted x52'],
-      '1-3': ['corrupted platform x10', 'normal x14', 'corrupted x21', 'normal x29', 'corrupted platform x33'],
+      '1-2': ['Corrupted platform x19', 'normal x41,y12', 'Corrupted platform x52'],
+      '1-3': ['corrupted platform x10', 'Normal x14', 'corrupted x21', 'Normal x29', 'corrupted x33'],
       '1-4': ['corrupted x10', 'normal x15', 'corrupted x24', 'normal x31', 'corrupted x38', 'normal x44'],
     };
 
     for (const [levelId, expected] of Object.entries(expectedHints)) {
-      const zoneHints = getLevelFacts(levelId).zones.map((zone) => zone.hint).join(' ');
-      for (const fact of expected) expect(zoneHints).toContain(fact);
+      const zoneHints = getLevelFacts(levelId).zones
+        .map((zone) => zone.hint)
+        .join(' ')
+        .toLowerCase();
+      for (const fact of expected) expect(zoneHints).toContain(fact.toLowerCase());
     }
   });
 
@@ -184,6 +214,7 @@ describe('requestHint', () => {
     expect(prompt).toContain('ONE short gameplay hint');
     expect(prompt).toContain('under 140 characters');
     expect(prompt).toContain('Do not invent mechanics');
+    expect(prompt).toContain('do not cross during the 350ms warning or active phase');
     expect(prompt).toContain('"zoneFacts":{"zoneId":"bridge","hint":"The bridge is ahead."}');
     expect(prompt).not.toContain('"coins"');
     expect(prompt).not.toContain('"score"');
@@ -203,6 +234,8 @@ describe('requestHint', () => {
     expect(prompt).toContain('"laserFacts"');
     expect(prompt).toContain('"x":16,"y":11,"periodMs":2400,"activeMs":900');
     expect(prompt).toContain('"warningMs":350,"warningIsSafe":true,"onlyActiveDamages":true');
+    expect(prompt).toContain('"levelFacts":"Q swaps NORMAL (cyan) and CORRUPTED (violet)');
+    expect(prompt).toContain('cross only while inactive');
   });
 
   it('falls back when the client returns null', async () => {
@@ -233,8 +266,8 @@ describe('requestHint', () => {
   });
 
   it('returns the offline hint after the UX timeout', async () => {
-    vi.useFakeTimers();
-    vi.mocked(ask).mockReturnValue(new Promise<string | null>(() => {}));
+    const pending = deferred<string | null>();
+    vi.mocked(ask).mockReturnValue(pending.promise);
 
     const result = requestHint(snapshot(), facts);
     await vi.advanceTimersByTimeAsync(7_000);
@@ -243,6 +276,18 @@ describe('requestHint', () => {
       text: 'Look around before moving on.',
       source: 'offline',
     });
+
+    pending.resolve('Late hint.');
+    await Promise.resolve();
+    await Promise.resolve();
+    await vi.advanceTimersByTimeAsync(18_001);
+    vi.mocked(ask).mockResolvedValueOnce('Fresh hint.');
+
+    await expect(requestHint(snapshot(), facts)).resolves.toEqual({
+      text: 'Fresh hint.',
+      source: 'live',
+    });
+    expect(ask).toHaveBeenCalledTimes(2);
   });
 
   it('does not start a duplicate request while one is in flight', async () => {
@@ -261,7 +306,6 @@ describe('requestHint', () => {
   });
 
   it('rate limits new live requests to one per 25 seconds', async () => {
-    vi.useFakeTimers();
     vi.mocked(ask).mockResolvedValue('A live hint.');
 
     await requestHint(snapshot({ zoneId: 'bridge' }), facts);
@@ -279,6 +323,30 @@ describe('requestHint', () => {
     expect(ask).toHaveBeenCalledTimes(2);
   });
 
+  it('keeps the rate limit across resets and level transitions', async () => {
+    vi.mocked(ask).mockResolvedValue('A live hint.');
+    await requestHint(snapshot({ zoneId: 'bridge' }), facts);
+
+    resetHintState();
+    const nextLevelFacts = getLevelFacts('1-2');
+    const nextLevelSnapshot = snapshot({ levelId: '1-2', zoneId: undefined });
+    await expect(requestHint(nextLevelSnapshot, nextLevelFacts)).resolves.toMatchObject({
+      source: 'offline',
+    });
+    await vi.advanceTimersByTimeAsync(24_999);
+    await expect(requestHint(nextLevelSnapshot, nextLevelFacts)).resolves.toMatchObject({
+      source: 'offline',
+    });
+    expect(ask).toHaveBeenCalledTimes(1);
+
+    await vi.advanceTimersByTimeAsync(1);
+    await expect(requestHint(nextLevelSnapshot, nextLevelFacts)).resolves.toEqual({
+      text: 'A live hint.',
+      source: 'live',
+    });
+    expect(ask).toHaveBeenCalledTimes(2);
+  });
+
   it('returns cached live hints for the same level and zone', async () => {
     vi.mocked(ask).mockResolvedValue('A live hint.');
 
@@ -290,6 +358,25 @@ describe('requestHint', () => {
     expect(ask).toHaveBeenCalledTimes(1);
   });
 
+  it('does not reuse cached hints when prompt snapshot context changes', async () => {
+    vi.mocked(ask).mockResolvedValue('A live hint.');
+    await requestHint(snapshot({ zoneId: 'bridge' }), facts);
+
+    const changedSnapshots: Partial<PlayerSnapshot>[] = [
+      { phase: 'corrupted' },
+      { lives: 2 },
+      { deaths: 1 },
+      { dashReady: false },
+    ];
+    for (const changes of changedSnapshots) {
+      await expect(
+        requestHint(snapshot({ zoneId: 'bridge', ...changes }), facts),
+      ).resolves.toMatchObject({ source: 'offline' });
+    }
+
+    expect(ask).toHaveBeenCalledTimes(1);
+  });
+
   it('ignores a reply that finishes after reset', async () => {
     const pending = deferred<string | null>();
     vi.mocked(ask).mockReturnValue(pending.promise);
@@ -297,12 +384,22 @@ describe('requestHint', () => {
     const result = requestHint(snapshot(), facts);
     await Promise.resolve();
     resetHintState();
+    await expect(requestHint(snapshot(), facts)).resolves.toMatchObject({ source: 'offline' });
+    expect(ask).toHaveBeenCalledTimes(1);
     pending.resolve('Stale hint.');
 
     await expect(result).resolves.toEqual({
       text: 'Look around before moving on.',
       source: 'offline',
     });
+
+    await vi.advanceTimersByTimeAsync(25_001);
+    vi.mocked(ask).mockResolvedValueOnce('Fresh hint.');
+    await expect(requestHint(snapshot(), facts)).resolves.toEqual({
+      text: 'Fresh hint.',
+      source: 'live',
+    });
+    expect(ask).toHaveBeenCalledTimes(2);
   });
 
   it('ignores a reply after the player changes levels', async () => {

@@ -43,8 +43,19 @@ export interface PlayerSnapshot {
 
 export interface LevelFacts {
   levelId: string;
-  zones: { zoneId: string; hint: string }[];
+  zones: { zoneId: string; hint: string; xMin?: number; xMax?: number }[];
   defaultHint: string;
+  lasers?: LaserFact[];
+}
+
+export interface LaserFact {
+  x: number;
+  y: number;
+  periodMs: number;
+  activeMs: number;
+  warningMs: number;
+  warningIsSafe: true;
+  onlyActiveDamages: true;
 }
 
 export type HintSource = 'live' | 'offline';
@@ -104,7 +115,7 @@ The existing typed bus events in `src/types.ts` are:
 | `coins:changed` | `{ coins: number }` | Refresh the snapshot's run coin count. |
 | `lives:changed` | `{ lives: number }` | Refresh remaining lives; useful for low-life hints. |
 | `score:changed` | `{ score: number }` | Refresh score for the snapshot/result UI. |
-| `level:started` | `{ levelId: string; name: string; hint?: string; lives: number; coins: number; score: number }` | Set the level context and elapsed-time origin; reset hint state on restart or level entry. |
+| `level:started` | `{ levelId: string; name: string; hint?: string; lives: number; coins: number; score: number }` | Set level context and elapsed-time origin; reset hint state on restart or transition, without requesting a hint. |
 | `level:complete` | `{ levelId: string; coins: number; score: number; lives: number }` | Stop hint prompts and optionally show final analytics. |
 | `game:over` | `{ levelId: string; coins: number; score: number }` | Declared in `GameEvents`, but the current game does not emit it yet. Person 1 should wire it at game over if consumers need this notification. |
 | `toast` | `{ text: string }` | Existing short-message channel; do not use it as a substitute for the typed AI hint payload. |
@@ -123,21 +134,25 @@ with the counter used to build `PlayerSnapshot`.
 
 ## When to request and reset
 
-Call `requestHint(snapshot, facts)` only from deliberate, bounded triggers:
-
-- an explicit hint key/button press;
-- once on level entry, if the team wants an automatic first hint; or
-- after roughly 2-3 deaths in the same zone.
+Call `requestHint(snapshot, facts)` only when the player presses **H**.
+Do not request automatically on level entry or after a death.
 
 Do not call it from the per-frame update loop. The module allows one live
 request at a time, rate-limits new live requests to one per 25 seconds, and
 returns offline text while busy or rate-limited.
 
-Call `resetHintState()` on a restart and on every level change, before making
-the next hint request. This clears the cache and invalidates outstanding
-replies, so a response from the previous run/level is not shown. Unsubscribe
+Call `resetHintState()` on restart, level transition, player death, and scene
+shutdown. This clears cached hints and invalidates pending replies. It
+intentionally preserves the 25-second rate-limit timestamp and an outstanding
+network request; this prevents restarts or transitions from bypassing the
+limit or starting an overlapping request. A request still pending after the
+7-second UX timeout returns offline, and its late reply is ignored. Unsubscribe
 event handlers when their scene shuts down, following the existing EventBus
 pattern.
+
+Cached live hints are specific to the level, selected zone facts, phase,
+deaths, lives, and dash readiness sent in the prompt. A changed context must
+not reuse a previous live result.
 
 ## UI handoff for Person 3
 
@@ -158,7 +173,8 @@ it as plain text (for example Phaser's normal text object or a DOM
 
 Person 2 should provide one `LevelFacts` record per level. `levelId` must
 match the snapshot's level ID, and every `zoneId` should be the stable ID
-returned for that area by Person 1's zone detection.
+returned for that area by Person 1's zone detection. Keep coordinates and
+object types aligned with the level JSON.
 
 ```ts
 import type { LevelFacts } from '@/ai/nexus';
@@ -166,20 +182,24 @@ import type { LevelFacts } from '@/ai/nexus';
 const facts: LevelFacts = {
   levelId: '1-1',
   zones: [
-    { zoneId: 'bridge', hint: 'The bridge is ahead.' },
+    { zoneId: 'bridge', xMin: 16, xMax: 22, hint: 'Normal platform x16,y13; corrupted x20,y12.' },
     { zoneId: 'upper-path', hint: 'The upper path overlooks the lower route.' },
   ],
-  defaultHint: 'Look around before moving on.',
+  defaultHint: 'Q swaps NORMAL (cyan) and CORRUPTED (violet); phase platforms match phase; 250ms cooldown.',
 };
 ```
 
-Keep hints spoiler-light and factual. Nexus sends only the level ID, zone ID,
-phase, deaths, lives, dash readiness, and the matching verified zone fact to
-the model; it does not send the player's coordinates, score, coin count, API
-key, or personal data.
+Keep hints spoiler-light and factual. The default facts provide the Q swap,
+NORMAL/cyan and CORRUPTED/violet mapping, matching-phase platform rule, and
+250ms cooldown. Zone facts should reflect verified coordinates, hazards, and
+NPCs. Nexus sends only the level ID, zone ID, phase, deaths, lives, dash
+readiness, matching level facts, and verified zone facts to the model; it does
+not send the player's coordinates, score, coin count, API key, or personal
+data.
 
 Levels 1-3 and 1-4 also include `lasers` facts with each laser's `x`, `y`,
 `periodMs`, `activeMs`, `warningMs` (350), `warningIsSafe`, and
-`onlyActiveDamages`. Offline hints remind players that the warning is safe and
-only active lasers damage; the live prompt receives the same verified laser
-facts. Levels 1-1 and 1-2 have no laser facts.
+`onlyActiveDamages`. The warning phase is safe, but hints must advise players
+not to cross during the warning or active phase; cross only while inactive.
+The live prompt receives the verified laser facts. Levels 1-1 and 1-2 have no
+laser facts.
