@@ -5,6 +5,7 @@ import { SEASON_TUNING } from '@/config/seasons';
 import { input } from '@/systems/InputManager';
 import { approach } from '@/utils/math';
 import type { PlayerSpec } from '@/content/player';
+import { playSfx } from '@/core/audio';
 
 export const PLAYER_ANIM = {
   idle: 'player-idle',
@@ -115,9 +116,11 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
         this.buffer = 0;
         this.coyote = 0;
         this.jumpCutDone = false;
+        playSfx(this.scene, 'jump');
       } else if (this.tryAirJump()) {
         this.buffer = 0;
         this.jumpCutDone = false;
+        playSfx(this.scene, 'jump');
       }
     }
 
@@ -164,6 +167,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   springBounce(): void {
     this.body.setVelocityY(-TUNING.springVelocity);
     this.jumpCutDone = false;
+    playSfx(this.scene, 'jump');
   }
 
   /**

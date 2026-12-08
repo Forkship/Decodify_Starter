@@ -5,6 +5,7 @@ import { TEX } from '@/core/textures';
 import { BossProjectile } from '@/entities/BossProjectile';
 import { Enemy } from '@/entities/Enemy';
 import type { GameScene } from '@/scenes/GameScene';
+import { playSfx } from '@/core/audio';
 
 type BossMode = 'attack' | 'stunned';
 
@@ -106,6 +107,7 @@ export class Boss extends Enemy {
     const scene = this.scene as GameScene;
     const target = scene.player;
     if (!target || target.dead) return;
+    playSfx(this.scene, 'boss-attack');
 
     this.shotSide += 1;
     const speed =

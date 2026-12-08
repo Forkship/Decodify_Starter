@@ -9,6 +9,7 @@ import {
   selectableLevels,
   type World,
 } from '@/levels/worlds';
+import { MUSIC, playMusic, unlockAudio } from '@/core/audio';
 import { MenuBackdrop } from '@/ui/menuBackdrop';
 import { MenuButton } from '@/ui/MenuButton';
 import { addHeading, groundHeight, MENU, MENU_FONT, uiScale } from '@/ui/menuTheme';
@@ -95,6 +96,10 @@ export class LevelSelectScene extends Phaser.Scene {
     this.hardcoreText = undefined;
 
     this.backdrop = new MenuBackdrop(this, w, h);
+    unlockAudio(this);
+    playMusic(this, MUSIC.level, 0.32);
+    this.input.once('pointerdown', () => unlockAudio(this));
+    this.input.keyboard?.once('keydown', () => unlockAudio(this));
 
     const u = uiScale(w, h);
     const groundY = h - groundHeight(h);

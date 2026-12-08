@@ -1,9 +1,12 @@
 ﻿import Phaser from 'phaser';
 import { GAME, SCENES } from '@/config/game';
 import { PLAYER_SPEC } from '@/content/player';
+import { selectableLevels } from '@/levels/worlds';
+import { gameState } from '@/systems/GameState';
 import { addHintBar } from '@/ui/CreamPanel';
 import { MenuButton } from '@/ui/MenuButton';
 import { uiScale } from '@/ui/menuTheme';
+import { MUSIC, playMusic, unlockAudio } from '@/core/audio';
 
 interface Cloud {
   container: Phaser.GameObjects.Container;
@@ -78,6 +81,11 @@ export class TitleScene extends Phaser.Scene {
     this.menuButtons = [];
     this.selectedMenuIndex = 0;
     this.cameras.main.setBackgroundColor('#85d6e8');
+
+    unlockAudio(this);
+    playMusic(this, MUSIC.level, 0.32);
+    this.input.once('pointerdown', () => unlockAudio(this));
+    this.input.keyboard?.once('keydown', () => unlockAudio(this));
 
     this.drawSkyGradient(w, h);
     this.drawSunGlow(w, h);
@@ -501,7 +509,10 @@ export class TitleScene extends Phaser.Scene {
   }
 
   private startNewGame(): void {
-    this.scene.start(SCENES.LEVEL_SELECT);
+    const first = selectableLevels(1)[0];
+    const levelId = first?.id ?? '1-1';
+    gameState.startRun(levelId);
+    this.scene.start(SCENES.GAME, { levelId });
   }
 
   private exitGame(): void {

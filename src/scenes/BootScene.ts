@@ -4,6 +4,7 @@ import { loadTuningOverrides } from '@/config/physics';
 import { registerAnimations } from '@/core/animations';
 import { createGameTextures } from '@/core/textures';
 import { PLAYER_SPEC } from '@/content/player';
+import { MUSIC } from '@/core/audio';
 
 /**
  * Boot: build the generated art and restore tuning, then move on.
@@ -44,6 +45,10 @@ export class PreloadScene extends Phaser.Scene {
     this.load.image('card-autumn', 'cards/autumn.png');
     this.load.image('card-winter', 'cards/winter.png');
     this.load.image('ui-panel', 'ui/panel.png');
+
+    // Music (SFX are synthesized in code so no extra files are required).
+    this.load.audio(MUSIC.level, 'audio/level.mp3');
+    this.load.audio(MUSIC.boss, 'audio/boss.mp3');
 
     // Seasonal NPC portraits (32x32). Used automatically by npc.keeper.
     this.load.image('npc-spring', 'assets/npc_assets/npc_spring_32x32.png');

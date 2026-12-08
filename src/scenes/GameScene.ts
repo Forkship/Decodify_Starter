@@ -11,6 +11,7 @@ import { createBackground } from '@/core/background';
 import { bus } from '@/core/EventBus';
 import { TEX } from '@/core/textures';
 import { createPlayer } from '@/content/player';
+import { MUSIC, playMusic, playSfx, unlockAudio } from '@/core/audio';
 import type { Coin } from '@/entities/Coin';
 import type { Enemy } from '@/entities/Enemy';
 import { Boss } from '@/entities/enemies/Boss';
@@ -130,6 +131,18 @@ export class GameScene extends Phaser.Scene {
     this.boss = this.groups.enemies
       .getChildren()
       .find((child): child is Boss => child instanceof Boss);
+
+    const musicKey = this.boss ? MUSIC.boss : MUSIC.level;
+    const musicVolume = this.boss ? 0.34 : 0.3;
+    playMusic(this, musicKey, musicVolume);
+    this.input.once('pointerdown', () => {
+      unlockAudio(this);
+      playMusic(this, musicKey, musicVolume);
+    });
+    this.input.keyboard?.once('keydown', () => {
+      unlockAudio(this);
+      playMusic(this, musicKey, musicVolume);
+    });
 
     this.seasonSystem = new SeasonSystem(this, def.season ?? 'spring');
 
@@ -341,6 +354,7 @@ export class GameScene extends Phaser.Scene {
     }
 
     gameState.addCoin();
+    playSfx(this, 'pickup');
     this.burst(coin.x, coin.y, 0xffd166, 6);
   }
 
@@ -356,6 +370,7 @@ export class GameScene extends Phaser.Scene {
         player.bounce();
         gameState.addScore(150);
         this.burst(enemy.x, enemy.y, 0x9a6cff, 10);
+        playSfx(this, 'boss-hit');
         // Index with the hit that just landed, not the HP that remains.
         const phase = BOSS_TUNING.phases[boss.maxHp - boss.hp - 1];
         if (phase) this.flipBossSeason(phase);
@@ -376,6 +391,7 @@ export class GameScene extends Phaser.Scene {
       gameState.addScore(enemy.points);
       this.burst(enemy.x, enemy.y, 0x9a6cff, 8);
       this.cameras.main.shake(70, 0.0035);
+      playSfx(this, 'stomp');
       return;
     }
 
@@ -413,6 +429,7 @@ export class GameScene extends Phaser.Scene {
     }
 
     gameState.addScore(40);
+    playSfx(this, 'pickup');
     this.burst(powerup.x, powerup.y, 0x7ef2d0, 10);
     this.cameras.main.flash(80, 255, 255, 255);
     this.toast(`${kind.toUpperCase()} acquired`);
@@ -426,6 +443,7 @@ export class GameScene extends Phaser.Scene {
       projectile.poof();
       if (this.shieldCharges > 0) {
         this.consumeShield();
+        playSfx(this, 'hit');
         return;
       }
       // A thrown null is a normal hit: it costs one life, not the whole level.
@@ -435,6 +453,7 @@ export class GameScene extends Phaser.Scene {
 
     projectile.destroy();
     if (!this.player.hurt(projectile.x, this.time.now)) return;
+    playSfx(this, 'hit');
     this.burst(this.player.x, this.player.y, 0x7fd4ff, 5);
     if (!gameState.loseLife()) this.gameOver();
   }
@@ -445,6 +464,7 @@ export class GameScene extends Phaser.Scene {
     if (this.shieldCharges > 0) {
       this.consumeShield();
       this.player.hurt(fromX, this.time.now);
+      playSfx(this, 'hit');
       return;
     }
 
@@ -454,6 +474,7 @@ export class GameScene extends Phaser.Scene {
     }
 
     if (!this.player.hurt(fromX, this.time.now)) return;
+    playSfx(this, 'hit');
     this.burst(this.player.x, this.player.y, 0xff6b6b, 5);
     if (!gameState.loseLife()) this.gameOver();
   }
@@ -461,6 +482,7 @@ export class GameScene extends Phaser.Scene {
   private handleSeasonFailure(): void {
     this.cameras.main.shake(180, 0.008);
     this.cameras.main.flash(120, 255, 160, 90);
+    playSfx(this, 'hit');
     const alive = gameState.loseLife();
     if (alive) {
       this.toast(`${SEASON_LABEL[this.seasonSystem.season]} meter emptied — one life lost.`);
@@ -483,6 +505,7 @@ export class GameScene extends Phaser.Scene {
     this.dying = true;
 
     this.player.kill();
+    playSfx(this, 'hit');
     const alive = gameState.loseLife();
     this.cameras.main.shake(140, 0.009);
 
@@ -494,6 +517,7 @@ export class GameScene extends Phaser.Scene {
 
   private gameOver(): void {
     if (this.finished) return;
+    playSfx(this, 'defeat');
     this.time.delayedCall(120, () => this.finishRun('gameover'));
   }
 
@@ -520,6 +544,7 @@ export class GameScene extends Phaser.Scene {
       lives: gameState.lives,
     });
 
+    playSfx(this, 'level-clear');
     this.burst(this.player.x, this.player.y - 24, 0x7ef2d0, 18);
     this.cameras.main.flash(180, 255, 255, 255);
 

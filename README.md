@@ -39,7 +39,7 @@ The official starter provides the engine, level format, validator, tests, and ph
 
 It is for players who want a short, readable platformer, and for judges or teams reviewing how far the starter can be extended without replacing the engine.
 
-**Status:** playable end to end. Normal mode has three lives; hardcore unlocks after the boss. The game makes no network requests. There is no audio yet, so the Settings toggles only save a preference. The optional AI client is present but not wired in.
+**Status:** playable end to end. Normal mode has three lives; hardcore unlocks after the boss. The game makes no network requests. Audio is implemented (music tracks + synthesized SFX) and the Settings/Pause toggles control it. The optional AI client is present but not wired in.
 
 ## Key features
 
@@ -118,7 +118,7 @@ Every 25 coins grants one extra life outside hardcore.
 - **Menu screens:** Tutorial shows the core controls. High Score lists the best coins and score for every seasonal level. Settings stores music and SFX toggles, resets scores, and deletes saved data.
 - **Result screen:** shows coins, score, lives, best score, and a post-level lore panel.
 - **Tuning:** press `` ` `` during play to edit physics values live; overrides persist under `decodify.tuning.v1`.
-- **Audio:** no sound is played yet. The Settings toggles are saved, but they are waiting for an audio implementation.
+- **Audio:** `public/audio/level.mp3` plays on normal stages/menus and `public/audio/boss.mp3` plays on the boss stage. Core SFX (jump, click, hit, stomp, boss attack, pickup, level clear, defeat) are synthesized in-browser and respect the SFX toggle.
 
 ## Controls
 
@@ -339,7 +339,7 @@ To try the client, start FreeLLMAPI on `http://localhost:3001` or point `FREELLM
 │   └── images/               Character and asset pipeline images
 ├── public/
 │   ├── assets/               Seasonal NPCs, power-up art, boss art, demo sprites
-│   └── audio/                Placeholder for optional audio
+│   └── audio/                Music tracks (level.mp3, boss.mp3)
 ├── scripts/
 │   ├── generate-levels.mjs   Draft level JSON generator (manual use)
 │   ├── validate-levels.ts    Level validator used by npm run validate
@@ -424,7 +424,7 @@ If you add AI features later, remember that the dev proxy is not included in a p
 - **Demo sprites:** `public/assets/demo-*.png` are starter examples.
 - **Documentation images:** `docs/images/*.png` are art-pipeline guides.
   **TODO:** record their source and license.
-- **Audio:** no audio files are committed and no sound is played. The Settings screen stores `music` and `sfx` toggles, but nothing reads them yet. **TODO:** add audio and wire the toggles.
+- **Audio:** music uses `public/audio/level.mp3` and `public/audio/boss.mp3`. SFX are synthesized in-browser (no separate SFX asset files). **TODO:** if you replace SFX with recorded assets, document their source/license in `public/audio/README.md`.
 
 ## Contributing
 

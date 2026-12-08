@@ -1,30 +1,15 @@
-# Put your audio here
+﻿# Audio
 
-The base game is **silent on purpose**. Sound is
-[challenge 11](../docs/CHALLENGES.md#challenge-11--give-it-a-voice), an opt-in.
+This folder contains the music tracks used by the game:
 
-Suggested files:
+- `level.mp3` — normal stages / menus
+- `boss.mp3` — boss stage (`2-1`)
 
-| Key     | File        | When                |
-| ------- | ----------- | ------------------- |
-| `jump`  | `jump.wav`  | player jumps        |
-| `coin`  | `coin.wav`  | coin collected      |
-| `stomp` | `stomp.wav` | enemy stomped       |
-| `music` | `music.ogg` | looping level theme |
+The game loads these in `src/scenes/BootScene.ts` (`PreloadScene.preload()`).
 
-Load them in `src/scenes/BootScene.ts` → `PreloadScene.preload()`:
+Sound effects (jump, click, hit, stomp, boss attack, pickup, level clear, defeat) are currently synthesized in-browser in `src/core/audio.ts`, so no SFX asset files are required.
 
-```ts
-this.load.audio('jump', 'audio/jump.wav');
-this.load.audio('music', 'audio/music.ogg');
-```
-
-Keep files small, and guard playback so deleting this folder never breaks the
-game:
-
-```ts
-if (scene.sound.get(key)) scene.sound.play(key, { volume: 0.6 });
-```
-
-Only use audio you can license. Record the source and license in
-`docs/ASSETS.md` or a `CREDITS.md`.
+If you add/replace audio files:
+- keep them small and license-safe
+- record source + license here or in `CREDITS.md`
+- guard playback so missing audio never breaks the game

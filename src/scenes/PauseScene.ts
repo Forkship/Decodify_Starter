@@ -7,6 +7,7 @@ import { addCreamPanel } from '@/ui/CreamPanel';
 import { MenuButton } from '@/ui/MenuButton';
 import { ToggleSwitch } from '@/ui/ToggleSwitch';
 import { MENU, MENU_FONT, uiScale } from '@/ui/menuTheme';
+import { applyMusicSetting, MUSIC, playMusic, unlockAudio } from '@/core/audio';
 
 interface Focusable {
   focus(on: boolean): void;
@@ -120,7 +121,17 @@ export class PauseScene extends Phaser.Scene {
     const leftX = panelLeft + innerPad;
     const rightX = leftX + colW + 44 * u;
 
-    this.addAudioRow(leftX, audioY, colW, u, 'Music', save.settings.music, (on) => save.setMusic(on));
+    this.addAudioRow(leftX, audioY, colW, u, 'Music', save.settings.music, (on) => {
+      save.setMusic(on);
+      unlockAudio(this);
+      if (on) {
+        // Resume/play the appropriate track for the current level.
+        const isBoss = this.levelId === '2-1';
+        playMusic(this, isBoss ? MUSIC.boss : MUSIC.level, isBoss ? 0.34 : 0.3);
+      } else {
+        applyMusicSetting(this);
+      }
+    });
     this.addAudioRow(rightX, audioY, colW, u, 'SFX', save.settings.sfx, (on) => save.setSfx(on));
 
     this.setFocus(0);

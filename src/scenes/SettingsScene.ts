@@ -6,6 +6,7 @@ import { ConfirmDialog } from '@/ui/ConfirmDialog';
 import { MenuBackdrop } from '@/ui/menuBackdrop';
 import { MenuButton } from '@/ui/MenuButton';
 import { ToggleSwitch } from '@/ui/ToggleSwitch';
+import { applyMusicSetting, MUSIC, playMusic, unlockAudio } from '@/core/audio';
 import {
   addDivider,
   addHeading,
@@ -88,6 +89,9 @@ export class SettingsScene extends Phaser.Scene {
       on: save.settings.music,
       onChange: (on) => {
         save.setMusic(on);
+        unlockAudio(this);
+        if (on) playMusic(this, MUSIC.level, 0.32);
+        else applyMusicSetting(this);
         this.showStatus(on ? 'Music enabled.' : 'Music muted.');
       },
     });

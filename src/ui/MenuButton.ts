@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { MENU, MENU_FONT } from '@/ui/menuTheme';
+import { playSfx } from '@/core/audio';
 
 export type MenuButtonVariant = 'normal' | 'primary' | 'danger' | 'green';
 
@@ -66,6 +67,7 @@ export class MenuButton extends Phaser.GameObjects.Container {
     });
     this.on('pointerup', () => {
       this.applyRest();
+      playSfx(this.scene, 'click');
       this.onClick();
     });
 
@@ -79,6 +81,7 @@ export class MenuButton extends Phaser.GameObjects.Container {
   }
 
   trigger(): void {
+    playSfx(this.scene, 'click');
     this.onClick();
   }
 

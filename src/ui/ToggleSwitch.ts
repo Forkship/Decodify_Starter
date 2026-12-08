@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { MENU, MENU_FONT } from '@/ui/menuTheme';
+import { playSfx } from '@/core/audio';
 
 export interface ToggleSwitchOptions {
   width?: number;
@@ -68,6 +69,7 @@ export class ToggleSwitch extends Phaser.GameObjects.Container {
   }
 
   toggle(): void {
+    playSfx(this.scene, 'click');
     this.setOn(!this.isOn, true);
   }
 
