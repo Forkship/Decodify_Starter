@@ -76,16 +76,17 @@ export class HudScene extends Phaser.Scene {
       .on('pointerdown', () => this.pauseGame());
 
     this.toast = this.add
-      .text(GAME.WIDTH / 2, GAME.HEIGHT - 74, '', {
+      .text(GAME.WIDTH / 2, GAME.HEIGHT - 10, '', {
         fontFamily: GAME.FONT,
-        fontSize: '16px',
-        color: '#ffffff',
-        backgroundColor: '#0b1220cc',
-        padding: { x: 14, y: 8 },
+        fontSize: '12px',
+        color: '#f1f5f9',
+        backgroundColor: 'rgba(11, 18, 32, 0.32)',
+        padding: { x: 10, y: 4 },
         align: 'center',
-        wordWrap: { width: 620 },
+        wordWrap: { width: 640 },
       })
-      .setOrigin(0.5)
+      .setOrigin(0.5, 1)
+      .setShadow(0, 1, '#000000cc', 2)
       .setDepth(DEPTH.hud)
       .setAlpha(0);
 
@@ -135,10 +136,11 @@ export class HudScene extends Phaser.Scene {
     this.toastTimer?.remove(false);
     this.toastTimer = undefined;
     this.toast.setText(text).setAlpha(0);
+    if (!text) return;
 
     this.tweens.add({
       targets: this.toast,
-      alpha: 1,
+      alpha: 0.78,
       duration: 180,
       onComplete: () => {
         this.toastTimer = this.time.delayedCall(4200, () => {

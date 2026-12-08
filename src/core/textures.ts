@@ -22,6 +22,7 @@ export const TEX = {
   goal: 'goal',
   spring: 'spring',
   spike: 'spike',
+  spikeDown: 'spike-down',
   platform: 'platform',
   particle: 'particle',
   tileGrass: 'tile-grass',
@@ -120,10 +121,30 @@ function drawOneway(ctx: Ctx): void {
   ctx.fillRect(0, 6, 32, 3);
   ctx.fillStyle = 'rgba(0, 0, 0, 0.18)';
   ctx.fillRect(0, 12, 32, 2);
-  // a hint of support so the platform reads as solid
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
-  ctx.fillRect(6, 14, 3, 4);
-  ctx.fillRect(23, 14, 3, 4);
+}
+
+function drawDownSpike(ctx: Ctx): void {
+  ctx.clearRect(0, 0, 32, 32);
+  ctx.fillStyle = '#3d4450';
+  ctx.fillRect(0, 13, 32, 3);
+  ctx.fillStyle = '#c9d1d9';
+  ctx.strokeStyle = 'rgba(0, 0, 0, 0.45)';
+  ctx.lineWidth = 1;
+  for (let i = 0; i < 4; i++) {
+    const x = i * 8;
+    ctx.beginPath();
+    ctx.moveTo(x, 15);
+    ctx.lineTo(x + 4, 23);
+    ctx.lineTo(x + 8, 15);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  }
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+  for (let i = 0; i < 4; i++) {
+    const x = i * 8;
+    ctx.fillRect(x + 3, 16, 1, 4);
+  }
 }
 
 function drawSpike(ctx: Ctx): void {
@@ -475,6 +496,7 @@ export function createGameTextures(scene: Phaser.Scene): void {
   makeCanvas(scene, TEX.tileGrass, 32, 32, drawGrassTop);
   makeCanvas(scene, TEX.tileOneway, 32, 32, drawOneway);
   makeCanvas(scene, TEX.spike, 32, 32, drawSpike);
+  makeCanvas(scene, TEX.spikeDown, 32, 32, drawDownSpike);
   makeCanvas(scene, TEX.spring, 32, 32, drawSpring);
   makeCanvas(scene, TEX.platform, 96, 24, drawPlatform);
   makeCanvas(scene, TEX.coin, 24, 24, drawCoin);

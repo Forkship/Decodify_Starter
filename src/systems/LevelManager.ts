@@ -6,6 +6,7 @@ import { levelHeight, levelWidth, kindForChar } from '@/data/legend';
 import { Spring } from '@/entities/Spring';
 import { Spikes } from '@/entities/Spikes';
 import { tileCenter } from '@/utils/math';
+import { collectContiguousRuns, computeOnewayGeometry } from '@/utils/barGeometry';
 import type { GameScene } from '@/scenes/GameScene';
 import type { Goal } from '@/entities/Goal';
 import type { LevelDef, TileKind } from '@/types';
@@ -97,6 +98,9 @@ export class LevelManager {
           }
           case 'oneway':
             this.scene.add.image(px, py, TEX.tileOneway).setDepth(DEPTH.oneway);
+            if (this.kindAt(x, y + 1) !== 'solid') {
+              this.scene.add.image(px, py, TEX.spikeDown).setDepth(DEPTH.hazards);
+            }
             break;
           case 'spike':
             this.spawned.push(new Spikes(this.scene, px, py));
@@ -115,41 +119,43 @@ export class LevelManager {
    */
   private buildBodies(): void {
     for (let y = 0; y < this.heightTiles; y++) {
-      this.buildRunsInRow(y, 'solid', false);
-      this.buildRunsInRow(y, 'oneway', true);
+      const cy = y * this.tileSize + this.tileSize / 2;
+      for (const run of collectContiguousRuns(
+        this.widthTiles,
+        (x) => this.kindAt(x, y) === 'solid',
+      )) {
+        const width = run.count * this.tileSize;
+        const cx = run.startX * this.tileSize + width / 2;
+        this.addStaticRect(cx, cy, width, this.tileSize, this.solids);
+      }
+    }
+
+    const oneway = computeOnewayGeometry(
+      this.widthTiles,
+      this.heightTiles,
+      this.tileSize,
+      (x, y) => this.kindAt(x, y),
+    );
+
+    for (const p of oneway.platforms) {
+      this.addStaticRect(p.x, p.y, p.width, p.height, this.oneways);
+    }
+
+    for (const h of oneway.hazards) {
+      this.addStaticRect(h.x, h.y, h.width, h.height, this.scene.groups.hazards);
     }
   }
 
-  private buildRunsInRow(y: number, kind: TileKind, oneWay: boolean): void {
-    let runStart = -1;
-
-    const close = (endExclusive: number) => {
-      if (runStart < 0) return;
-      const count = endExclusive - runStart;
-      const width = count * this.tileSize;
-      const cx = runStart * this.tileSize + width / 2;
-      const cy = y * this.tileSize + this.tileSize / 2;
-
-      const rect = this.scene.add.rectangle(cx, cy, width, this.tileSize, 0x000000, 0);
-      this.scene.physics.add.existing(rect, true);
-      const body = rect.body as Phaser.Physics.Arcade.StaticBody;
-      if (oneWay) {
-        // Only the top face collides: jump up through it, stand on top.
-        body.checkCollision.down = false;
-        body.checkCollision.left = false;
-        body.checkCollision.right = false;
-        this.oneways.add(rect);
-      } else {
-        this.solids.add(rect);
-      }
-      runStart = -1;
-    };
-
-    for (let x = 0; x <= this.widthTiles; x++) {
-      const matches = x < this.widthTiles && this.kindAt(x, y) === kind;
-      if (matches && runStart < 0) runStart = x;
-      if (!matches) close(x);
-    }
+  private addStaticRect(
+    x: number,
+    y: number,
+    width: number,
+    height: number,
+    group: Phaser.Physics.Arcade.StaticGroup,
+  ): void {
+    const rect = this.scene.add.rectangle(x, y, width, height, 0x000000, 0);
+    this.scene.physics.add.existing(rect, true);
+    group.add(rect);
   }
 
   private spawnObjects(): void {
