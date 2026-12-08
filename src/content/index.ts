@@ -1,9 +1,11 @@
 import { registerEntity } from '@/core/Registry';
 import { Coin } from '@/entities/Coin';
 import { CrumblePlatform } from '@/entities/CrumblePlatform';
+import { FirewallGate } from '@/entities/FirewallGate';
 import { Goal } from '@/entities/Goal';
 import { MovingPlatform } from '@/entities/MovingPlatform';
 import { Npc } from '@/entities/Npc';
+import { TerminalSwitch } from '@/entities/TerminalSwitch';
 import { Glitch } from '@/entities/enemies/Glitch';
 import { Walker } from '@/entities/enemies/Walker';
 
@@ -68,6 +70,20 @@ registerEntity('platform.crumble', (scene, spec) => {
     fallMs: typeof spec.fallMs === 'number' ? spec.fallMs : undefined,
     respawnMs: typeof spec.respawnMs === 'number' ? spec.respawnMs : undefined,
     emergeMs: typeof spec.emergeMs === 'number' ? spec.emergeMs : undefined,
+  });
+});
+
+registerEntity('switch.terminal', (scene, spec) => {
+  return new TerminalSwitch(scene, spec.x, spec.y, {
+    target: typeof spec.target === 'string' ? spec.target : undefined,
+    timeMs: typeof spec.timeMs === 'number' ? spec.timeMs : undefined,
+  });
+});
+
+registerEntity('gate.firewall', (scene, spec) => {
+  return new FirewallGate(scene, spec.x, spec.y, {
+    id: typeof spec.id === 'string' ? spec.id : undefined,
+    h: typeof spec.h === 'number' ? spec.h : undefined,
   });
 });
 

@@ -28,7 +28,10 @@ export interface WorldGroups {
   springs: Phaser.Physics.Arcade.StaticGroup;
   hazards: Phaser.Physics.Arcade.StaticGroup;
   platforms: Phaser.Physics.Arcade.Group;
+  barriers: Phaser.Physics.Arcade.StaticGroup;
 }
+
+type LinkCallback = (payload?: unknown) => void;
 
 interface GameSceneData {
   levelId?: string;
@@ -52,6 +55,8 @@ export class GameScene extends Phaser.Scene {
   private tuning?: TuningPanel;
   /** Last-seen platform positions, so we can compute their per-frame motion. */
   private platformPrev = new Map<MovingPlatform, { x: number; y: number }>();
+  /** Per-scene link callbacks keyed by target id; rebuilt cleanly on create/restart. */
+  private links = new Map<string, Set<LinkCallback>>();
 
   constructor() {
     super(SCENES.GAME);
@@ -69,6 +74,8 @@ export class GameScene extends Phaser.Scene {
     this.finished = false;
     this.dying = false;
     this.platformPrev.clear();
+    this.links.clear();
+    this.links = new Map();
     if (gameState.lives <= 0) gameState.startRun(def.id);
     else gameState.startLevel(def.id);
     input.clearTransient();
@@ -85,6 +92,7 @@ export class GameScene extends Phaser.Scene {
       springs: this.physics.add.staticGroup(),
       hazards: this.physics.add.staticGroup(),
       platforms: this.physics.add.group({ allowGravity: false }),
+      barriers: this.physics.add.staticGroup(),
     };
 
     this.level = new LevelManager(this, def);
@@ -115,7 +123,38 @@ export class GameScene extends Phaser.Scene {
       this.scene.stop(SCENES.HUD);
       this.tuning?.destroy();
       this.tuning = undefined;
+      this.links.clear();
     });
+  }
+
+  /** Register a per-scene callback for a target id; returns an unsubscribe fn. */
+  registerLink(id: string, handler: LinkCallback): () => void {
+    const key = id.trim();
+    if (!key) return () => {};
+
+    let listeners = this.links.get(key);
+    if (!listeners) {
+      listeners = new Set();
+      this.links.set(key, listeners);
+    }
+    listeners.add(handler);
+
+    return () => {
+      listeners.delete(handler);
+      if (listeners.size === 0) this.links.delete(key);
+    };
+  }
+
+  /** Notify all listeners registered under `id`. Missing targets safely no-op. */
+  activateLink(id: string, payload?: unknown): void {
+    const key = id.trim();
+    if (!key) return;
+    const listeners = this.links.get(key);
+    if (!listeners) return;
+
+    for (const handler of [...listeners]) {
+      handler(payload);
+    }
   }
 
   override update(time: number, delta: number): void {
@@ -177,6 +216,8 @@ export class GameScene extends Phaser.Scene {
         this.completeLevel();
       });
     }
+
+    this.physics.add.collider(this.player, this.groups.barriers);
   }
 
   private bindKeys(): void {

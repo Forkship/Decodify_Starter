@@ -25,6 +25,8 @@ export const TEX = {
   spikeDown: 'spike-down',
   platform: 'platform',
   platformCrumble: 'platform-crumble',
+  terminal: 'terminal',
+  firewall: 'firewall',
   particle: 'particle',
   tileGrass: 'tile-grass',
   tileDirt: 'tile-dirt',
@@ -256,6 +258,68 @@ function drawPlatformCrumble(ctx: Ctx): void {
 
   drawSlab(0, false);
   drawSlab(96, true);
+}
+
+function drawTerminal(ctx: Ctx): void {
+  ctx.clearRect(0, 0, 64, 32);
+
+  const drawUnit = (ox: number, active: boolean) => {
+    // Pedestal & console frame
+    ctx.fillStyle = '#2b3342';
+    ctx.fillRect(ox + 12, 22, 8, 10);
+    ctx.fillRect(ox + 8, 29, 16, 3);
+    ctx.fillStyle = '#48566d';
+    rounded(ctx, ox + 5, 5, 22, 18, 3);
+    ctx.fill();
+
+    // Monitor screen
+    ctx.fillStyle = active ? '#0b2e2a' : '#261822';
+    rounded(ctx, ox + 7, 7, 18, 13, 2);
+    ctx.fill();
+
+    // Status bars & core indicator
+    ctx.fillStyle = active ? '#7ef2d0' : '#ff595e';
+    ctx.fillRect(ox + 9, 10, active ? 14 : 9, 2);
+    ctx.fillStyle = active ? '#06d6a0' : '#ffd166';
+    ctx.fillRect(ox + 9, 14, active ? 10 : 14, 2);
+
+    // Top beacon LED
+    circle(ctx, ox + 16, 4, 2);
+    ctx.fillStyle = active ? '#7ef2d0' : '#ff595e';
+    ctx.fill();
+  };
+
+  drawUnit(0, false);
+  drawUnit(32, true);
+}
+
+function drawFirewall(ctx: Ctx): void {
+  ctx.clearRect(0, 0, 64, 32);
+
+  const drawFrame = (ox: number, shift: boolean) => {
+    // Translucent magenta/crimson energy field
+    ctx.fillStyle = 'rgba(255, 46, 99, 0.28)';
+    ctx.fillRect(ox + 5, 0, 22, 32);
+
+    // Outer beam rails
+    ctx.fillStyle = shift ? '#ff4ecd' : '#ff2e63';
+    ctx.fillRect(ox + 6, 0, 4, 32);
+    ctx.fillStyle = shift ? '#ff2e63' : '#ff4ecd';
+    ctx.fillRect(ox + 22, 0, 4, 32);
+
+    // Core crackling plasma filament
+    ctx.fillStyle = '#ffc2e2';
+    ctx.fillRect(ox + (shift ? 14 : 16), 0, 2, 32);
+
+    // Alternating digital scanlines
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+    for (let y = shift ? 2 : 6; y < 32; y += 8) {
+      ctx.fillRect(ox + 7, y, 18, 2);
+    }
+  };
+
+  drawFrame(0, false);
+  drawFrame(32, true);
 }
 
 /* ------------------------------------------------------------------- items */
@@ -549,6 +613,8 @@ export function createGameTextures(scene: Phaser.Scene): void {
   makeCanvas(scene, TEX.spring, 32, 32, drawSpring);
   makeCanvas(scene, TEX.platform, 96, 24, drawPlatform);
   makeCanvas(scene, TEX.platformCrumble, 192, 24, drawPlatformCrumble);
+  makeCanvas(scene, TEX.terminal, 64, 32, drawTerminal);
+  makeCanvas(scene, TEX.firewall, 64, 32, drawFirewall);
   makeCanvas(scene, TEX.coin, 24, 24, drawCoin);
   makeCanvas(scene, TEX.goal, 32, 96, drawGoal);
   makeCanvas(scene, TEX.npc, 32, 32, drawNpc);
@@ -569,6 +635,8 @@ export function createGameTextures(scene: Phaser.Scene): void {
   addStripFrames(scene, TEX.walker, 2, 32);
   addStripFrames(scene, TEX.glitch, 2, 32);
   addStripFrames(scene, TEX.platformCrumble, 2, 96, 24);
+  addStripFrames(scene, TEX.terminal, 2, 32);
+  addStripFrames(scene, TEX.firewall, 2, 32);
 }
 
 function addStripFrames(
