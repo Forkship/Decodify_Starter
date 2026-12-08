@@ -56,15 +56,12 @@ export function addFooterKeycap(
   u: number,
   depth = 18,
 ): Phaser.GameObjects.Container {
-  const size = Math.max(8, Math.round(10 * u));
-  const padX = Math.round(9 * u);
-  const height = Math.round(25 * u);
-  const width = Math.max(Math.round(26 * u), label.length * size * 0.75 + padX * 2);
+  const size = Math.max(8, Math.round(11 * u));
+  const padX = Math.round(10 * u);
+  const height = Math.max(24, Math.round(28 * u));
+  const minWidth = Math.max(30 * u, height);
 
   const container = scene.add.container(x, y).setDepth(depth);
-  const bg = scene.add
-    .rectangle(0, 0, width, height, 0xfff2ce, 1)
-    .setStrokeStyle(Math.max(1, Math.round(2 * u)), 0xc88428, 1);
   const text = scene.add
     .text(0, 0, label, {
       fontFamily: MENU_FONT,
@@ -72,6 +69,11 @@ export function addFooterKeycap(
       color: MENU.ink,
     })
     .setOrigin(0.5);
+
+  const width = Math.max(minWidth, Math.ceil(text.width + padX * 2));
+  const bg = scene.add
+    .rectangle(0, 0, width, height, 0xfff2ce, 1)
+    .setStrokeStyle(Math.max(2, Math.round(2 * u)), 0xc88428, 1);
 
   container.add([bg, text]);
   container.setSize(width, height);
@@ -93,36 +95,45 @@ export function addHintBar(
   y: number,
   segments: HintSegment[],
   u: number,
-  options: { depth?: number; gap?: number; color?: string } = {},
+  options: { depth?: number; gap?: number; color?: string; maxWidth?: number } = {},
 ): Phaser.GameObjects.GameObject[] {
   const depth = options.depth ?? 18;
-  const textSize = Math.max(7, Math.round(10 * u));
-  const gap = options.gap ?? 16 * u;
-  const labelGap = 8 * u;
-  const color = options.color ?? MENU.inkSoft;
+  const textSize = Math.max(8, Math.round(11 * u));
+  const gap = options.gap ?? 22 * u;
+  const labelGap = 10 * u;
+  const color = options.color ?? MENU.ink;
+  const maxWidth = options.maxWidth ?? scene.scale.width - 32 * u;
 
-  const widths = segments.map((segment) => {
-    const keyW = Math.max(26 * u, segment.key.length * textSize * 0.75 + 18 * u);
-    const labelW = segment.text.length * textSize * 0.62;
-    return keyW + labelGap + labelW;
-  });
-  const total = widths.reduce((sum, width) => sum + width, 0) + gap * Math.max(0, segments.length - 1);
-  let x = cx - total / 2;
-  const objects: Phaser.GameObjects.GameObject[] = [];
-
-  segments.forEach((segment, index) => {
-    const keyW = Math.max(26 * u, segment.key.length * textSize * 0.75 + 18 * u);
-    objects.push(addFooterKeycap(scene, x + keyW / 2, y, segment.key, u, depth));
-    const label = scene.add
-      .text(x + keyW + labelGap, y, segment.text, {
+  const entries = segments.map((segment) => {
+    const chip = addFooterKeycap(scene, 0, y, segment.key, u, depth);
+    const labelObj = scene.add
+      .text(0, y, segment.text, {
         fontFamily: MENU_FONT,
         fontSize: `${textSize}px`,
         color,
       })
       .setOrigin(0, 0.5)
       .setDepth(depth);
-    objects.push(label);
-    x += widths[index] + gap;
+    return { chip, labelObj, width: chip.width + labelGap + labelObj.width };
+  });
+
+  const total = entries.reduce((sum, entry) => sum + entry.width, 0) + gap * Math.max(0, entries.length - 1);
+  const scale = total > maxWidth && total > 0 ? maxWidth / total : 1;
+  let x = cx - (total * scale) / 2;
+  const objects: Phaser.GameObjects.GameObject[] = [];
+
+  entries.forEach((entry, index) => {
+    const chip = entry.chip;
+    const chipW = chip.width * scale;
+    const chipH = chip.height * scale;
+    chip.setPosition(x + chipW / 2, y);
+    chip.setScale(scale);
+
+    entry.labelObj.setPosition(x + chipW + labelGap * scale, y);
+    entry.labelObj.setScale(scale);
+
+    objects.push(chip, entry.labelObj);
+    x += entry.width * scale + (index < entries.length - 1 ? gap * scale : 0);
   });
 
   return objects;

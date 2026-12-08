@@ -35,7 +35,6 @@ export class TouchControls {
     const circle = this.scene.add
       .circle(x, y, radius, 0xffffff, 0.16)
       .setStrokeStyle(2, 0xffffff, 0.35)
-      .setScrollFactor(0)
       .setDepth(DEPTH.hud)
       .setInteractive({ useHandCursor: false });
 
@@ -46,7 +45,6 @@ export class TouchControls {
         color: '#ffffff',
       })
       .setOrigin(0.5)
-      .setScrollFactor(0)
       .setDepth(DEPTH.hud);
 
     const press = (down: boolean) => {

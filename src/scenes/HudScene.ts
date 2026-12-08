@@ -123,9 +123,12 @@ export class HudScene extends Phaser.Scene {
 
   private build(): void {
     const zoom = this.viewZoom();
-    this.cameras.main.setZoom(zoom);
+    const cam = this.cameras.main;
+    cam.setZoom(zoom);
     this.designWidth = this.scale.width / zoom;
     this.designHeight = this.scale.height / zoom;
+    // Align camera so (0,0) in HUD design space maps to the viewport top-left.
+    cam.centerOn(this.designWidth / 2, this.designHeight / 2);
 
     const w = this.designWidth;
     const h = this.designHeight;
@@ -137,10 +140,9 @@ export class HudScene extends Phaser.Scene {
     this.add
       .rectangle(0, 0, w, 54, 0x0b1220, 0.5)
       .setOrigin(0)
-      .setScrollFactor(0)
       .setDepth(DEPTH.hud - 1);
 
-    this.add.image(30, 27, TEX.coin).setScrollFactor(0).setDepth(DEPTH.hud);
+    this.add.image(30, 27, TEX.coin).setDepth(DEPTH.hud);
 
     this.coinsText = this.add
       .text(48, 27, '', { fontFamily: GAME.FONT, fontSize: '18px', color: '#ffe9a8' })
@@ -252,7 +254,7 @@ export class HudScene extends Phaser.Scene {
       .setInteractive({ useHandCursor: true })
       .on('pointerdown', () => this.pauseGame());
 
-    this.toastBg = this.add.graphics().setDepth(DEPTH.hud).setAlpha(0).setScrollFactor(0);
+    this.toastBg = this.add.graphics().setDepth(DEPTH.hud).setAlpha(0);
     this.toastText = this.add
       .text(w / 2, h - 64, '', {
         fontFamily: GAME.FONT,
@@ -263,8 +265,7 @@ export class HudScene extends Phaser.Scene {
       })
       .setOrigin(0.5)
       .setDepth(DEPTH.hud + 1)
-      .setAlpha(0)
-      .setScrollFactor(0);
+      .setAlpha(0);
 
     if (typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches) {
       this.touch = new TouchControls(this, w, h);
