@@ -47,9 +47,7 @@ async function startLevel(page: Page, levelId: string): Promise<void> {
   );
 }
 
-test('judge unlock shows all eight cards and pickups wire into the season system', async ({
-  page,
-}) => {
+test('judge unlock shows all cards, and World 2 is boss-only', async ({ page }) => {
   const errors = collectErrors(page);
   await boot(page);
 
@@ -67,7 +65,26 @@ test('judge unlock shows all eight cards and pickups wire into the season system
     };
   });
   expect(unlocked.ids).toHaveLength(8);
-  expect(unlocked.cards).toBe(8);
+  expect(unlocked.cards).toBe(5);
+
+  // World 2 only exposes The Error, never the internal test arenas.
+  await page.keyboard.press('ArrowDown');
+  await page.waitForTimeout(300);
+  const worldTwo = await page.evaluate(() => {
+    const game = (window as { __DECODIFY__?: any }).__DECODIFY__;
+    const scene = game.scene.getScene('LevelSelect');
+    return {
+      cards: scene?.cards?.length ?? 0,
+      names: (scene?.cards ?? []).map((card: any) => card.level.name),
+      ids: (scene?.cards ?? []).map((card: any) => card.level.id),
+    };
+  });
+  expect(worldTwo.cards).toBe(1);
+  expect(worldTwo.ids).toEqual(['2-3']);
+  expect(worldTwo.names).toEqual(['The Error']);
+
+  await page.keyboard.press('ArrowUp');
+  await page.waitForTimeout(300);
 
   await startLevel(page, '1-2');
   await page.waitForTimeout(450);

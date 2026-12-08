@@ -36,6 +36,15 @@ export class PreloadScene extends Phaser.Scene {
   }
 
   preload(): void {
+    // Menu art exported from the DECODIFY Figma file. These live in `public/`
+    // so the menus never depend on temporary remote asset URLs.
+    this.load.image('card-spring', 'cards/spring.png');
+    this.load.image('card-summer', 'cards/summer.png');
+    this.load.image('card-rainy', 'cards/rainy.png');
+    this.load.image('card-autumn', 'cards/autumn.png');
+    this.load.image('card-winter', 'cards/winter.png');
+    this.load.image('ui-panel', 'ui/panel.png');
+
     // Ready-made examples live in public/assets/demo-*.png. Uncomment to try
     // them before drawing your own (see docs/CHARACTERS.md).
     // this.load.spritesheet('demo-hero', 'assets/demo-hero.png', {

@@ -1,105 +1,165 @@
 import Phaser from 'phaser';
-import { GAME, SCENES } from '@/config/game';
-import { Button } from '@/ui/Button';
+import { SCENES } from '@/config/game';
+import { addCreamPanel } from '@/ui/CreamPanel';
+import { MenuBackdrop } from '@/ui/menuBackdrop';
+import { MenuButton } from '@/ui/MenuButton';
+import {
+  addDivider,
+  addHeading,
+  addKeyCap,
+  groundHeight,
+  MENU,
+  MENU_FONT,
+  uiScale,
+} from '@/ui/menuTheme';
 
+interface ControlRow {
+  action: string;
+  keys: Array<{ label: string; text?: boolean }>;
+}
+
+/**
+ * Figma Tutorial screen: the four core controls on cream keycaps, plus a short
+ * reminder of the level goal. Responsive full-screen layout.
+ */
 export class TutorialScene extends Phaser.Scene {
+  private backdrop?: MenuBackdrop;
+
   constructor() {
     super(SCENES.TUTORIAL);
   }
 
   create(): void {
     this.build();
-    this.scale.on('resize', this.build, this);
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.scale.off('resize', this.build, this));
+    this.scale.on(Phaser.Scale.Events.RESIZE, this.build, this);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.scale.off(Phaser.Scale.Events.RESIZE, this.build, this);
+      this.backdrop?.destroy();
+    });
   }
 
   private build = (): void => {
-    // Don't use scene.isActive() here: during create() the scene status is
-    // CREATING, so that guard would skip the first build entirely.
     const w = this.scale.width;
     const h = this.scale.height;
     if (w < 10 || h < 10) return;
+
+    this.backdrop?.destroy();
     this.children.removeAll(true);
     this.input.keyboard?.removeAllListeners();
-    this.cameras.main.setBackgroundColor('#1b2430');
+    this.backdrop = new MenuBackdrop(this, w, h);
 
-    const panelW = Math.min(760, w - 60);
-    const panelH = Math.min(460, h - 60);
+    const u = uiScale(w, h);
+    const groundY = h - groundHeight(h);
+    const headingY = Phaser.Math.Clamp(h * 0.1, 48 * u, 92 * u);
     const cx = w / 2;
-    const cy = h / 2;
-    const panel = this.add.rectangle(cx, cy, panelW, panelH, 0x16202e, 0.96);
-    panel.setStrokeStyle(3, 0xffd166, 0.8);
 
-    this.add
-      .text(cx, cy - panelH / 2 + 38, 'HOW TO PLAY', {
-        fontFamily: GAME.FONT,
-        fontSize: '44px',
-        fontStyle: 'bold',
-        color: '#fffcee',
-        stroke: '#0b1220',
-        strokeThickness: 6,
-      })
-      .setOrigin(0.5);
+    addHeading(this, cx, headingY, 'TUTORIAL', u);
 
-    const controls = [
-      ['Move', 'A / D  or  Left / Right arrows'],
-      ['Jump', 'SPACE  /  W  /  Up arrow'],
-      ['Pause', 'ESC  or  P'],
-      ['Tuning panel (debug)', '`  (backtick)'],
-    ];
-
-    const startY = cy - panelH / 2 + 110;
-    const lineH = 44;
-    controls.forEach(([action, keys], i) => {
-      const y = startY + i * lineH;
-      this.add
-        .text(cx - panelW * 0.28, y, action, {
-          fontFamily: GAME.FONT,
-          fontSize: '22px',
-          color: '#ffd166',
-        })
-        .setOrigin(0, 0.5);
-      this.add
-        .text(cx - panelW * 0.02, y, keys, {
-          fontFamily: GAME.MONO,
-          fontSize: '18px',
-          color: '#eaf3ff',
-        })
-        .setOrigin(0, 0.5);
-    });
-
-    const hints = [
-      'Reach the goal flag to finish the level.',
-      'Collect coins and stomp enemies for points.',
-      'Bounce on springs for a super jump.',
-      'Some platforms move — time your jumps!',
-    ];
-
-    this.add
-      .text(cx, cy + 60, 'Tips', {
-        fontFamily: GAME.FONT,
-        fontSize: '22px',
-        fontStyle: 'bold',
-        color: '#7ef2d0',
-      })
-      .setOrigin(0.5);
-
-    this.add
-      .text(cx, cy + 120, hints.map((h) => `• ${h}`).join('\n'), {
-        fontFamily: GAME.FONT,
-        fontSize: '16px',
-        color: '#dbe7ff',
-        align: 'center',
-        lineSpacing: 8,
-      })
-      .setOrigin(0.5);
-
-    new Button(this, cx, cy + panelH / 2 - 42, 'Back', {
-      width: 200,
+    const menu = new MenuButton(this, 126 * u, headingY, '<  Menu', {
+      width: 174 * u,
+      height: 52 * u,
+      fontSize: Math.round(16 * u),
       onClick: () => this.scene.start(SCENES.TITLE),
     });
+    menu.setDepth(30);
+
+    const panelTop = headingY + 82 * u;
+    const panelBottom = groundY - 46 * u;
+    const panelW = Math.min(724 * u, w - 70 * u);
+    const panelH = Math.min(474 * u, panelBottom - panelTop);
+    const panelY = panelTop + panelH / 2;
+    addCreamPanel(this, cx, panelY, panelW, panelH, 10);
+
+    const leftX = cx - panelW * 0.41;
+    const rightX = cx + panelW * 0.41;
+    const headerY = panelTop + 48 * u;
+
+    this.add
+      .text(leftX, headerY, 'ACTION', {
+        fontFamily: MENU_FONT,
+        fontSize: `${Math.max(8, Math.round(12 * u))}px`,
+        color: MENU.inkMuted,
+      })
+      .setOrigin(0, 0.5)
+      .setDepth(14);
+
+    this.add
+      .text(rightX, headerY, 'BUTTON', {
+        fontFamily: MENU_FONT,
+        fontSize: `${Math.max(8, Math.round(12 * u))}px`,
+        color: MENU.inkMuted,
+      })
+      .setOrigin(1, 0.5)
+      .setDepth(14);
+
+    addDivider(this, cx, headerY + 27 * u, panelW * 0.82, u, 13);
+
+    const rows: ControlRow[] = [
+      { action: 'Move left', keys: [{ label: 'A' }, { label: 'or', text: true }, { label: 'LEFT' }] },
+      { action: 'Move right', keys: [{ label: 'D' }, { label: 'or', text: true }, { label: 'RIGHT' }] },
+      { action: 'Jump', keys: [{ label: 'SPACE' }] },
+      { action: 'Pause', keys: [{ label: 'ESC' }] },
+    ];
+
+    const firstRowY = headerY + 62 * u;
+    const rowGap = Math.min(72 * u, (panelH - 190 * u) / 3);
+
+    rows.forEach((row, index) => {
+      const y = firstRowY + index * rowGap;
+
+      this.add
+        .text(leftX, y, row.action, {
+          fontFamily: MENU_FONT,
+          fontSize: `${Math.max(9, Math.round(18 * u))}px`,
+          color: MENU.ink,
+        })
+        .setOrigin(0, 0.5)
+        .setDepth(14);
+
+      this.drawKeys(row, rightX, y, u);
+    });
+
+    this.add
+      .text(
+        cx,
+        panelTop + panelH - 40 * u,
+        'Reach the goal. Stomp enemies. Bounce on springs.',
+        {
+          fontFamily: MENU_FONT,
+          fontSize: `${Math.max(7, Math.round(10 * u))}px`,
+          color: MENU.inkMuted,
+          align: 'center',
+        },
+      )
+      .setOrigin(0.5)
+      .setDepth(14);
 
     this.input.keyboard?.on('keydown-ESC', () => this.scene.start(SCENES.TITLE));
     this.input.keyboard?.on('keydown-ENTER', () => this.scene.start(SCENES.TITLE));
+    this.input.keyboard?.on('keydown-SPACE', () => this.scene.start(SCENES.TITLE));
   };
+
+  private drawKeys(row: ControlRow, rightX: number, y: number, u: number): void {
+    let cursor = rightX;
+
+    for (let index = row.keys.length - 1; index >= 0; index--) {
+      const key = row.keys[index];
+      if (key.text) {
+        const text = this.add
+          .text(cursor - 10 * u, y, key.label, {
+            fontFamily: MENU_FONT,
+            fontSize: `${Math.max(8, Math.round(11 * u))}px`,
+            color: MENU.inkSoft,
+          })
+          .setOrigin(0.5)
+          .setDepth(14);
+        cursor -= text.width + 20 * u;
+        continue;
+      }
+
+      const capWidth = Math.max(28 * u, key.label.length * 11 * u * 0.72 + 20 * u);
+      addKeyCap(this, cursor - capWidth / 2, y, key.label, u, 14);
+      cursor -= capWidth + 16 * u;
+    }
+  }
 }

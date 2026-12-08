@@ -1,140 +1,219 @@
 import Phaser from 'phaser';
-import { GAME, SCENES } from '@/config/game';
-import { SEASON_ICON, SEASON_LABEL } from '@/config/seasons';
-import { resolveTheme } from '@/config/theme';
-import { createBackground } from '@/core/background';
-import { WORLDS } from '@/levels/worlds';
+import { SCENES } from '@/config/game';
 import { save } from '@/systems/SaveManager';
 import { gameState } from '@/systems/GameState';
 import { hardcore } from '@/systems/Hardcore';
+import {
+  WORLDS,
+  isBossLevel,
+  selectableLevels,
+  type World,
+} from '@/levels/worlds';
+import { MenuBackdrop } from '@/ui/menuBackdrop';
+import { MenuButton } from '@/ui/MenuButton';
+import { addHeading, groundHeight, MENU, MENU_FONT, uiScale } from '@/ui/menuTheme';
 import type { LevelDef, Season } from '@/types';
 
 type WorldId = 1 | 2;
 
 interface LevelCard {
   level: LevelDef;
-  container: Phaser.GameObjects.Container;
   indexInWorld: number;
+  container: Phaser.GameObjects.Container;
 }
 
+/** The seasonal preview art exported from the Figma card component. */
+const CARD_TEXTURE: Record<Season, string> = {
+  spring: 'card-spring',
+  summer: 'card-summer',
+  rainy: 'card-rainy',
+  autumn: 'card-autumn',
+  winter: 'card-winter',
+};
+
+const SEASON_ORDER: Season[] = ['spring', 'summer', 'rainy', 'autumn', 'winter'];
+
 /**
- * Figma-inspired Levels screen (responsive).
- * World switch + seasonal carousel. Keeps existing progression/unlock rules.
+ * Figma Levels screen: animated sky backdrop, world switch, and a seasonal
+ * carousel of real card art. Selection is keyboard- and pointer-driven.
+ *
+ * World 2 is boss-only: it shows just The Error, never the internal test
+ * arenas that still exist in the level files.
  */
 export class LevelSelectScene extends Phaser.Scene {
   private worldId: WorldId = 1;
   private selectedIndex = 0;
   private cards: LevelCard[] = [];
-  private hardcoreText!: Phaser.GameObjects.Text;
+  private backdrop?: MenuBackdrop;
+  private hardcoreText?: Phaser.GameObjects.Text;
+  private selectedOnce = false;
 
   constructor() {
     super(SCENES.LEVEL_SELECT);
   }
 
   create(): void {
+    if (!this.selectedOnce) {
+      this.selectFurthestUnlocked();
+      this.selectedOnce = true;
+    }
     this.build();
-    this.scale.on('resize', this.build, this);
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.scale.off('resize', this.build, this));
+    this.scale.on(Phaser.Scale.Events.RESIZE, this.build, this);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.scale.off(Phaser.Scale.Events.RESIZE, this.build, this);
+      this.backdrop?.destroy();
+    });
+  }
+
+  private selectFurthestUnlocked(): void {
+    let found: { worldId: WorldId; index: number } | undefined;
+
+    for (const world of WORLDS as World[]) {
+      const levels = selectableLevels(world.id);
+      levels.forEach((level, index) => {
+        if (save.isUnlocked(level.id)) {
+          found = { worldId: world.id === 2 ? 2 : 1, index };
+        }
+      });
+    }
+
+    if (found) {
+      this.worldId = found.worldId;
+      this.selectedIndex = found.index;
+    }
   }
 
   private build = (): void => {
-    // Don't use scene.isActive() here: during create() the scene status is
-    // CREATING, so that guard would skip the first build entirely.
     const w = this.scale.width;
     const h = this.scale.height;
     if (w < 10 || h < 10) return;
 
+    this.backdrop?.destroy();
     this.children.removeAll(true);
     this.input.keyboard?.removeAllListeners();
     this.cards = [];
-    const theme = resolveTheme('meadow');
-    createBackground(this, theme, w);
+    this.hardcoreText = undefined;
 
-    this.add
-      .text(w / 2, Math.max(54, h * 0.1), 'LEVELS', {
-        fontFamily: '"PressStart2P", "Courier New", monospace',
-        fontSize: w < 800 ? '28px' : '40px',
-        color: '#8b4e17',
-        stroke: '#fff2ce',
-        strokeThickness: 6,
+    this.backdrop = new MenuBackdrop(this, w, h);
+
+    const u = uiScale(w, h);
+    const groundY = h - groundHeight(h);
+    const headingY = Phaser.Math.Clamp(h * 0.1, 48 * u, 92 * u);
+
+    addHeading(this, w / 2, headingY, 'LEVELS', u);
+
+    const menu = new MenuButton(this, 126 * u, headingY, '<  Menu', {
+      width: 174 * u,
+      height: 52 * u,
+      fontSize: Math.round(16 * u),
+      onClick: () => this.scene.start(SCENES.TITLE),
+    });
+    menu.setDepth(30);
+
+    this.hardcoreText = this.add
+      .text(w - 20 * u, headingY, '', {
+        fontFamily: MENU_FONT,
+        fontSize: `${Math.max(8, Math.round(11 * u))}px`,
+        color: MENU.inkSoft,
+        align: 'right',
       })
-      .setOrigin(0.5);
+      .setOrigin(1, 0.5)
+      .setDepth(30);
+    this.updateHardcoreText();
 
-    this.drawWorldSwitch(w, h);
-    this.drawCarousel(w, h);
-    this.drawFooter(w, h);
+    this.drawWorldSwitch(w, headingY, u);
+    this.drawCarousel(w, h, headingY, groundY, u);
     this.setupInput();
   };
 
-  private getWorldLevels(): LevelDef[] {
-    const world = WORLDS.find((entry) => entry.id === this.worldId);
-    const levels = world?.levels ?? [];
-    if (this.worldId !== 2) return levels;
+  private drawWorldSwitch(w: number, headingY: number, u: number): void {
+    const y = headingY + 66 * u;
+    const btnW = 198 * u;
+    const btnH = 52 * u;
+    const gap = 14 * u;
+    const startX = w / 2 - btnW / 2 - gap / 2;
 
-    // World 2 is boss-only on the Levels screen: show just the arena that
-    // actually contains the boss, no matter how many level files exist.
-    const bossLevels = levels.filter((level) =>
-      level.objects?.some((object) => object.type === 'enemy.boss'),
-    );
-    return bossLevels.length > 0 ? bossLevels : levels.slice(-1);
-  }
-
-  private drawWorldSwitch(w: number, h: number): void {
-    const y = Math.max(110, h * 0.18);
-    const btnW = 200;
-    const btnH = 52;
-    const gap = 14;
-    const totalW = btnW * 2 + gap;
-    const startX = w / 2 - totalW / 2 + btnW / 2;
-
-    ([1, 2] as WorldId[]).forEach((id, i) => {
-      const x = startX + i * (btnW + gap);
+    ([1, 2] as WorldId[]).forEach((id, index) => {
       const selected = this.worldId === id;
-      const bg = this.add.rectangle(x, y, btnW, btnH, selected ? 0xffe0a0 : 0xfff2ce, 1).setOrigin(0.5);
-      bg.setStrokeStyle(selected ? 4 : 2, 0xc88428, 1);
-      bg.setInteractive({ useHandCursor: true });
-      this.add
-        .text(x, y, `World ${id}`, {
-          fontFamily: '"PressStart2P", "Courier New", monospace',
-          fontSize: '16px',
-          color: '#8b4e17',
-        })
-        .setOrigin(0.5);
-      bg.on('pointerdown', () => {
-        if (this.worldId !== id) {
-          this.worldId = id;
-          this.selectedIndex = 0;
-          this.build();
-        }
-      });
+      const button = new MenuButton(
+        this,
+        startX + index * (btnW + gap),
+        y,
+        `World ${id}`,
+        {
+          width: btnW,
+          height: btnH,
+          fontSize: Math.round(17 * u),
+          variant: selected ? 'primary' : 'normal',
+          onClick: () => {
+            if (this.worldId === id) return;
+            this.worldId = id;
+            this.selectedIndex = 0;
+            this.build();
+          },
+        },
+      );
+      button.setDepth(30);
     });
   }
 
-  private drawCarousel(w: number, h: number): void {
+  private getWorldLevels(): LevelDef[] {
+    return selectableLevels(this.worldId);
+  }
+
+  private drawCarousel(
+    w: number,
+    h: number,
+    headingY: number,
+    groundY: number,
+    u: number,
+  ): void {
     const levels = this.getWorldLevels();
     if (levels.length === 0) return;
     this.selectedIndex = Phaser.Math.Clamp(this.selectedIndex, 0, levels.length - 1);
+    const selectedLevel = levels[this.selectedIndex];
 
-    const centerY = h * 0.52;
+    const cardW = Math.min(w * 0.35, 540 * u);
+    const previewH = cardW / (550 / 280);
+    const footerH = Math.max(46 * u, 72 * u);
+    const cardH = previewH + footerH;
+
+    const switchBottom = headingY + 66 * u + 26 * u;
+    const dotsY = groundY - 118 * u;
+    const carouselTop = switchBottom + 16 * u;
+    const carouselBottom = dotsY - 28 * u;
+    const centerY = (carouselTop + carouselBottom) / 2;
     const centerX = w / 2;
-    const cardW = Math.min(420, w * 0.32);
-    const cardH = Math.min(300, h * 0.42);
-    const sideW = cardW * 0.72;
-    const sideH = cardH * 0.72;
-    const gap = Math.min(90, w * 0.07);
 
-    levels.forEach((level, i) => {
-      const offset = i - this.selectedIndex;
+    levels.forEach((level, index) => {
+      const offset = index - this.selectedIndex;
       if (Math.abs(offset) > 2) return;
-      const isSelected = offset === 0;
-      const bw = isSelected ? cardW : sideW;
-      const bh = isSelected ? cardH : sideH;
-      const x = centerX + offset * (cardW * 0.62 + gap);
-      const y = centerY + (isSelected ? 0 : 18);
-      const alpha = isSelected ? 1 : 0.6;
-      const depth = isSelected ? 10 : 5 - Math.abs(offset);
-      this.createLevelCard(level, i, x, y, bw, bh, alpha, depth, isSelected);
+
+      const distance = Math.abs(offset);
+      const scale = distance === 0 ? 1 : distance === 1 ? 0.72 : 0.48;
+      const x = centerX + offset * cardW * 0.73;
+      const y = centerY + (distance === 0 ? 0 : 18 * u);
+      const alpha = distance === 0 ? 1 : distance === 1 ? 0.9 : 0.55;
+      const depth = distance === 0 ? 20 : 12 - distance;
+
+      this.createLevelCard(
+        level,
+        index,
+        x,
+        y,
+        cardW * scale,
+        cardH * scale,
+        previewH * scale,
+        footerH * scale,
+        u,
+        alpha,
+        depth,
+        distance === 0,
+      );
     });
+
+    this.drawDots(centerX, dotsY, levels, u);
+    this.drawPager(centerX, groundY - 70 * u, levels, selectedLevel, u);
   }
 
   private createLevelCard(
@@ -142,116 +221,167 @@ export class LevelSelectScene extends Phaser.Scene {
     indexInWorld: number,
     x: number,
     y: number,
-    bw: number,
-    bh: number,
+    cardW: number,
+    cardH: number,
+    previewH: number,
+    footerH: number,
+    u: number,
     alpha: number,
     depth: number,
     isSelected: boolean,
   ): void {
     const container = this.add.container(x, y).setDepth(depth).setAlpha(alpha);
     const unlocked = save.isUnlocked(level.id);
-    const season = ((level.theme as Season | undefined) ?? 'spring') as Season;
-    const colors = this.seasonCardColors(season);
+    const boss = isBossLevel(level);
+    const season = this.cardSeason(level);
 
-    const border = this.add.rectangle(0, 0, bw + 8, bh + 8, 0xa76a2b, 1).setOrigin(0.5);
-    const bg = this.add.rectangle(0, 0, bw, bh, 0xfff2ce, 1).setOrigin(0.5);
-    bg.setStrokeStyle(isSelected ? 4 : 2, 0xa76a2b, 1);
-
-    const previewH = bh * 0.68;
-    const previewY = -bh / 2 + previewH / 2;
-    const preview = this.add.rectangle(0, previewY, bw - 8, previewH - 8, colors.sky, 1).setOrigin(0.5);
-
-    const groundH = Math.max(18, previewH * 0.18);
-    const groundY = previewY + previewH / 2 - groundH / 2 - 4;
-    const ground = this.add.rectangle(0, groundY, bw - 8, groundH, colors.ground, 1).setOrigin(0.5);
-    const grass = this.add.rectangle(0, groundY - groundH / 2 + 3, bw - 8, 6, colors.grass, 1).setOrigin(0.5);
-
-    const hill1 = this.add.rectangle(-bw * 0.22, groundY - groundH / 2 - 18, bw * 0.22, 36, colors.hill, 1).setOrigin(0.5);
-    const hill2 = this.add.rectangle(bw * 0.15, groundY - groundH / 2 - 26, bw * 0.26, 52, colors.hill, 1).setOrigin(0.5);
-
-    const icon = this.add
-      .text(-bw / 2 + 14, -bh / 2 + 10, SEASON_ICON[season] ?? '•', {
-        fontFamily: GAME.FONT,
-        fontSize: isSelected ? '24px' : '18px',
-        color: '#8b4e17',
-      })
-      .setOrigin(0, 0);
-
-    const labelY = bh / 2 - (bh - previewH) / 2;
-    const levelLabel = this.add
-      .text(0, labelY - 10, `Level ${level.id.split('-')[1] ?? level.id}`, {
-        fontFamily: '"PressStart2P", "Courier New", monospace',
-        fontSize: isSelected ? '18px' : '13px',
-        color: '#8b4e17',
-      })
+    const shadow = this.add
+      .rectangle(5 * u, 8 * u, cardW + 6 * u, cardH + 6 * u, 0x2f5f46, 0.35)
       .setOrigin(0.5);
-
-    const seasonLabel = this.add
-      .text(0, labelY + 14, SEASON_LABEL[season] ?? level.name, {
-        fontFamily: GAME.FONT,
-        fontSize: isSelected ? '16px' : '12px',
-        color: '#7a5a2a',
-      })
+    const border = this.add
+      .rectangle(0, 0, cardW + 8 * u, cardH + 8 * u, isSelected ? 0xc88428 : 0xb98b4e, 1)
       .setOrigin(0.5);
+    const bg = this.add.rectangle(0, 0, cardW, cardH, 0xfff2ce, 1).setOrigin(0.5);
 
-    const lockText = this.add
-      .text(0, previewY, unlocked ? '' : 'LOCKED', {
-        fontFamily: '"PressStart2P", "Courier New", monospace',
-        fontSize: isSelected ? '20px' : '14px',
-        color: '#fff2ce',
-        stroke: '#3a2a14',
-        strokeThickness: 4,
-      })
-      .setOrigin(0.5);
+    const previewY = -cardH / 2 + previewH / 2;
+    const art = this.add
+      .image(0, previewY, boss ? 'card-rainy' : CARD_TEXTURE[season])
+      .setDisplaySize(cardW - 4 * u, previewH - 4 * u);
+    if (boss) art.setTint(0x9d8ad6);
+    if (!unlocked) art.setTint(0x73818c).setAlpha(0.8);
+
+    const footerY = cardH / 2 - footerH;
+    const divider = this.add.graphics();
+    divider.lineStyle(Math.max(1, Math.round(2 * u)), 0xd2a45c, 0.8);
+    divider.lineBetween(-cardW * 0.42, footerY, cardW * 0.42, footerY);
+
+    const worldLabel = this.add
+      .text(
+        -cardW * 0.42,
+        footerY + footerH * 0.3,
+        `WORLD ${this.worldId}  —  ${String(indexInWorld + 1).padStart(2, '0')}`,
+        {
+          fontFamily: MENU_FONT,
+          fontSize: `${Math.max(6, Math.round(10 * u * (cardW / (540 * u))))}px`,
+          color: MENU.inkMuted,
+        },
+      )
+      .setOrigin(0, 0.5);
+
+    const name = this.add
+      .text(
+        -cardW * 0.42,
+        footerY + footerH * 0.66,
+        this.cardName(level).toUpperCase(),
+        {
+          fontFamily: MENU_FONT,
+          fontSize: `${Math.max(8, Math.round(19 * u * (cardW / (540 * u))))}px`,
+          color: unlocked || isSelected ? MENU.ink : MENU.inkMuted,
+        },
+      )
+      .setOrigin(0, 0.5);
+
+    container.add([shadow, border, bg, art, divider, worldLabel, name]);
 
     if (!unlocked) {
-      preview.setFillStyle(0x6f7f8f, 1);
-      hill1.setFillStyle(0x8a96a3, 1);
-      hill2.setFillStyle(0x7f8c98, 1);
-      ground.setFillStyle(0x8b7a6a, 1);
-      grass.setFillStyle(0x90a08a, 1);
+      const veil = this.add.rectangle(
+        0,
+        previewY,
+        cardW - 4 * u,
+        previewH - 4 * u,
+        0x14283a,
+        0.5,
+      );
+      const lock = this.add
+        .text(0, previewY, 'LOCKED', {
+          fontFamily: MENU_FONT,
+          fontSize: `${Math.max(9, Math.round(17 * u * (cardW / (540 * u))))}px`,
+          color: '#fff2ce',
+          stroke: '#3a2a14',
+          strokeThickness: Math.max(3, Math.round(5 * u)),
+        })
+        .setOrigin(0.5);
+      container.add([veil, lock]);
     }
 
-    container.add([border, bg, preview, hill1, hill2, ground, grass, icon, levelLabel, seasonLabel, lockText]);
-    container.setSize(bw + 8, bh + 8);
+    container.setSize(cardW + 8 * u, cardH + 8 * u);
     container.setInteractive({ useHandCursor: true });
     container.on('pointerdown', () => this.handleCardClick(indexInWorld));
 
-    this.cards.push({ level, container, indexInWorld });
+    this.cards.push({ level, indexInWorld, container });
   }
 
-  private seasonCardColors(season: Season): { sky: number; hill: number; ground: number; grass: number } {
-    switch (season) {
-      case 'spring':
-        return { sky: 0xa5dde6, hill: 0xa1cba0, ground: 0xb28654, grass: 0x7fad40 };
-      case 'summer':
-        return { sky: 0x8bd3e9, hill: 0x7dba93, ground: 0xb28654, grass: 0x7fad40 };
-      case 'rainy':
-        return { sky: 0x6ea7c2, hill: 0x6f9b8a, ground: 0x9a7a5a, grass: 0x6f9a57 };
-      case 'autumn':
-        return { sky: 0xd7b38b, hill: 0xb98a63, ground: 0xa97852, grass: 0xc28a45 };
-      case 'winter':
-        return { sky: 0xcfe6f2, hill: 0xbfd3df, ground: 0xc9b7a3, grass: 0xe7f2f8 };
-      default:
-        return { sky: 0xa5dde6, hill: 0xa1cba0, ground: 0xb28654, grass: 0x7fad40 };
-    }
+  private drawDots(centerX: number, y: number, levels: LevelDef[], u: number): void {
+    const radius = 7 * u;
+    const gap = 24 * u;
+    const total = (levels.length - 1) * gap;
+    const startX = centerX - total / 2;
+
+    levels.forEach((level, index) => {
+      const selected = index === this.selectedIndex;
+      const dot = this.add
+        .circle(startX + index * gap, y, selected ? radius * 1.15 : radius, selected ? 0xc88428 : 0xfff2ce, 1)
+        .setStrokeStyle(Math.max(1, Math.round(2 * u)), 0xc88428, 1)
+        .setDepth(20)
+        .setInteractive({ useHandCursor: true });
+      dot.on('pointerdown', () => {
+        void level;
+        this.selectIndex(index);
+      });
+    });
   }
 
-  private handleCardClick(index: number): void {
-    if (index === this.selectedIndex) {
-      this.startSelected();
-      return;
-    }
-    this.selectedIndex = index;
-    this.refreshSelection();
+  private drawPager(
+    centerX: number,
+    y: number,
+    levels: LevelDef[],
+    level: LevelDef,
+    u: number,
+  ): void {
+    const width = 164 * u;
+    const height = 44 * u;
+    const gap = 120 * u;
+
+    const previous = new MenuButton(this, centerX - width / 2 - gap, y, 'Previous', {
+      width,
+      height,
+      fontSize: Math.round(13 * u),
+      onClick: () => this.moveSelection(-1),
+    });
+    previous.setDepth(20);
+
+    const next = new MenuButton(this, centerX + width / 2 + gap, y, 'Next', {
+      width,
+      height,
+      fontSize: Math.round(13 * u),
+      onClick: () => this.moveSelection(1),
+    });
+    next.setDepth(20);
+
+    this.add
+      .text(
+        centerX,
+        y,
+        `${String(this.selectedIndex + 1).padStart(2, '0')}  /  ${String(levels.length).padStart(2, '0')}`,
+        {
+          fontFamily: MENU_FONT,
+          fontSize: `${Math.max(9, Math.round(14 * u))}px`,
+          color: MENU.inkSoft,
+        },
+      )
+      .setOrigin(0.5)
+      .setDepth(20);
+
+    void level;
   }
 
-  private refreshSelection(): void {
-    const w = this.scale.width;
-    const h = this.scale.height;
-    this.cards.forEach((c) => c.container.destroy());
-    this.cards = [];
-    this.drawCarousel(w, h);
+  private cardSeason(level: LevelDef): Season {
+    const theme = (level.season ?? level.theme) as Season;
+    return SEASON_ORDER.includes(theme) ? theme : 'spring';
+  }
+
+  private cardName(level: LevelDef): string {
+    return isBossLevel(level) ? 'The Error' : level.name;
   }
 
   private setupInput(): void {
@@ -267,7 +397,7 @@ export class LevelSelectScene extends Phaser.Scene {
     this.input.keyboard?.on('keydown-SPACE', () => this.startSelected());
     this.input.keyboard?.on('keydown-ESC', () => this.scene.start(SCENES.TITLE));
     this.input.keyboard?.on('keydown-U', () => {
-      save.unlockAll(WORLDS.flatMap((world) => world.levels.map((l) => l.id)));
+      save.unlockAll(WORLDS.flatMap((world) => world.levels.map((level) => level.id)));
       this.build();
     });
     this.input.keyboard?.on('keydown-X', () => {
@@ -280,17 +410,32 @@ export class LevelSelectScene extends Phaser.Scene {
     });
   }
 
+  private handleCardClick(index: number): void {
+    if (index === this.selectedIndex) {
+      this.startSelected();
+      return;
+    }
+    this.selectIndex(index);
+  }
+
+  private selectIndex(index: number): void {
+    const levels = this.getWorldLevels();
+    if (levels.length === 0) return;
+    this.selectedIndex = Phaser.Math.Clamp(index, 0, levels.length - 1);
+    this.build();
+  }
+
   private moveSelection(delta: number): void {
     const levels = this.getWorldLevels();
     if (levels.length === 0) return;
-    this.selectedIndex = Phaser.Math.Clamp(this.selectedIndex + delta, 0, levels.length - 1);
-    this.refreshSelection();
+    this.selectedIndex = (this.selectedIndex + delta + levels.length) % levels.length;
+    this.build();
   }
 
   private switchWorld(delta: number): void {
     const ids: WorldId[] = [1, 2];
-    const idx = ids.indexOf(this.worldId);
-    const next = ids[(idx + delta + ids.length) % ids.length];
+    const index = ids.indexOf(this.worldId);
+    const next = ids[(index + delta + ids.length) % ids.length];
     if (next === this.worldId) return;
     this.worldId = next;
     this.selectedIndex = 0;
@@ -309,33 +454,14 @@ export class LevelSelectScene extends Phaser.Scene {
     this.scene.start(SCENES.GAME, { levelId: level.id });
   }
 
-  private drawFooter(w: number, h: number): void {
-    this.hardcoreText = this.add
-      .text(w / 2, h - 52, '', {
-        fontFamily: GAME.MONO,
-        fontSize: '12px',
-        color: '#ffb4b4',
-      })
-      .setOrigin(0.5);
-    this.updateHardcoreText();
-
-    this.add
-      .text(w / 2, h - 28, 'LEFT/RIGHT select   UP/DOWN world   ENTER play   ESC back', {
-        fontFamily: GAME.MONO,
-        fontSize: '12px',
-        color: '#5f6f5a',
-      })
-      .setOrigin(0.5);
-  }
-
   private updateHardcoreText(): void {
     if (!this.hardcoreText) return;
     if (!hardcore.unlocked) {
-      this.hardcoreText.setText('Beat the boss to unlock Hardcore mode (X)');
-      this.hardcoreText.setColor('#9fb4cc');
+      this.hardcoreText.setText('HARDCORE LOCKED');
+      this.hardcoreText.setColor(MENU.inkMuted);
       return;
     }
-    this.hardcoreText.setText(`Hardcore: ${hardcore.active ? 'ON' : 'OFF'}  (press X to toggle)`);
-    this.hardcoreText.setColor(hardcore.active ? '#ff8a8a' : '#b7f0c8');
+    this.hardcoreText.setText(`HARDCORE ${hardcore.active ? 'ON' : 'OFF'}  (X)`);
+    this.hardcoreText.setColor(hardcore.active ? '#a83b2a' : MENU.inkSoft);
   }
 }

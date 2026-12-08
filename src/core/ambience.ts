@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
-import { DEPTH, GAME } from '@/config/game';
+import { DEPTH } from '@/config/game';
 import { TEX } from '@/core/textures';
+import { screenView, type ScreenView } from '@/core/viewport';
 import type { Theme } from '@/types';
 
 /**
@@ -14,6 +15,7 @@ import type { Theme } from '@/types';
  */
 export class Ambience {
   private readonly scene: Phaser.Scene;
+  private readonly view: ScreenView;
   private readonly emitters: Phaser.GameObjects.Particles.ParticleEmitter[] = [];
   private overlay?: Phaser.GameObjects.Rectangle;
   private lightning?: Phaser.Time.TimerEvent;
@@ -21,6 +23,7 @@ export class Ambience {
 
   constructor(scene: Phaser.Scene, theme: Theme) {
     this.scene = scene;
+    this.view = screenView(scene);
 
     switch (theme.weather.kind) {
       case 'rain':
@@ -59,7 +62,7 @@ export class Ambience {
   private buildRain(color: number): void {
     // Stormy darkening wash over the whole screen.
     this.overlay = this.scene.add
-      .rectangle(0, 0, GAME.WIDTH, GAME.HEIGHT, 0x0a1826, 0.14)
+      .rectangle(this.view.x, this.view.y, this.view.width, this.view.height, 0x0a1826, 0.14)
       .setOrigin(0)
       .setScrollFactor(0)
       .setDepth(DEPTH.effects + 4);
@@ -73,7 +76,7 @@ export class Ambience {
       quantity: 2,
       frequency: 14,
       tint: color,
-      emitZone: this.randomZone(0, -30, GAME.WIDTH + 200, 60),
+      emitZone: this.randomZone(this.view.x, this.view.y - 30, this.view.width + 200, 60),
     });
     this.addEmitter(emitter);
 
@@ -90,7 +93,7 @@ export class Ambience {
       quantity: 1,
       frequency: 22,
       tint: color,
-      emitZone: this.randomZone(-100, -20, GAME.WIDTH + 200, 80),
+      emitZone: this.randomZone(this.view.x - 100, this.view.y - 20, this.view.width + 200, 80),
     });
     this.addEmitter(emitter);
   }
@@ -98,7 +101,7 @@ export class Ambience {
   private buildDust(color: number): void {
     // A warm haze wash plus fast horizontal dust.
     this.overlay = this.scene.add
-      .rectangle(0, 0, GAME.WIDTH, GAME.HEIGHT, 0xffb066, 0.07)
+      .rectangle(this.view.x, this.view.y, this.view.width, this.view.height, 0xffb066, 0.07)
       .setOrigin(0)
       .setScrollFactor(0)
       .setDepth(DEPTH.effects + 4);
@@ -112,7 +115,7 @@ export class Ambience {
       quantity: 1,
       frequency: 18,
       tint: color,
-      emitZone: this.randomZone(0, 0, GAME.WIDTH + 200, GAME.HEIGHT),
+      emitZone: this.randomZone(this.view.x, this.view.y, this.view.width + 200, this.view.height),
     });
     this.addEmitter(emitter);
   }
@@ -134,7 +137,7 @@ export class Ambience {
       quantity: 1,
       frequency,
       tint: color,
-      emitZone: this.randomZone(0, 0, GAME.WIDTH + 200, GAME.HEIGHT),
+      emitZone: this.randomZone(this.view.x, this.view.y, this.view.width + 200, this.view.height),
     });
     this.addEmitter(emitter);
   }

@@ -1,23 +1,27 @@
 import Phaser from 'phaser';
+import { MENU, MENU_FONT } from '@/ui/menuTheme';
+
+export type MenuButtonVariant = 'normal' | 'primary' | 'danger';
 
 export interface MenuButtonOptions {
   width?: number;
   height?: number;
+  fontSize?: number;
+  variant?: MenuButtonVariant;
   primary?: boolean;
   onClick: () => void;
 }
 
 /**
- * Main-menu button styled to match the DECODIFY Figma menu:
- * warm yellow fill, brown border, drop shadow, bold label.
+ * Cream Figma-style button: warm fill, gold border, brown pixel label.
+ * Variants cover the plain, selected/primary and destructive looks.
  */
 export class MenuButton extends Phaser.GameObjects.Container {
   private shadow: Phaser.GameObjects.Rectangle;
   private bg: Phaser.GameObjects.Rectangle;
   private labelText: Phaser.GameObjects.Text;
   private readonly baseY: number;
-  private readonly fill: number;
-  private readonly hoverFill: number;
+  private readonly variant: MenuButtonVariant;
   private focused = false;
   private readonly onClick: () => void;
 
@@ -25,26 +29,26 @@ export class MenuButton extends Phaser.GameObjects.Container {
     super(scene, x, y);
     this.baseY = y;
     this.onClick = options.onClick;
+    this.variant = options.variant ?? (options.primary ? 'primary' : 'normal');
 
     const width = options.width ?? 298;
     const height = options.height ?? 56;
-    // Keep all menu buttons visually consistent.
-    this.fill = 0xfff2ce;
-    this.hoverFill = 0xffeabf;
+    const colors = this.colorsFor(false);
+    const fontSize = options.fontSize ?? Math.max(9, Math.round(height * 0.31));
 
-    this.shadow = scene.add.rectangle(4, 5, width, height, 0x3e7569, 0.65).setOrigin(0.5);
-    this.shadow.setStrokeStyle(0);
+    this.shadow = scene.add
+      .rectangle(4, 5, width, height, 0x8a5a20, 0.42)
+      .setOrigin(0.5)
+      .setStrokeStyle(0);
 
-    this.bg = scene.add.rectangle(0, 0, width, height, this.fill, 1).setOrigin(0.5);
-    this.bg.setStrokeStyle(4, 0xc88428, 1);
+    this.bg = scene.add.rectangle(0, 0, width, height, colors.fill, 1).setOrigin(0.5);
+    this.bg.setStrokeStyle(Math.max(2, Math.round(height * 0.07)), colors.border, 1);
 
-    // Rounded corners via a graphics mask-like look aren't native for Rectangle,
-    // but a slight radius effect is approximated by the border; keep it crisp/pixel-y.
     this.labelText = scene.add
       .text(0, 0, label, {
-        fontFamily: '"PressStart2P", "Courier New", monospace',
-        fontSize: '18px',
-        color: '#8b4e17',
+        fontFamily: MENU_FONT,
+        fontSize: `${fontSize}px`,
+        color: colors.text,
       })
       .setOrigin(0.5);
 
@@ -59,11 +63,11 @@ export class MenuButton extends Phaser.GameObjects.Container {
       if (!this.focused) this.applyRest();
     });
     this.on('pointerdown', () => {
-      this.bg.setFillStyle(0xf6d98f);
+      this.bg.setFillStyle(this.colorsFor(false).pressed, 1);
       this.y = this.baseY + 1;
     });
     this.on('pointerup', () => {
-      this.applyHover(true);
+      this.applyRest();
       this.onClick();
     });
 
@@ -80,17 +84,53 @@ export class MenuButton extends Phaser.GameObjects.Container {
     this.onClick();
   }
 
+  setLabel(label: string): void {
+    this.labelText.setText(label);
+  }
+
+  private colorsFor(hover: boolean): {
+    fill: number;
+    border: number;
+    text: string;
+    pressed: number;
+  } {
+    if (this.variant === 'danger') {
+      return {
+        fill: hover ? 0xf7d4c9 : 0xf0c1b2,
+        border: hover ? 0x9c3c28 : 0xb54a32,
+        text: '#9c3524',
+        pressed: 0xe5b0a2,
+      };
+    }
+    if (this.variant === 'primary') {
+      return {
+        fill: hover ? 0xffd47a : 0xffe0a0,
+        border: hover ? 0x9a5a12 : 0xc88428,
+        text: MENU.ink,
+        pressed: 0xf5cb78,
+      };
+    }
+    return {
+      fill: hover ? 0xffeabf : 0xfff2ce,
+      border: hover ? 0x9a5a12 : 0xc88428,
+      text: MENU.ink,
+      pressed: 0xf6d98f,
+    };
+  }
+
   private applyHover(lift: boolean): void {
-    this.bg.setFillStyle(0xffe08a);
-    this.bg.setStrokeStyle(4, 0x9a5a12, 1);
-    this.shadow.setFillStyle(0x2f6a5d, 0.75);
+    const colors = this.colorsFor(true);
+    this.bg.setFillStyle(colors.fill, 1);
+    this.bg.setStrokeStyle(Math.max(2, Math.round(this.bg.height * 0.07)), colors.border, 1);
+    this.shadow.setFillStyle(0x7a4210, 0.55);
     this.y = this.baseY + (lift ? -2 : -1);
   }
 
   private applyRest(): void {
-    this.bg.setFillStyle(this.fill);
-    this.bg.setStrokeStyle(4, 0xc88428, 1);
-    this.shadow.setFillStyle(0x3e7569, 0.65);
+    const colors = this.colorsFor(false);
+    this.bg.setFillStyle(colors.fill, 1);
+    this.bg.setStrokeStyle(Math.max(2, Math.round(this.bg.height * 0.07)), colors.border, 1);
+    this.shadow.setFillStyle(0x8a5a20, 0.42);
     this.y = this.baseY;
   }
 }

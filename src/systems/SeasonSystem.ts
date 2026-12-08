@@ -1,8 +1,9 @@
 import Phaser from 'phaser';
-import { DEPTH, GAME } from '@/config/game';
+import { DEPTH } from '@/config/game';
 import { SEASON_ICON, SEASON_LABEL, SEASON_TUNING } from '@/config/seasons';
 import { bus } from '@/core/EventBus';
 import { TEX } from '@/core/textures';
+import { screenView } from '@/core/viewport';
 import type { ActivePowerUp, Season } from '@/types';
 import type { GameScene } from '@/scenes/GameScene';
 
@@ -139,8 +140,14 @@ export class SeasonSystem {
     this.drawOverlay(season);
   }
 
+  /** Rebuild the camera-space tint after a viewport resize. */
+  relayout(): void {
+    this.drawOverlay(this.season);
+  }
+
   private drawOverlay(season: Season): void {
     this.overlay?.destroy();
+    const view = screenView(this.scene);
     const tuning =
       season === 'summer'
         ? SEASON_TUNING.summer
@@ -153,7 +160,7 @@ export class SeasonSystem {
               : SEASON_TUNING.spring;
 
     this.overlay = this.scene.add
-      .rectangle(0, 0, GAME.WIDTH, GAME.HEIGHT, tuning.tint, tuning.tintAlpha)
+      .rectangle(view.x, view.y, view.width, view.height, tuning.tint, tuning.tintAlpha)
       .setOrigin(0)
       .setScrollFactor(0)
       .setDepth(DEPTH.effects - 2);
@@ -235,8 +242,9 @@ export class SeasonSystem {
   }
 
   private drop(tint: number, alpha: number, speedY: number, size: number, color: number): void {
-    const x = Phaser.Math.Between(0, GAME.WIDTH);
-    const y = speedY < 0 ? GAME.HEIGHT - 8 : -10;
+    const view = screenView(this.scene);
+    const x = Phaser.Math.Between(view.x, view.x + view.width);
+    const y = speedY < 0 ? view.y + view.height - 8 : view.y - 10;
     const particle = this.scene.add
       .image(x, y, TEX.particle)
       .setScrollFactor(0)

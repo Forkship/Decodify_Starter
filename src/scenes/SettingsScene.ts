@@ -1,12 +1,35 @@
 import Phaser from 'phaser';
-import { GAME, SCENES } from '@/config/game';
-import { Button } from '@/ui/Button';
+import { SCENES } from '@/config/game';
 import { save } from '@/systems/SaveManager';
+import { addCreamPanel } from '@/ui/CreamPanel';
+import { ConfirmDialog } from '@/ui/ConfirmDialog';
+import { MenuBackdrop } from '@/ui/menuBackdrop';
+import { MenuButton } from '@/ui/MenuButton';
+import { ToggleSwitch } from '@/ui/ToggleSwitch';
+import {
+  addDivider,
+  addHeading,
+  groundHeight,
+  MENU,
+  MENU_FONT,
+  uiScale,
+} from '@/ui/menuTheme';
 
+interface Focusable {
+  focus(on: boolean): void;
+  activate(): void;
+}
+
+/**
+ * Figma Settings screen: music + SFX pill switches, reset scores and delete
+ * saved data, each guarded by the cream confirmation dialog.
+ */
 export class SettingsScene extends Phaser.Scene {
-  private musicLabel!: Phaser.GameObjects.Text;
-  private sfxLabel!: Phaser.GameObjects.Text;
-  private statusText!: Phaser.GameObjects.Text;
+  private backdrop?: MenuBackdrop;
+  private statusText?: Phaser.GameObjects.Text;
+  private focusables: Focusable[] = [];
+  private focusIndex = 0;
+  private dialogOpen = false;
 
   constructor() {
     super(SCENES.SETTINGS);
@@ -14,146 +37,214 @@ export class SettingsScene extends Phaser.Scene {
 
   create(): void {
     this.build();
-    this.scale.on('resize', this.build, this);
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.scale.off('resize', this.build, this));
+    this.scale.on(Phaser.Scale.Events.RESIZE, this.build, this);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.scale.off(Phaser.Scale.Events.RESIZE, this.build, this);
+      this.backdrop?.destroy();
+    });
   }
 
   private build = (): void => {
-    // Don't use scene.isActive() here: during create() the scene status is
-    // CREATING, so that guard would skip the first build entirely.
     const w = this.scale.width;
     const h = this.scale.height;
     if (w < 10 || h < 10) return;
+
+    this.backdrop?.destroy();
     this.children.removeAll(true);
     this.input.keyboard?.removeAllListeners();
+    this.backdrop = new MenuBackdrop(this, w, h);
+    this.focusables = [];
+    this.focusIndex = 0;
+
+    const u = uiScale(w, h);
+    const groundY = h - groundHeight(h);
+    const headingY = Phaser.Math.Clamp(h * 0.1, 48 * u, 92 * u);
     const cx = w / 2;
-    const cy = h / 2;
-    this.cameras.main.setBackgroundColor('#1b2430');
 
-    const panelW = Math.min(700, w - 60);
-    const panelH = Math.min(420, h - 60);
-    const panel = this.add.rectangle(cx, cy, panelW, panelH, 0x16202e, 0.96);
-    panel.setStrokeStyle(3, 0xffd166, 0.8);
+    addHeading(this, cx, headingY, 'SETTINGS', u);
 
-    this.add
-      .text(cx, cy - panelH / 2 + 44, 'SETTINGS', {
-        fontFamily: GAME.FONT,
-        fontSize: '44px',
-        fontStyle: 'bold',
-        color: '#fffcee',
-        stroke: '#0b1220',
-        strokeThickness: 6,
-      })
-      .setOrigin(0.5);
-
-    // Music toggle
-    this.add
-      .text(cx - panelW * 0.28, cy - 40, 'Music', {
-        fontFamily: GAME.FONT,
-        fontSize: '26px',
-        color: '#eaf3ff',
-      })
-      .setOrigin(0, 0.5);
-
-    new Button(this, cx + panelW * 0.18, cy - 40, '', {
-      width: 160,
-      onClick: () => this.toggleMusic(),
+    const menu = new MenuButton(this, 126 * u, headingY, '<  Menu', {
+      width: 174 * u,
+      height: 52 * u,
+      fontSize: Math.round(16 * u),
+      onClick: () => this.scene.start(SCENES.TITLE),
     });
-    this.musicLabel = this.add
-      .text(cx + panelW * 0.18, cy - 40, '', {
-        fontFamily: GAME.FONT,
-        fontSize: '20px',
-        color: '#f4f8ff',
-      })
-      .setOrigin(0.5)
-      .setDepth(10);
+    menu.setDepth(30);
 
-    // SFX toggle
-    this.add
-      .text(cx - panelW * 0.28, cy + 30, 'Sound FX', {
-        fontFamily: GAME.FONT,
-        fontSize: '26px',
-        color: '#eaf3ff',
-      })
-      .setOrigin(0, 0.5);
+    const panelTop = headingY + 82 * u;
+    const panelBottom = groundY - 46 * u;
+    const panelW = Math.min(724 * u, w - 70 * u);
+    const panelH = Math.min(474 * u, panelBottom - panelTop);
+    const panelY = panelTop + panelH / 2;
+    addCreamPanel(this, cx, panelY, panelW, panelH, 10);
 
-    new Button(this, cx + panelW * 0.18, cy + 30, '', {
-      width: 160,
-      onClick: () => this.toggleSfx(),
+    const leftX = cx - panelW * 0.41;
+    const controlX = cx + panelW * 0.33;
+    const buttonX = cx + panelW * 0.29;
+
+    const music = new ToggleSwitch(this, controlX, panelTop + 70 * u, {
+      width: 132 * u,
+      height: 42 * u,
+      on: save.settings.music,
+      onChange: (on) => {
+        save.setMusic(on);
+        this.showStatus(on ? 'Music enabled.' : 'Music muted.');
+      },
     });
-    this.sfxLabel = this.add
-      .text(cx + panelW * 0.18, cy + 30, '', {
-        fontFamily: GAME.FONT,
-        fontSize: '20px',
-        color: '#f4f8ff',
-      })
-      .setOrigin(0.5)
-      .setDepth(10);
+    music.setDepth(14);
+    this.row('Music', leftX, panelTop + 70 * u, u);
+    this.focusables.push({
+      focus: (on) => music.setFocused(on),
+      activate: () => music.toggle(),
+    });
 
-    // Reset scores
-    this.add
-      .text(cx - panelW * 0.28, cy + 100, 'High Scores', {
-        fontFamily: GAME.FONT,
-        fontSize: '26px',
-        color: '#eaf3ff',
-      })
-      .setOrigin(0, 0.5);
+    const sfx = new ToggleSwitch(this, controlX, panelTop + 140 * u, {
+      width: 132 * u,
+      height: 42 * u,
+      on: save.settings.sfx,
+      onChange: (on) => {
+        save.setSfx(on);
+        this.showStatus(on ? 'Sound effects enabled.' : 'Sound effects muted.');
+      },
+    });
+    sfx.setDepth(14);
+    this.row('SFX', leftX, panelTop + 140 * u, u);
+    this.focusables.push({
+      focus: (on) => sfx.setFocused(on),
+      activate: () => sfx.toggle(),
+    });
 
-    new Button(this, cx + panelW * 0.18, cy + 100, 'Reset Scores', {
-      width: 160,
-      onClick: () => this.resetScores(),
+    addDivider(this, cx, panelTop + 198 * u, panelW * 0.82, u, 13);
+
+    this.row('High scores', leftX, panelTop + 255 * u, u);
+    const reset = new MenuButton(this, buttonX, panelTop + 255 * u, 'Reset score', {
+      width: 206 * u,
+      height: 46 * u,
+      fontSize: Math.round(13 * u),
+      onClick: () => this.openResetDialog(),
+    });
+    reset.setDepth(14);
+    this.focusables.push({
+      focus: (on) => reset.setFocused(on),
+      activate: () => reset.trigger(),
+    });
+
+    this.row('Saved data', leftX, panelTop + 325 * u, u);
+    const deleteButton = new MenuButton(this, buttonX, panelTop + 325 * u, 'Delete data', {
+      width: 206 * u,
+      height: 46 * u,
+      fontSize: Math.round(13 * u),
+      variant: 'danger',
+      onClick: () => this.openDeleteDialog(),
+    });
+    deleteButton.setDepth(14);
+    this.focusables.push({
+      focus: (on) => deleteButton.setFocused(on),
+      activate: () => deleteButton.trigger(),
     });
 
     this.statusText = this.add
-      .text(cx, cy + panelH / 2 - 78, '', {
-        fontFamily: GAME.MONO,
-        fontSize: '14px',
-        color: '#b7f0c8',
+      .text(cx, panelTop + panelH - 28 * u, '', {
+        fontFamily: MENU_FONT,
+        fontSize: `${Math.max(7, Math.round(10 * u))}px`,
+        color: MENU.inkSoft,
       })
-      .setOrigin(0.5);
+      .setOrigin(0.5)
+      .setDepth(14);
 
-    new Button(this, cx, cy + panelH / 2 - 38, 'Back', {
-      width: 200,
-      onClick: () => this.scene.start(SCENES.TITLE),
+    this.add
+      .text(cx, groundY - 17 * u, 'UP/DOWN select   ENTER change   ESC back', {
+        fontFamily: MENU_FONT,
+        fontSize: `${Math.max(7, Math.round(9 * u))}px`,
+        color: MENU.inkMuted,
+      })
+      .setOrigin(0.5)
+      .setDepth(14);
+
+    this.setFocus(0);
+
+    this.input.keyboard?.on('keydown-UP', () => this.moveFocus(-1));
+    this.input.keyboard?.on('keydown-W', () => this.moveFocus(-1));
+    this.input.keyboard?.on('keydown-DOWN', () => this.moveFocus(1));
+    this.input.keyboard?.on('keydown-S', () => this.moveFocus(1));
+    this.input.keyboard?.on('keydown-ENTER', () => this.activateFocus());
+    this.input.keyboard?.on('keydown-SPACE', () => this.activateFocus());
+    this.input.keyboard?.on('keydown-ESC', () => {
+      if (!this.dialogOpen) this.scene.start(SCENES.TITLE);
     });
-
-    this.input.keyboard?.on('keydown-ESC', () => this.scene.start(SCENES.TITLE));
-    this.refreshLabels();
   };
 
-  private refreshLabels(): void {
-    const s = save.settings;
-    this.musicLabel.setText(s.music ? 'ON' : 'OFF');
-    this.musicLabel.setColor(s.music ? '#7ef2d0' : '#ffb4b4');
-    this.sfxLabel.setText(s.sfx ? 'ON' : 'OFF');
-    this.sfxLabel.setColor(s.sfx ? '#7ef2d0' : '#ffb4b4');
+  private row(label: string, x: number, y: number, u: number): void {
+    this.add
+      .text(x, y, label, {
+        fontFamily: MENU_FONT,
+        fontSize: `${Math.max(9, Math.round(18 * u))}px`,
+        color: MENU.ink,
+      })
+      .setOrigin(0, 0.5)
+      .setDepth(14);
   }
 
-  private toggleMusic(): void {
-    const s = save.settings;
-    save.setMusic(!s.music);
-    this.refreshLabels();
-    this.showStatus(save.settings.music ? 'Music enabled' : 'Music muted');
+  private setFocus(index: number): void {
+    if (this.focusables.length === 0) return;
+    const total = this.focusables.length;
+    this.focusIndex = ((index % total) + total) % total;
+    this.focusables.forEach((item, i) => item.focus(i === this.focusIndex));
   }
 
-  private toggleSfx(): void {
-    const s = save.settings;
-    save.setSfx(!s.sfx);
-    this.refreshLabels();
-    this.showStatus(save.settings.sfx ? 'Sound effects enabled' : 'Sound effects muted');
+  private moveFocus(delta: number): void {
+    if (this.dialogOpen) return;
+    this.setFocus(this.focusIndex + delta);
   }
 
-  private resetScores(): void {
-    save.resetScores();
-    this.showStatus('High scores reset.');
+  private activateFocus(): void {
+    if (this.dialogOpen) return;
+    this.focusables[this.focusIndex]?.activate();
+  }
+
+  private openResetDialog(): void {
+    if (this.dialogOpen) return;
+    this.dialogOpen = true;
+    new ConfirmDialog(this, {
+      title: 'RESET SCORE?',
+      message: 'Clear all saved level high scores?\nThis cannot be undone.',
+      confirmLabel: 'Reset score',
+      onConfirm: () => {
+        this.dialogOpen = false;
+        save.resetScores();
+        this.showStatus('High scores cleared.');
+      },
+      onCancel: () => {
+        this.dialogOpen = false;
+      },
+    });
+  }
+
+  private openDeleteDialog(): void {
+    if (this.dialogOpen) return;
+    this.dialogOpen = true;
+    new ConfirmDialog(this, {
+      title: 'DELETE DATA?',
+      message: 'Delete all progress, unlocks, settings and scores?\nThis cannot be undone.',
+      confirmLabel: 'Delete data',
+      onConfirm: () => {
+        this.dialogOpen = false;
+        save.reset();
+        this.build();
+        this.showStatus('Saved data deleted.');
+      },
+      onCancel: () => {
+        this.dialogOpen = false;
+      },
+    });
   }
 
   private showStatus(message: string): void {
-    this.statusText.setText(message);
+    const status = this.statusText;
+    if (!status) return;
+    status.setText(message);
     this.time.delayedCall(1800, () => {
-      if (this.statusText?.active && this.statusText.text === message) {
-        this.statusText.setText('');
-      }
+      if (status.active && status.text === message) status.setText('');
     });
   }
 }

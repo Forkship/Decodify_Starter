@@ -1,8 +1,6 @@
 ﻿import Phaser from 'phaser';
 import { GAME, SCENES } from '@/config/game';
 import { PLAYER_SPEC } from '@/content/player';
-import { getLevel } from '@/levels/worlds';
-import { gameState } from '@/systems/GameState';
 import { MenuButton } from '@/ui/MenuButton';
 
 interface Cloud {
@@ -505,12 +503,6 @@ export class TitleScene extends Phaser.Scene {
   }
 
   private startNewGame(): void {
-    const first = getLevel('1-1');
-    if (first) {
-      gameState.startRun(first.id);
-      this.scene.start(SCENES.GAME, { levelId: first.id });
-      return;
-    }
     this.scene.start(SCENES.LEVEL_SELECT);
   }
 

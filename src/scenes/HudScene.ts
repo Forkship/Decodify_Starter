@@ -8,10 +8,17 @@ import { getLevel } from '@/levels/worlds';
 import { gameState } from '@/systems/GameState';
 import { hardcore } from '@/systems/Hardcore';
 import { TouchControls } from '@/ui/TouchControls';
-import type { ActivePowerUp, Season } from '@/types';
+import type { ActivePowerUp, LevelDef, Season } from '@/types';
+
+type MeterKind = 'none' | 'water' | 'freeze';
 
 /**
  * Heads-up display, running as a parallel scene above the game.
+ *
+ * The HUD uses the same camera zoom as the gameplay camera, so its design
+ * coordinates stay at the game's 960x540 pixel scale on every display. The
+ * visible design width is derived from the viewport, which keeps the right-hand
+ * stats at the edge even on narrow (4:3) screens.
  *
  * It listens to the event bus rather than reaching into GameScene. That keeps
  * the HUD replaceable: delete this file and the game still runs.
@@ -33,6 +40,18 @@ export class HudScene extends Phaser.Scene {
   private touch?: TouchControls;
   private unsubscribers: Array<() => void> = [];
   private levelId = '';
+  private level?: LevelDef;
+  private designWidth: number = GAME.WIDTH;
+  private designHeight: number = GAME.HEIGHT;
+
+  private season: Season = 'spring';
+  private meter: { kind: MeterKind; label: string; value: number } = {
+    kind: 'none',
+    label: '',
+    value: 0,
+  };
+  private powerUps: ActivePowerUp[] = [];
+  private boss?: { hp: number; max: number; name: string };
 
   constructor() {
     super(SCENES.HUD);
@@ -40,10 +59,78 @@ export class HudScene extends Phaser.Scene {
 
   create(data: { levelId?: string }): void {
     this.levelId = data.levelId ?? gameState.currentLevelId;
-    const level = getLevel(this.levelId);
+    this.level = getLevel(this.levelId);
+    this.season = this.level?.season ?? 'spring';
+    this.meter = { kind: 'none', label: '', value: 0 };
+    this.powerUps = [];
+    this.boss = undefined;
+
+    this.build();
+
+    this.unsubscribers.push(
+      bus.on('coins:changed', () => this.refreshStats()),
+      bus.on('score:changed', () => this.refreshStats()),
+      bus.on('lives:changed', () => this.refreshStats()),
+      bus.on('toast', ({ text }) => this.showToast(text)),
+      bus.on('season:changed', ({ season }) => {
+        this.season = season;
+        this.setSeasonLabel(season);
+      }),
+      bus.on('season:meter', ({ season, kind, label, value }) => {
+        this.season = season;
+        this.meter = { kind, label, value };
+        this.setMeter(season, kind, label, value);
+      }),
+      bus.on('powerup:changed', ({ active }) => {
+        this.powerUps = active;
+        this.setPowerUps(active);
+      }),
+      bus.on('boss:hp', ({ hp, max, name }) => {
+        this.boss = { hp, max, name };
+        this.setBossHp(hp, max, name);
+      }),
+      bus.on('hardcore:changed', () => this.refreshHardcore()),
+    );
+
+    if (this.level?.hint && !hardcore.active) {
+      this.time.delayedCall(400, () => this.showToast(this.level?.hint ?? ''));
+    }
+
+    this.scale.on(Phaser.Scale.Events.RESIZE, this.handleResize, this);
+
+    this.events.once('shutdown', () => {
+      this.scale.off(Phaser.Scale.Events.RESIZE, this.handleResize, this);
+      this.unsubscribers.forEach((off) => off());
+      this.unsubscribers = [];
+      this.touch?.destroy();
+      this.touch = undefined;
+    });
+  }
+
+  private viewZoom(): number {
+    return Phaser.Math.Clamp(this.scale.height / GAME.HEIGHT, 0.75, 4);
+  }
+
+  private handleResize = (): void => {
+    if (!this.scene.isActive()) return;
+    this.build();
+  };
+
+  private build(): void {
+    const zoom = this.viewZoom();
+    this.cameras.main.setZoom(zoom);
+    this.designWidth = this.scale.width / zoom;
+    this.designHeight = this.scale.height / zoom;
+
+    const w = this.designWidth;
+    const h = this.designHeight;
+
+    this.children.removeAll(true);
+    this.touch?.destroy();
+    this.touch = undefined;
 
     this.add
-      .rectangle(0, 0, GAME.WIDTH, 54, 0x0b1220, 0.5)
+      .rectangle(0, 0, w, 54, 0x0b1220, 0.5)
       .setOrigin(0)
       .setScrollFactor(0)
       .setDepth(DEPTH.hud - 1);
@@ -61,7 +148,7 @@ export class HudScene extends Phaser.Scene {
       .setDepth(DEPTH.hud);
 
     this.add
-      .text(GAME.WIDTH / 2, 16, level?.name ?? '', {
+      .text(w / 2, 16, this.level?.name ?? '', {
         fontFamily: GAME.FONT,
         fontSize: '17px',
         color: '#ffffff',
@@ -71,12 +158,12 @@ export class HudScene extends Phaser.Scene {
       .setShadow(0, 2, '#00000088', 3);
 
     this.livesText = this.add
-      .text(GAME.WIDTH - 62, 27, '', { fontFamily: GAME.FONT, fontSize: '20px', color: '#ff8ba5' })
+      .text(w - 62, 27, '', { fontFamily: GAME.FONT, fontSize: '20px', color: '#ff8ba5' })
       .setOrigin(1, 0.5)
       .setDepth(DEPTH.hud);
 
     this.hardcoreText = this.add
-      .text(GAME.WIDTH - 112, 27, '', {
+      .text(w - 112, 27, '', {
         fontFamily: GAME.MONO,
         fontSize: '11px',
         color: '#ff8ba5',
@@ -86,7 +173,7 @@ export class HudScene extends Phaser.Scene {
 
     // Season label + meter live just below the top bar.
     this.seasonText = this.add
-      .text(GAME.WIDTH / 2, 58, '', {
+      .text(w / 2, 58, '', {
         fontFamily: GAME.MONO,
         fontSize: '13px',
         color: '#ffe9a8',
@@ -96,7 +183,7 @@ export class HudScene extends Phaser.Scene {
       .setShadow(0, 2, '#00000088', 3);
 
     this.meterLabel = this.add
-      .text(GAME.WIDTH / 2 - 88, 79, '', {
+      .text(w / 2 - 88, 79, '', {
         fontFamily: GAME.MONO,
         fontSize: '10px',
         color: '#dbe7ff',
@@ -105,18 +192,18 @@ export class HudScene extends Phaser.Scene {
       .setDepth(DEPTH.hud);
 
     this.meterBar = this.add
-      .rectangle(GAME.WIDTH / 2 - 40, 79, 170, 10, 0x0b1220, 0.65)
+      .rectangle(w / 2 - 40, 79, 170, 10, 0x0b1220, 0.65)
       .setOrigin(0, 0.5)
       .setStrokeStyle(1, 0xffffff, 0.35)
       .setDepth(DEPTH.hud);
 
     this.meterFill = this.add
-      .rectangle(GAME.WIDTH / 2 - 38, 79, 0, 6, 0x7ef2d0, 0.95)
+      .rectangle(w / 2 - 38, 79, 0, 6, 0x7ef2d0, 0.95)
       .setOrigin(0, 0.5)
       .setDepth(DEPTH.hud);
 
     this.powerupText = this.add
-      .text(GAME.WIDTH - 22, 62, '', {
+      .text(w - 22, 62, '', {
         fontFamily: GAME.MONO,
         fontSize: '11px',
         color: '#7ef2d0',
@@ -127,7 +214,7 @@ export class HudScene extends Phaser.Scene {
 
     // Boss HP bar (hidden until a boss emits its first HP event).
     this.bossText = this.add
-      .text(GAME.WIDTH / 2, 104, '', {
+      .text(w / 2, 104, '', {
         fontFamily: GAME.MONO,
         fontSize: '12px',
         color: '#ff8ba5',
@@ -137,20 +224,20 @@ export class HudScene extends Phaser.Scene {
       .setVisible(false);
 
     this.bossBar = this.add
-      .rectangle(GAME.WIDTH / 2, 126, 260, 12, 0x0b1220, 0.8)
+      .rectangle(w / 2, 126, 260, 12, 0x0b1220, 0.8)
       .setOrigin(0.5)
       .setStrokeStyle(1, 0xff8ba5, 0.7)
       .setDepth(DEPTH.hud)
       .setVisible(false);
 
     this.bossFill = this.add
-      .rectangle(GAME.WIDTH / 2 - 128, 126, 256, 8, 0xff5a4e, 0.95)
+      .rectangle(w / 2 - 128, 126, 256, 8, 0xff5a4e, 0.95)
       .setOrigin(0, 0.5)
       .setDepth(DEPTH.hud)
       .setVisible(false);
 
     this.add
-      .text(GAME.WIDTH - 24, 27, '❚❚', {
+      .text(w - 24, 27, '❚❚', {
         fontFamily: GAME.MONO,
         fontSize: '16px',
         color: '#ffffff',
@@ -161,57 +248,33 @@ export class HudScene extends Phaser.Scene {
       .on('pointerdown', () => this.pauseGame());
 
     this.toast = this.add
-      .text(GAME.WIDTH / 2, GAME.HEIGHT - 74, '', {
+      .text(w / 2, h - 74, '', {
         fontFamily: GAME.FONT,
         fontSize: '16px',
         color: '#ffffff',
         backgroundColor: '#0b1220cc',
         padding: { x: 14, y: 8 },
         align: 'center',
-        wordWrap: { width: 620 },
+        wordWrap: { width: Math.min(620, w - 40) },
       })
       .setOrigin(0.5)
       .setDepth(DEPTH.hud)
       .setAlpha(0);
 
+    if (typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches) {
+      this.touch = new TouchControls(this, w, h);
+    }
+
     this.refreshStats();
     this.refreshHardcore();
-
-    const initialSeason: Season = level?.season ?? 'spring';
-    this.setSeasonLabel(initialSeason);
-    this.setMeter(initialSeason, 'none', '', 0);
-
-    this.unsubscribers.push(
-      bus.on('coins:changed', () => this.refreshStats()),
-      bus.on('score:changed', () => this.refreshStats()),
-      bus.on('lives:changed', () => this.refreshStats()),
-      bus.on('toast', ({ text }) => this.showToast(text)),
-      bus.on('season:changed', ({ season }) => this.setSeasonLabel(season)),
-      bus.on('season:meter', ({ season, kind, label, value }) =>
-        this.setMeter(season, kind, label, value),
-      ),
-      bus.on('powerup:changed', ({ active }) => this.setPowerUps(active)),
-      bus.on('boss:hp', ({ hp, max, name }) => this.setBossHp(hp, max, name)),
-      bus.on('hardcore:changed', () => this.refreshHardcore()),
-    );
-
-    if (level?.hint && !hardcore.active) {
-      this.time.delayedCall(400, () => this.showToast(level.hint ?? ''));
-    }
-
-    if (typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches) {
-      this.touch = new TouchControls(this);
-    }
-
-    this.events.once('shutdown', () => {
-      this.unsubscribers.forEach((off) => off());
-      this.unsubscribers = [];
-      this.touch?.destroy();
-      this.touch = undefined;
-    });
+    this.setSeasonLabel(this.season);
+    this.setMeter(this.season, this.meter.kind, this.meter.label, this.meter.value);
+    this.setPowerUps(this.powerUps);
+    if (this.boss) this.setBossHp(this.boss.hp, this.boss.max, this.boss.name);
   }
 
   private refreshStats(): void {
+    if (!this.coinsText) return;
     this.coinsText.setText(`${gameState.coins}`);
     this.scoreText.setText(`SCORE ${gameState.score}`);
     const max = gameState.maxLives;
@@ -221,20 +284,23 @@ export class HudScene extends Phaser.Scene {
   }
 
   private refreshHardcore(): void {
+    if (!this.hardcoreText) return;
     this.hardcoreText.setText(hardcore.active ? 'HARDCORE' : '');
     this.refreshStats();
   }
 
   private setSeasonLabel(season: Season): void {
+    if (!this.seasonText) return;
     this.seasonText.setText(`${SEASON_ICON[season]} ${SEASON_LABEL[season]}`);
   }
 
   private setMeter(
     season: Season,
-    kind: 'none' | 'water' | 'freeze',
+    kind: MeterKind,
     label: string,
     value: number,
   ): void {
+    if (!this.meterBar) return;
     const visible = kind !== 'none';
     this.meterBar.setVisible(visible);
     this.meterFill.setVisible(visible);
@@ -250,9 +316,11 @@ export class HudScene extends Phaser.Scene {
     // Winter is a danger meter: a full bar is bad. Make it turn red near the top.
     if (kind === 'freeze' && value > 0.75) this.meterFill.setFillStyle(0xff5a4e, 0.95);
     else if (kind === 'water' && value < 0.25) this.meterFill.setFillStyle(0xffb347, 0.95);
+    void season;
   }
 
   private setPowerUps(active: ActivePowerUp[]): void {
+    if (!this.powerupText) return;
     if (active.length === 0) {
       this.powerupText.setText('');
       return;
@@ -266,7 +334,8 @@ export class HudScene extends Phaser.Scene {
   }
 
   private setBossHp(hp: number, max: number, name: string): void {
-    this.bossText.setText(`${name}  ${'█'.repeat(hp)}${'░'.repeat(Math.max(0, max - hp))}`);
+    if (!this.bossText) return;
+    this.bossText.setText(`${name}  ${'█'.repeat(Math.max(0, hp))}${'░'.repeat(Math.max(0, max - hp))}`);
     this.bossText.setVisible(true);
     this.bossBar.setVisible(true);
     this.bossFill.setVisible(true);
@@ -282,6 +351,7 @@ export class HudScene extends Phaser.Scene {
   }
 
   private showToast(text: string): void {
+    if (!this.toast) return;
     this.tweens.killTweensOf(this.toast);
     this.toast.setText(text).setAlpha(0);
 

@@ -24,7 +24,7 @@ import { Projectile } from '@/entities/Projectile';
 import { SeasonPickup } from '@/entities/SeasonPickup';
 import type { Spring } from '@/entities/Spring';
 import { hardcore } from '@/systems/Hardcore';
-import { getLevel, nextLevel } from '@/levels/worlds';
+import { getLevel, nextSelectableLevel } from '@/levels/worlds';
 import { gameState } from '@/systems/GameState';
 import { input } from '@/systems/InputManager';
 import { LevelManager } from '@/systems/LevelManager';
@@ -71,6 +71,7 @@ export class GameScene extends Phaser.Scene {
   private activePowerUps = new Map<PowerUpKind, number>();
   private nextPowerupEmitAt = 0;
   private ambience?: Ambience;
+  private background: Phaser.GameObjects.GameObject[] = [];
   /** Last-seen platform positions, so we can compute their per-frame motion. */
   private platformPrev = new Map<MovingPlatform, { x: number; y: number }>();
 
@@ -99,8 +100,6 @@ export class GameScene extends Phaser.Scene {
     this.physics.world.gravity.y = TUNING.gravity;
 
     const theme = resolveTheme(def.theme);
-    createBackground(this, theme, (def.map[0]?.length ?? 0) * GAME.TILE_SIZE);
-    this.ambience = new Ambience(this, theme);
 
     this.groups = {
       coins: this.physics.add.group({ allowGravity: false }),
@@ -119,6 +118,12 @@ export class GameScene extends Phaser.Scene {
     const spawn = this.level.tileToWorld(def.playerStart.x, def.playerStart.y);
     this.player = createPlayer(this, spawn.x, spawn.y);
 
+    // Camera first: the ambient overlays and screen-space effects below need
+    // the final zoom in order to fill the viewport correctly.
+    this.setupCamera();
+    this.background = createBackground(this, theme, (def.map[0]?.length ?? 0) * GAME.TILE_SIZE);
+    this.ambience = new Ambience(this, theme);
+
     this.boss = this.groups.enemies
       .getChildren()
       .find((child) => child instanceof Phaser.GameObjects.Sprite && child.texture?.key === TEX.boss) as
@@ -127,8 +132,9 @@ export class GameScene extends Phaser.Scene {
 
     this.seasonSystem = new SeasonSystem(this, def.season ?? 'spring');
 
-    this.setupCamera();
     this.setupCollisions();
+
+    this.scale.on(Phaser.Scale.Events.RESIZE, this.handleResize, this);
 
     // HUD is a parallel scene so it never scrolls or fades with the camera.
     this.scene.launch(SCENES.HUD, { levelId: def.id });
@@ -155,6 +161,7 @@ export class GameScene extends Phaser.Scene {
     this.bindKeys();
 
     this.events.once('shutdown', () => {
+      this.scale.off(Phaser.Scale.Events.RESIZE, this.handleResize, this);
       this.scene.stop(SCENES.HUD);
       this.tuning?.destroy();
       this.tuning = undefined;
@@ -195,11 +202,42 @@ export class GameScene extends Phaser.Scene {
 
   private setupCamera(): void {
     const cam = this.cameras.main;
+    cam.setZoom(this.viewZoom());
     cam.setBounds(0, 0, this.level.widthPx, Math.max(this.level.heightPx, GAME.HEIGHT));
-    cam.startFollow(this.player, true, 0.14, 0.14);
+    cam.startFollow(this.player, true, 0.16, 0.16);
     cam.setDeadzone(150, 90);
+    cam.centerOn(this.player.x, this.player.y);
     cam.fadeIn(220, 0, 0, 0);
   }
+
+  /**
+   * Keep the vertical slice of the world at the original 960x540 design size.
+   * The old FIT scale mode letterboxed; RESIZE alone showed 60 tiles across at
+   * 1080p and made every level look zoomed out. Zooming the camera restores the
+   * intended tile size while still filling the whole viewport.
+   */
+  private viewZoom(): number {
+    return Phaser.Math.Clamp(this.scale.height / GAME.HEIGHT, 0.75, 4);
+  }
+
+  private handleResize = (): void => {
+    if (!this.scene.isActive() || !this.level || !this.player) return;
+    const cam = this.cameras.main;
+    cam.setZoom(this.viewZoom());
+    cam.setBounds(0, 0, this.level.widthPx, Math.max(this.level.heightPx, GAME.HEIGHT));
+
+    // Screen-space art is sized from the viewport, so rebuild it for the new
+    // aspect ratio instead of stretching stale rectangles.
+    for (const object of this.background) object.destroy();
+    this.background = createBackground(
+      this,
+      resolveTheme(this.levelDef.theme),
+      this.level.widthPx,
+    );
+    this.ambience?.destroy();
+    this.ambience = new Ambience(this, resolveTheme(this.levelDef.theme));
+    this.seasonSystem?.relayout();
+  };
 
   private setupCollisions(): void {
     this.physics.add.collider(this.player, this.level.solids);
@@ -460,7 +498,7 @@ export class GameScene extends Phaser.Scene {
       score: gameState.score,
     });
 
-    const next = nextLevel(this.levelDef.id);
+    const next = nextSelectableLevel(this.levelDef.id);
     if (next) save.unlock(next.id);
     if (this.levelDef.id === HARDCORE.unlockLevel) hardcore.unlock();
 

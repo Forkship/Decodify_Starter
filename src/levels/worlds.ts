@@ -76,6 +76,31 @@ export function nextLevel(id: string): LevelDef | undefined {
   return index >= 0 ? levels[index + 1] : undefined;
 }
 
+/** The Error is the only boss arena, and World 2 is presented as boss-only. */
+export function isBossLevel(level: LevelDef): boolean {
+  return level.objects?.some((object) => object.type === 'enemy.boss') ?? false;
+}
+
+/**
+ * Levels that actually appear in the level-select carousel for a world.
+ * World 2 is boss-only, so its ordinary test arenas are hidden.
+ */
+export function selectableLevels(worldId: number): LevelDef[] {
+  const world = WORLDS.find((entry) => entry.id === worldId);
+  if (!world) return [];
+  if (worldId !== 2) return world.levels.filter((level) => !isBossLevel(level));
+
+  const bosses = world.levels.filter(isBossLevel);
+  return bosses.length > 0 ? bosses : world.levels.slice(-1);
+}
+
+/** The next level a player can actually choose, following the boss-only rule. */
+export function nextSelectableLevel(id: string): LevelDef | undefined {
+  const levels = WORLDS.flatMap((world) => selectableLevels(world.id));
+  const index = levels.findIndex((level) => level.id === id);
+  return index >= 0 ? levels[index + 1] : undefined;
+}
+
 export function levelNumber(id: string): number {
   return allLevels().findIndex((level) => level.id === id) + 1;
 }
