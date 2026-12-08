@@ -120,6 +120,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.coyote = onGround ? TUNING.coyoteMs : Math.max(0, this.coyote - delta);
     if (input.consumeJump()) this.buffer = TUNING.jumpBufferMs;
     else this.buffer = Math.max(0, this.buffer - delta);
+    if (input.jumpHeld && onGround && !this.wasGrounded) this.buffer = TUNING.jumpBufferMs;
 
     // --- dash -----------------------------------------------------------
     if (input.consumeDash()) this.tryDash(time, onGround);

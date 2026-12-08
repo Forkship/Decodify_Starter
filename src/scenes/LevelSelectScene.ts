@@ -267,10 +267,7 @@ export class LevelSelectScene extends Phaser.Scene {
 
     const cardIndex = this.cards.length;
     container.on('pointerover', () => this.select(cardIndex));
-    container.on('pointerdown', () => {
-      this.select(cardIndex);
-      this.startSelected();
-    });
+    container.on('pointerdown', () => this.select(cardIndex));
     container.on('pointerup', () => this.startSelected());
 
     this.cards.push({ level, container, frame, locked: !unlocked });

@@ -22,7 +22,7 @@ Touch devices get on-screen controls automatically.
 | Action                                           | Keys                          |
 | :----------------------------------------------- | :---------------------------- |
 | Move                                             | `A` / `D` or ← / →            |
-| Jump (variable height, coyote time, buffer)      | `Space`, `W`, `Z`, or ↑       |
+| Jump (variable height, coyote time, buffer; hold to auto-jump) | `Space`, `W`, `Z`, or ↑ |
 | Dash (shreds enemies, i-frames, one air charge)  | `Shift` or `X`                |
 | DECODE pulse                                     | `E` or `Q`                    |
 | Pause                                            | `Esc` or `P`                  |

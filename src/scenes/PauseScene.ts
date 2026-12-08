@@ -7,10 +7,18 @@ import { getLevel } from '@/levels/worlds';
 import { Button } from '@/ui/Button';
 import { input } from '@/systems/InputManager';
 
+type VisibleGameObject =
+  | Phaser.GameObjects.Container
+  | Phaser.GameObjects.Rectangle
+  | Phaser.GameObjects.Text;
+
 /** Pause overlay. Runs above the frozen game scene. */
 export class PauseScene extends Phaser.Scene {
   private levelId = '1-1';
   private soundButton!: Phaser.GameObjects.Text;
+  private pauseItems: VisibleGameObject[] = [];
+  private settingsItems: VisibleGameObject[] = [];
+  private settingsOpen = false;
 
   constructor() {
     super(SCENES.PAUSE);
@@ -18,6 +26,9 @@ export class PauseScene extends Phaser.Scene {
 
   create(data: { levelId?: string }): void {
     this.levelId = data.levelId ?? '1-1';
+    this.pauseItems = [];
+    this.settingsItems = [];
+    this.settingsOpen = false;
     input.clearTransient();
     audio.setDucked(true);
     // Sit above the HUD so the scrim dims the whole frame, HUD included.
@@ -80,24 +91,67 @@ export class PauseScene extends Phaser.Scene {
       .setOrigin(0.5)
       .setDepth(DEPTH.overlay);
 
-    new Button(this, GAME.WIDTH / 2, 236, 'RESUME', {
+    this.pauseItems.push(new Button(this, GAME.WIDTH / 2, 224, 'RESUME', {
       primary: true,
       onClick: () => this.resume(),
-    });
-    new Button(this, GAME.WIDTH / 2, 288, 'RESTART SECTOR', { onClick: () => this.restart() });
-    new Button(this, GAME.WIDTH / 2, 340, 'QUIT TO SECTOR MAP', { onClick: () => this.quit() });
+    }));
+    this.pauseItems.push(
+      new Button(this, GAME.WIDTH / 2, 276, 'RESTART SECTOR', { onClick: () => this.restart() }),
+    );
+    this.pauseItems.push(
+      new Button(this, GAME.WIDTH / 2, 328, 'QUIT TO SECTOR MAP', { onClick: () => this.quit() }),
+    );
+    this.pauseItems.push(
+      new Button(this, GAME.WIDTH / 2, 380, 'SETTINGS', { onClick: () => this.showSettings(true) }),
+    );
 
     this.soundButton = this.add
-      .text(GAME.WIDTH / 2, 388, '', {
+      .text(GAME.WIDTH / 2, 270, '', {
         fontFamily: GAME.MONO,
-        fontSize: '11px',
+        fontSize: '14px',
         color: css(PAL.cyanSoft),
       })
       .setOrigin(0.5)
-      .setDepth(DEPTH.overlay)
+      .setDepth(DEPTH.overlay + 2)
       .setInteractive({ useHandCursor: true })
       .on('pointerdown', () => this.toggleSound());
+    const settingsPanel = this.add
+      .rectangle(GAME.WIDTH / 2, 310, 460, 220, PAL.ink, 0.98)
+      .setOrigin(0.5)
+      .setStrokeStyle(1, PAL.cyan, 0.55)
+      .setDepth(DEPTH.overlay + 1);
+    this.settingsItems.push(settingsPanel, this.soundButton);
+    this.settingsItems.push(
+      this.add
+        .text(GAME.WIDTH / 2, 224, 'SETTINGS', {
+          fontFamily: GAME.FONT,
+          fontSize: '26px',
+          fontStyle: 'bold',
+          color: css(PAL.white),
+        })
+        .setOrigin(0.5)
+        .setDepth(DEPTH.overlay + 2),
+    );
+    this.settingsItems.push(
+      this.add
+        .text(GAME.WIDTH / 2, 304, 'Hold W / ↑ to keep jumping when you land', {
+          fontFamily: GAME.MONO,
+          fontSize: '10px',
+          color: css(PAL.mist),
+        })
+        .setOrigin(0.5)
+        .setDepth(DEPTH.overlay + 2),
+    );
+    const backButton = new Button(this, GAME.WIDTH / 2, 354, 'BACK TO PAUSE MENU', {
+      onClick: () => this.showSettings(false),
+    }).setDepth(DEPTH.overlay + 2);
+    const settingsResumeButton = new Button(this, GAME.WIDTH / 2, 404, 'RETURN TO GAME', {
+      primary: true,
+      onClick: () => this.resume(),
+    }).setDepth(DEPTH.overlay + 2);
+    this.settingsItems.push(backButton, settingsResumeButton);
     this.updateSoundLabel();
+    this.showSettings(false);
 
     const oracle = getOracleStatus();
     const oracleLine =
@@ -109,20 +163,20 @@ export class PauseScene extends Phaser.Scene {
             ? 'ORACLE // LOCAL (offline dialogue active)'
             : 'ORACLE // STANDBY';
 
-    this.add
+    this.pauseItems.push(this.add
       .text(GAME.WIDTH / 2, 412, oracleLine, {
         fontFamily: GAME.MONO,
         fontSize: '9px',
         color: css(oracle === 'online' ? PAL.cyan : PAL.faint),
       })
       .setOrigin(0.5)
-      .setDepth(DEPTH.overlay);
+      .setDepth(DEPTH.overlay));
 
-    this.add
+    this.pauseItems.push(this.add
       .text(
         GAME.WIDTH / 2,
-        460,
-        'A D  move    SPACE  jump    SHIFT  dash    E  decode    R  restart    Q  quit',
+        452,
+        'A D  move    W / ↑  hold to jump    SHIFT  dash    E  decode',
         {
           fontFamily: GAME.MONO,
           fontSize: '10px',
@@ -130,19 +184,25 @@ export class PauseScene extends Phaser.Scene {
         },
       )
       .setOrigin(0.5)
-      .setDepth(DEPTH.overlay);
+      .setDepth(DEPTH.overlay));
 
-    this.add
+    this.pauseItems.push(this.add
       .text(GAME.WIDTH / 2, 480, '~  live tuning panel      M  mute', {
         fontFamily: GAME.MONO,
         fontSize: '9px',
         color: css(PAL.faint),
       })
       .setOrigin(0.5)
-      .setDepth(DEPTH.overlay);
+      .setDepth(DEPTH.overlay));
 
-    this.input.keyboard?.on('keydown-ESC', () => this.resume());
-    this.input.keyboard?.on('keydown-P', () => this.resume());
+    this.input.keyboard?.on('keydown-ESC', () => {
+      if (this.settingsOpen) this.showSettings(false);
+      else this.resume();
+    });
+    this.input.keyboard?.on('keydown-P', () => {
+      if (this.settingsOpen) this.showSettings(false);
+      else this.resume();
+    });
     this.input.keyboard?.on('keydown-R', () => this.restart());
     this.input.keyboard?.on('keydown-Q', () => this.quit());
     this.input.keyboard?.on('keydown-M', () => this.toggleSound());
@@ -159,6 +219,12 @@ export class PauseScene extends Phaser.Scene {
     this.soundButton
       .setText(audio.isMuted ? 'SOUND OFF  [M]' : 'SOUND ON  [M]')
       .setColor(css(audio.isMuted ? PAL.danger : PAL.cyanSoft));
+  }
+
+  private showSettings(open: boolean): void {
+    this.settingsOpen = open;
+    this.pauseItems.forEach((item) => item.setVisible(!open));
+    this.settingsItems.forEach((item) => item.setVisible(open));
   }
 
   private resume(): void {

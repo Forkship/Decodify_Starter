@@ -51,6 +51,15 @@ async function bootToLevel(page: Page): Promise<void> {
   expect(scenes).toContain('Hud');
 }
 
+async function clickCanvas(page: Page, x: number, y: number): Promise<void> {
+  const bounds = await page.locator('canvas').boundingBox();
+  if (!bounds) throw new Error('Game canvas is not visible');
+  await page.mouse.click(
+    bounds.x + (bounds.width * x) / 960,
+    bounds.y + (bounds.height * y) / 540,
+  );
+}
+
 test('boots, starts 1-1, and survives movement input', async ({ page }) => {
   const errors = collectErrors(page);
   await bootToLevel(page);
@@ -62,6 +71,49 @@ test('boots, starts 1-1, and survives movement input', async ({ page }) => {
   await page.keyboard.up('ArrowRight');
 
   expect(errors, errors.join('\n')).toEqual([]);
+});
+
+test('holding jump auto-jumps on landing', async ({ page }) => {
+  await bootToLevel(page);
+  const startY = await page.evaluate(() => {
+    const game = (window as { __DECODIFY__?: any }).__DECODIFY__;
+    return game.scene.getScene('Game').player.y as number;
+  });
+
+  await page.keyboard.down('w');
+  await page.waitForTimeout(1000);
+  const currentY = await page.evaluate(() => {
+    const game = (window as { __DECODIFY__?: any }).__DECODIFY__;
+    return game.scene.getScene('Game').player.y as number;
+  });
+  await page.keyboard.up('w');
+
+  expect(currentY).toBeLessThan(startY - 60);
+});
+
+test('pause settings return to the game and quit returns to the sector map', async ({ page }) => {
+  await bootToLevel(page);
+  await page.keyboard.press('P');
+  await expect.poll(() => activeScenes(page)).toContain('Pause');
+
+  await clickCanvas(page, 480, 380);
+  const settingsOpen = await page.evaluate(() => {
+    const game = (window as { __DECODIFY__?: any }).__DECODIFY__;
+    return game.scene.getScene('Pause').settingsOpen as boolean;
+  });
+  expect(settingsOpen).toBe(true);
+
+  await clickCanvas(page, 480, 270);
+  const muted = await page.evaluate(() => localStorage.getItem('decodify.audio.v1'));
+  expect(muted).toBe('1');
+
+  await clickCanvas(page, 480, 404);
+  await expect.poll(() => activeScenes(page)).not.toContain('Pause');
+  await page.keyboard.press('P');
+  await expect.poll(() => activeScenes(page)).toContain('Pause');
+  await clickCanvas(page, 480, 328);
+  await expect.poll(() => activeScenes(page)).toContain('LevelSelect');
+  await expect.poll(() => activeScenes(page)).not.toContain('Game');
 });
 
 test('completing 1-1 unlocks 1-2 and Enter starts the next level', async ({ page }) => {
