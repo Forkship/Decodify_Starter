@@ -39,7 +39,7 @@ The official starter provides the engine, level format, validator, tests, and ph
 
 It is for players who want a short, readable platformer, and for judges or teams reviewing how far the starter can be extended without replacing the engine.
 
-**Status:** playable end to end. Normal mode has three lives; hardcore unlocks after the boss. The game is silent and makes no network requests. The optional AI client is present but not wired in.
+**Status:** playable end to end. Normal mode has three lives; hardcore unlocks after the boss. The game makes no network requests. There is no audio yet, so the Settings toggles only save a preference. The optional AI client is present but not wired in.
 
 ## Key features
 
@@ -52,6 +52,7 @@ It is for players who want a short, readable platformer, and for judges or teams
 - **Movement feel:** acceleration-based movement, variable-height jumps, coyote time, and jump buffering.
 - **Progression:** level unlocks, best coins and score per level, and persistent settings.
 - **Hardcore mode:** one life, no hints, and no extra lives after clearing the boss.
+- **Menu shell:** a title menu, level select, high score board, tutorial, and settings screen.
 - **Presentation:** seasonal HUD meters, boss HP bar, toasts, particles, camera shake, parallax, weather effects, touch controls, and a live tuning panel.
 - **Data-driven content:** levels are JSON; entities are registered by string type.
 - **Offline by default:** the game boots and completes with no AI service running.
@@ -114,9 +115,10 @@ Every 25 coins grants one extra life outside hardcore.
 - **Saving:** unlocked levels and best coins/score per level are stored in `localStorage` under `decodify.save.v1`.
 - **Hardcore:** unlocks after clearing `2-1`. One life, no hints, and no extra life at 25 coins. Stored separately under `decodify.hardcore.v1`.
 - **Judge shortcut:** press `U` on Level Select to unlock every level in the world list.
-- **Quick play:** press `1`–`9` on Level Select to start that card if it is unlocked.
+- **Menu screens:** Tutorial shows the core controls. High Score lists the best coins and score for every seasonal level. Settings stores music and SFX toggles, resets scores, and deletes saved data.
 - **Result screen:** shows coins, score, lives, best score, and a post-level lore panel.
-- **Tuning:** press `~` during play to edit physics values live; overrides persist under `decodify.tuning.v1`.
+- **Tuning:** press `` ` `` during play to edit physics values live; overrides persist under `decodify.tuning.v1`.
+- **Audio:** no sound is played yet. The Settings toggles are saved, but they are waiting for an audio implementation.
 
 ## Controls
 
@@ -127,19 +129,24 @@ Every 25 coins grants one extra life outside hardcore.
 | Game | `H` | Show the level hint (normal mode only) |
 | Game | `Esc` or `P` | Pause |
 | Game | `R` | Restart the level |
-| Game | `~` or `` ` `` | Toggle the live tuning panel |
+| Game | `` ` `` | Toggle the live tuning panel |
 | Pause | `Esc` or `P` | Resume |
 | Pause | `R` | Restart the level |
 | Pause | `Q` | Quit to Level Select |
-| Level Select | Left / Right | Select a card |
+| Title | Up / Down or `W` / `S` | Move through the menu |
+| Title | `Enter`, `Space`, or click | Open the highlighted screen |
+| Level Select | Left / Right or `A` / `D` | Select a card |
+| Level Select | Up / Down or `W` / `S` | Switch world |
 | Level Select | `Enter` or `Space` | Play the selected level |
-| Level Select | `1`–`9` | Quick-play an unlocked card |
 | Level Select | `U` | Unlock all levels |
 | Level Select | `X` | Toggle hardcore after it is unlocked |
 | Level Select | `Esc` | Back to Title |
-| Title | `Enter`, `Space`, or tap | Go to Level Select |
-| Title | `R` twice | Erase saved progress |
-| Result | `Enter` | Next level, or Level Select |
+| Settings | Up / Down or `W` / `S` | Move between controls |
+| Settings | `Enter` or `Space` | Change the highlighted control |
+| Settings | `Esc` | Back to Title |
+| Tutorial | `Enter`, `Space`, or `Esc` | Back to Title |
+| High Score | `Enter`, `Space`, or `Esc` | Back to Title |
+| Result | `Enter` or `Space` | Next level, or Level Select |
 | Result | `R` | Retry the level |
 | Result | `Esc` | Level Select |
 | Touch | On-screen controls | Move and jump on coarse-pointer devices |
@@ -157,7 +164,7 @@ Every 25 coins grants one extra life outside hardcore.
 | Formatting | Prettier | `^3.10.2` |
 | Runtime | Node.js | `>=22.12.0` |
 | Persistence | Browser `localStorage` | No backend |
-| Rendering | Canvas / WebGL through Phaser | 960 × 540 internal resolution |
+| Rendering | Canvas / WebGL through Phaser | Window-sized `Phaser.Scale.RESIZE` canvas; 960 × 540 design constants |
 
 The game is a static client. There is no server, database, or account system.
 
@@ -190,7 +197,7 @@ npm install
 npm run dev
 ```
 
-Open the URL printed by Vite (the configured port is `5173`), click the canvas if needed, and press `Enter` twice to pass the Title and Level Select screens.
+Open the URL printed by Vite (the configured port is `5173`), click the canvas if needed, and press `Enter` on the Title menu. `New Game` opens Level Select; press `Enter` again to start `1-1`.
 
 On Windows PowerShell, if npm scripts are blocked, use `npm.cmd`:
 
@@ -225,11 +232,12 @@ Copy-Item .env.example .env.local
 
 ### Play flow
 
-1. Press `Enter` on the Title screen.
-2. Choose a level with the arrow keys or number keys, then press `Enter`.
+1. On the Title menu, highlight `New Game` and press `Enter` to open Level Select.
+2. Choose a level with the arrow keys, then press `Enter`.
 3. Reach the goal to complete the level. The next level unlocks.
 4. On the Result screen, read the lore panel and press `Enter` to continue.
 5. Press `U` on Level Select if you need every level unlocked immediately.
+6. Use `High Score`, `Tutorial`, and `Settings` from the Title menu for the score board, control reference, and saved options.
 
 ### Add a level
 
@@ -344,9 +352,9 @@ To try the client, start FreeLLMAPI on `http://localhost:3001` or point `FREELLM
 │   ├── data/legend.ts        Map character to tile kind
 │   ├── entities/             Player, NPC, pickups, enemies, boss, projectiles
 │   ├── levels/               World registry, level JSON, procedural generator
-│   ├── scenes/               Boot, Preload, Title, LevelSelect, Game, HUD, Pause, Result
+│   ├── scenes/               Boot, Preload, Title, LevelSelect, Game, HUD, Pause, Result, HighScore, Tutorial, Settings
 │   ├── systems/              Input, save, run state, level builder, seasons, hardcore
-│   ├── ui/                   Buttons, touch controls, tuning panel
+│   ├── ui/                   Menu buttons, cream panels, toggles, touch controls, tuning panel
 │   ├── utils/                Math and level validation
 │   ├── main.ts               Phaser config and scene list
 │   └── types.ts              Shared data types
@@ -392,7 +400,7 @@ There is no HTTP API in this repository. The game is a static client. The only n
 | `npm run check` | Identity check, secret scan, validate, typecheck, test, and build |
 | `npm run format` | Run Prettier across the project |
 
-Unit tests cover math helpers, the entity registry, save migration, level validation, and the procedural generator. End-to-end tests cover boot, level completion and unlocking, all six levels, boss/hardcore flow, and seasonal pickups.
+Unit tests cover math helpers, the entity registry, save migration, progression, level validation, and the procedural generator. End-to-end tests cover the title menu, level completion and unlocking, every level, the boss and hardcore flow, and seasonal pickups.
 
 The E2E config builds and serves the game itself, so you do not need to keep `npm run dev` running.
 
@@ -416,7 +424,7 @@ If you add AI features later, remember that the dev proxy is not included in a p
 - **Demo sprites:** `public/assets/demo-*.png` are starter examples.
 - **Documentation images:** `docs/images/*.png` are art-pipeline guides.
   **TODO:** record their source and license.
-- **Audio:** no audio files are committed.
+- **Audio:** no audio files are committed and no sound is played. The Settings screen stores `music` and `sfx` toggles, but nothing reads them yet. **TODO:** add audio and wire the toggles.
 
 ## Contributing
 
