@@ -1,10 +1,12 @@
 import Phaser from 'phaser';
 import { DEPTH, GAME } from '@/config/game';
+import { resolveTheme } from '@/config/theme';
 import { createEntity } from '@/core/Registry';
 import { TEX } from '@/core/textures';
 import { levelHeight, levelWidth, kindForChar } from '@/data/legend';
 import { Spring } from '@/entities/Spring';
 import { Spikes } from '@/entities/Spikes';
+import { gameState } from '@/systems/GameState';
 import { tileCenter } from '@/utils/math';
 import type { GameScene } from '@/scenes/GameScene';
 import type { Goal } from '@/entities/Goal';
@@ -78,6 +80,9 @@ export class LevelManager {
   }
 
   private buildTiles(): void {
+    const theme = resolveTheme(this.def.theme);
+    const topTexture = theme.tileTop ?? TEX.tileGrass;
+    const fillTexture = theme.tileFill ?? TEX.tileDirt;
     for (let y = 0; y < this.heightTiles; y++) {
       for (let x = 0; x < this.widthTiles; x++) {
         const kind = this.kindAt(x, y);
@@ -91,7 +96,7 @@ export class LevelManager {
             this.solidGrid.add(`${x},${y}`);
             const exposedTop = this.kindAt(x, y - 1) !== 'solid';
             this.scene.add
-              .image(px, py, exposedTop ? TEX.tileGrass : TEX.tileDirt)
+              .image(px, py, exposedTop ? topTexture : fillTexture)
               .setDepth(DEPTH.tiles);
             break;
           }
@@ -153,7 +158,9 @@ export class LevelManager {
   }
 
   private spawnObjects(): void {
-    for (const spec of this.def.objects ?? []) {
+    const objects = this.def.objects ?? [];
+    for (let index = 0; index < objects.length; index++) {
+      const spec = objects[index];
       const world = {
         ...spec,
         x: tileCenter(spec.x, this.tileSize),
@@ -162,6 +169,17 @@ export class LevelManager {
 
       const object = createEntity(this.scene, world);
       if (!object) continue;
+
+      // Pickups already taken this attempt stay gone after a respawn.
+      const spawnId = `${this.def.id}:${index}`;
+      object.setData('spawnId', spawnId);
+      if (gameState.hasCollected(spawnId)) {
+        this.scene.tweens.killTweensOf(object);
+        object.destroy();
+        continue;
+      }
+
+      if (typeof spec.id === 'string') this.scene.named.set(spec.id, object);
       this.spawned.push(object);
 
       if (spec.type === 'goal') this.goal = object as Goal;

@@ -49,7 +49,15 @@ export interface LevelDef {
   hint?: string;
 }
 
-export type ThemeName = 'meadow' | 'cave' | 'dusk';
+export type ThemeName =
+  | 'meadow'
+  | 'cave'
+  | 'dusk'
+  | 'forest'
+  | 'crystal'
+  | 'sky'
+  | 'garden'
+  | 'mushroom';
 
 /** Theme colours + which tile textures to draw. */
 export interface Theme {
@@ -58,22 +66,37 @@ export interface Theme {
   hillNear: number;
   cloud: number;
   accent: number;
+  /** Texture keys for solid tiles (exposed top / filled). Defaults to the grass set. */
+  tileTop?: string;
+  tileFill?: string;
+  /** Selects the extra background decoration drawn by `createBackground`. */
+  kind?: 'forest' | 'cave' | 'sky' | 'garden' | 'mushroom';
 }
 
 /** Payloads for the global event bus. Add your own events here. */
 export interface GameEvents {
   'coins:changed': { coins: number };
-  'lives:changed': { lives: number };
+  'hp:changed': { hp: number; max: number };
+  'souls:changed': { souls: number };
+  'ability:used': { slot: number; cooldownMs: number; durationMs: number };
+  'abilities:changed': Record<string, never>;
+  'boss:started': { name: string; max: number };
+  'boss:hp': { hp: number; max: number };
+  'boss:ended': Record<string, never>;
   'score:changed': { score: number };
   'level:started': {
     levelId: string;
     name: string;
     hint?: string;
-    lives: number;
+    hp: number;
     coins: number;
     score: number;
+    crystalTotal: number;
+    coreTotal: number;
   };
-  'level:complete': { levelId: string; coins: number; score: number; lives: number };
+  'crystals:changed': { crystals: number; levelCrystals: number; levelCores: number };
+  'dash:used': { cooldownMs: number };
+  'level:complete': { levelId: string; coins: number; score: number; hp: number };
   'game:over': { levelId: string; coins: number; score: number };
   toast: { text: string };
   'tuning:changed': { key: string; value: number };
@@ -85,5 +108,9 @@ export interface RunResult {
   levelId: string;
   coins: number;
   score: number;
-  lives: number;
+  hp: number;
+  deaths?: number;
+  /** Crystals collected in the level just played, and how many it holds. */
+  crystals?: number;
+  crystalTotal?: number;
 }

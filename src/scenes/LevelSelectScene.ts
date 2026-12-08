@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { GAME, SCENES } from '@/config/game';
 import { resolveTheme } from '@/config/theme';
+import { audio } from '@/core/audio';
 import { createBackground } from '@/core/background';
 import { WORLDS, type World } from '@/levels/worlds';
 import { save } from '@/systems/SaveManager';
@@ -27,6 +28,12 @@ export class LevelSelectScene extends Phaser.Scene {
   }
 
   create(): void {
+    // The scene instance is reused between visits: start each visit clean,
+    // otherwise stale (possibly locked) cards from the last visit get selected.
+    this.cards = [];
+    this.selected = 0;
+    audio.music('menu');
+
     const theme = resolveTheme('meadow');
     createBackground(this, theme, GAME.WIDTH);
 
@@ -98,9 +105,11 @@ export class LevelSelectScene extends Phaser.Scene {
 
   private createCard(world: World, level: LevelDef, localIndex: number, y: number): void {
     const unlocked = save.isUnlocked(level.id);
-    const width = 230;
+    // Shrink the cards so a whole world fits on one row (5 levels and counting).
+    const count = world.levels.length;
+    const gap = count > 3 ? 14 : 34;
+    const width = Math.min(230, Math.floor((GAME.WIDTH - 60 - gap * (count - 1)) / count));
     const height = 168;
-    const gap = 34;
     const total = world.levels.length * width + (world.levels.length - 1) * gap;
     const x = GAME.WIDTH / 2 - total / 2 + width / 2 + localIndex * (width + gap);
 
@@ -118,7 +127,7 @@ export class LevelSelectScene extends Phaser.Scene {
     const name = this.add
       .text(0, -22, level.name, {
         fontFamily: GAME.FONT,
-        fontSize: '22px',
+        fontSize: count > 3 ? '17px' : '22px',
         color: unlocked ? '#ffffff' : '#7d8ea6',
         align: 'center',
         wordWrap: { width: width - 30 },
@@ -127,9 +136,9 @@ export class LevelSelectScene extends Phaser.Scene {
 
     const best = save.bestFor(level.id);
     const stats = this.add
-      .text(0, 34, best ? `best  ${best.coins} coins  ·  ${best.score} pts` : 'not played yet', {
+      .text(0, 26, best ? `best  ${best.coins} coins\n${best.score} pts` : 'not played yet', {
         fontFamily: GAME.MONO,
-        fontSize: '12px',
+        fontSize: count > 3 ? '11px' : '12px',
         color: '#b9c9dd',
         align: 'center',
       })

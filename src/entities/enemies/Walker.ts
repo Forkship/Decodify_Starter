@@ -16,6 +16,7 @@ export class Walker extends Enemy {
     this.body.setSize(24, 26);
     this.body.setOffset(4, 6);
     this.speed = 62;
+    this.souls = 8;
     this.play('walker-walk');
     scene.groups.enemies.add(this);
   }

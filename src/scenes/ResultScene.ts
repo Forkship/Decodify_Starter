@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { DEPTH, GAME, SCENES } from '@/config/game';
+import { audio } from '@/core/audio';
 import { bus } from '@/core/EventBus';
 import { getLevel, nextLevel } from '@/levels/worlds';
 import { gameState } from '@/systems/GameState';
@@ -21,6 +22,8 @@ export class ResultScene extends Phaser.Scene {
     const level = getLevel(data.levelId);
     const next = nextLevel(data.levelId);
     const best = save.bestFor(data.levelId);
+    const finale = complete && !next;
+    audio.music(finale ? 'sky' : 'menu');
 
     this.add
       .rectangle(0, 0, GAME.WIDTH, GAME.HEIGHT, complete ? 0x10251c : 0x26141a, 0.92)
@@ -28,31 +31,46 @@ export class ResultScene extends Phaser.Scene {
       .setDepth(DEPTH.background);
 
     this.add
-      .text(GAME.WIDTH / 2, 118, complete ? 'LEVEL COMPLETE' : 'GAME OVER', {
-        fontFamily: GAME.FONT,
-        fontSize: '54px',
-        fontStyle: 'bold',
-        color: complete ? '#b7f0c8' : '#ffb4b4',
-        stroke: '#0b1220',
-        strokeThickness: 8,
-      })
+      .text(
+        GAME.WIDTH / 2,
+        118,
+        finale ? 'KINGDOM RESTORED' : complete ? 'LEVEL COMPLETE' : 'GAME OVER',
+        {
+          fontFamily: GAME.FONT,
+          fontSize: finale ? '46px' : '54px',
+          fontStyle: 'bold',
+          color: complete ? '#b7f0c8' : '#ffb4b4',
+          stroke: '#0b1220',
+          strokeThickness: 8,
+        },
+      )
       .setOrigin(0.5)
       .setDepth(DEPTH.overlay);
 
     this.add
-      .text(GAME.WIDTH / 2, 172, level?.name ?? data.levelId, {
-        fontFamily: GAME.FONT,
-        fontSize: '20px',
-        color: '#eaf3ff',
-      })
+      .text(
+        GAME.WIDTH / 2,
+        172,
+        finale ? 'The guardians have fallen. Thank you, little knight.' : (level?.name ?? data.levelId),
+        {
+          fontFamily: GAME.FONT,
+          fontSize: '20px',
+          color: '#eaf3ff',
+        },
+      )
       .setOrigin(0.5)
       .setDepth(DEPTH.overlay);
 
+    const crystalLine =
+      data.crystalTotal && data.crystalTotal > 0
+        ? [`Crystals          ${data.crystals ?? 0}/${data.crystalTotal}`]
+        : [];
     const lines = complete
       ? [
           `Coins collected   ${data.coins}`,
+          ...crystalLine,
           `Score             ${data.score}`,
-          `Lives remaining   ${data.lives}`,
+          `Defeats           ${data.deaths ?? 0}`,
         ]
       : [`Coins collected   ${data.coins}`, `Score             ${data.score}`];
 
@@ -71,7 +89,7 @@ export class ResultScene extends Phaser.Scene {
       this.add
         .text(
           GAME.WIDTH / 2,
-          316,
+          356,
           `best on this level   ${best.coins} coins  ·  ${best.score} pts`,
           {
             fontFamily: GAME.MONO,
@@ -109,12 +127,32 @@ export class ResultScene extends Phaser.Scene {
       .setOrigin(0.5)
       .setDepth(DEPTH.overlay);
 
+    if (finale) this.celebrate();
+
     this.input.keyboard?.on('keydown-ENTER', () => {
       if (complete && next) this.startNext(next.id);
       else this.toSelect();
     });
     this.input.keyboard?.on('keydown-ESC', () => this.toSelect());
     this.input.keyboard?.on('keydown-R', () => this.retry());
+  }
+
+  /** Golden confetti rain for finishing the last level. */
+  private celebrate(): void {
+    this.add
+      .particles(0, -10, 'spark', {
+        x: { min: 0, max: GAME.WIDTH },
+        speedY: { min: 90, max: 220 },
+        speedX: { min: -40, max: 40 },
+        lifespan: 4200,
+        scale: { start: 1.4, end: 0.6 },
+        alpha: { start: 1, end: 0.2 },
+        tint: [0xffd166, 0x5be7ff, 0xc46bff, 0xffffff, 0x7ef2d0],
+        frequency: 40,
+        quantity: 2,
+      })
+      .setDepth(DEPTH.overlay - 1);
+    this.cameras.main.flash(500, 255, 240, 180);
   }
 
   private startNext(levelId: string): void {

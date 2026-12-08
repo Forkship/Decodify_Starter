@@ -10,6 +10,21 @@ import type { GameScene } from '@/scenes/GameScene';
 export class Goal extends Phaser.Physics.Arcade.Image {
   declare body: Phaser.Physics.Arcade.StaticBody;
 
+  /** A locked exit is greyed out and refuses to finish the level. */
+  setLocked(locked: boolean): void {
+    if (locked) {
+      this.setTint(0x55586e);
+      return;
+    }
+    this.clearTint();
+    this.scene.tweens.add({
+      targets: this,
+      scaleY: { from: 1.15, to: 1 },
+      duration: 320,
+      ease: 'Back.easeOut',
+    });
+  }
+
   constructor(scene: GameScene, x: number, y: number) {
     super(scene, x, y, TEX.goal);
     this.setOrigin(0.5, 1);

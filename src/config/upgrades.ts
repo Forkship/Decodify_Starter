@@ -1,0 +1,103 @@
+/**
+ * Merchant upgrades. Costs are in Souls. Each upgrade can be bought up to
+ * `maxLevel` times; the cost rises with each level.
+ */
+export interface UpgradeDef {
+  id: UpgradeId;
+  name: string;
+  description: (level: number) => string;
+  baseCost: number;
+  maxLevel: number;
+}
+
+export type UpgradeId = 'blade' | 'heart' | 'boots' | 'collector' | 'flame';
+
+export const UPGRADES: UpgradeDef[] = [
+  {
+    id: 'blade',
+    name: 'Sharpened Blade',
+    description: (l) => `Sword damage +1  (now +${l})`,
+    baseCost: 80,
+    maxLevel: 3,
+  },
+  {
+    id: 'heart',
+    name: 'Vitality Heart',
+    description: (l) => `Max health +1  (now +${l})`,
+    baseCost: 100,
+    maxLevel: 3,
+  },
+  {
+    id: 'boots',
+    name: 'Swift Boots',
+    description: (l) => `Dash cooldown -150ms  (now -${l * 150}ms)`,
+    baseCost: 70,
+    maxLevel: 3,
+  },
+  {
+    id: 'collector',
+    name: 'Soul Collector',
+    description: (l) => `Souls earned +25%  (now +${l * 25}%)`,
+    baseCost: 120,
+    maxLevel: 3,
+  },
+  {
+    id: 'flame',
+    name: 'Flame Mastery',
+    description: (l) => `Fire projectile damage +1  (now +${l})`,
+    baseCost: 90,
+    maxLevel: 3,
+  },
+];
+
+/** Cost of the NEXT level of an upgrade, or null when maxed. */
+export function upgradeCost(def: UpgradeDef, currentLevel: number): number | null {
+  if (currentLevel >= def.maxLevel) return null;
+  return def.baseCost * (currentLevel + 1);
+}
+
+export type AbilityId = 'flame' | 'unstoppable' | 'phantom';
+
+export interface AbilityDef {
+  id: AbilityId;
+  slot: 1 | 2 | 3;
+  key: string;
+  name: string;
+  cooldownMs: number;
+  durationMs: number;
+  color: number;
+  hint: string;
+}
+
+export const ABILITIES: AbilityDef[] = [
+  {
+    id: 'flame',
+    slot: 1,
+    key: 'Q',
+    name: 'Flame Soul',
+    cooldownMs: 800,
+    durationMs: 0,
+    color: 0xff8a3d,
+    hint: 'Q: shoot a fireball',
+  },
+  {
+    id: 'unstoppable',
+    slot: 2,
+    key: 'X',
+    name: 'Unstoppable Form',
+    cooldownMs: 14000,
+    durationMs: 5000,
+    color: 0xffd166,
+    hint: 'X: 5 seconds of invincibility',
+  },
+  {
+    id: 'phantom',
+    slot: 3,
+    key: 'C',
+    name: 'Phantom Dash',
+    cooldownMs: 9000,
+    durationMs: 4000,
+    color: 0xb9a3ff,
+    hint: 'C: faster, harder-hitting dash',
+  },
+];

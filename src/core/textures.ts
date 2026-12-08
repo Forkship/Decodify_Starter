@@ -34,7 +34,7 @@ export const HERO_FRAME_COUNT = 8;
 
 type Ctx = CanvasRenderingContext2D;
 
-function makeCanvas(
+export function makeCanvas(
   scene: Phaser.Scene,
   key: string,
   width: number,
@@ -50,7 +50,7 @@ function makeCanvas(
   texture.refresh();
 }
 
-function rounded(ctx: Ctx, x: number, y: number, w: number, h: number, r: number): void {
+export function rounded(ctx: Ctx, x: number, y: number, w: number, h: number, r: number): void {
   const radius = Math.min(r, w / 2, h / 2);
   ctx.beginPath();
   ctx.moveTo(x + radius, y);
@@ -61,7 +61,7 @@ function rounded(ctx: Ctx, x: number, y: number, w: number, h: number, r: number
   ctx.closePath();
 }
 
-function circle(ctx: Ctx, x: number, y: number, r: number): void {
+export function circle(ctx: Ctx, x: number, y: number, r: number): void {
   ctx.beginPath();
   ctx.arc(x, y, r, 0, Math.PI * 2);
   ctx.closePath();

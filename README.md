@@ -1,126 +1,140 @@
-# Decodify: Decode December Online Preliminary Starter
+# Decodify: A Cute Soulslike Adventure
 
-Decodify is a 2D Phaser 3 + TypeScript platformer starter kit for the **Decode December: Online Preliminary Hackathon** (5 hours, top 50 teams qualify for the Onsite Final).
+**Decodify** is a Phaser 3 + TypeScript + Vite platformer built for the *Decode December: Online Preliminary Hackathon*.
+You play a tiny **Knight Cat** (pink bow, silver armour, cream cape, a small sword) who fights through two corrupted regions, defeats their guardians, collects **Souls**, rests at **shrines** and shops with a travelling **merchant**. Cute on the outside, a little Soulslike on the inside: telegraphed attacks, bosses with patterns, and Souls you lose if you die before the next shrine.
 
-Two levels, three lives, coins, stompable enemies, springs, moving platforms, NPCs with dialogue, a level validator, and a live physics tuning panel already work out of the box. Every feature is either JSON data or a small module you can extend.
+> **For judges:** on the Level Select screen press **`U`** to unlock every level instantly. The game needs no server and no API key; the optional AI line works offline too (see [Optional AI](#optional-ai-offline-first)).
 
-## Prerequisites and quickstart
-
-Install **Node 22.12+ LTS** before the hackathon starts (`node -v` to verify).
+## Run it
 
 ```bash
 npm install
-npm run dev
+npm run dev        # http://localhost:5173  (Enter twice to play)
+npm run check      # identity, secret scan, level validator, typecheck, unit tests, build
 ```
 
-On Windows PowerShell, if `npm` fails with a script execution policy error, run `npm.cmd` (or use Command Prompt or Git Bash). Open the printed URL, press Enter twice, and play.
-
-## Keep the name
-
-The game must remain named **Decodify** across the title screen, browser tab (`index.html`), this README heading, and `package.json`. Change the levels, hero, story, mechanics, art, and audio, but keep the name so judging compares every team against the same baseline.
+Node 22.12+ is required. On Windows PowerShell use `npm.cmd` if script execution is blocked.
 
 ## Controls
 
 | Action | Keys |
 | :--- | :--- |
 | Move | `A` / `D` or Left / Right |
-| Jump | `Space`, `W`, `Z`, or Up |
+| Jump / **double jump** | `Space`, `W`, `Z` or Up (press again in the air) |
+| **Light attack** (jump attack when airborne) | `J` |
+| **Heavy attack** | `K` |
+| **Block / parry** (hold) | `L` or `S` / Down |
+| **Dash** (brief invulnerability, damages what it passes through) | `Shift` |
+| Ability slot 1 / 2 / 3 | `Q` / `X` / `C` |
+| Interact (signposts, merchant) | `E` |
 | Pause | `Esc` or `P` |
 | Restart level | `R` |
+| Mute | `M` |
 | Unlock all levels (Level Select) | `U` |
 | Tuning panel | `~` (backtick) |
-| Erase saved progress | `R` twice on the title screen |
 
-Touch devices get on-screen controls automatically. The base game ships silent on purpose; adding sound and music is [Challenge 11](docs/CHALLENGES.md#challenge-11--give-it-a-voice).
+Touch devices get on-screen buttons for move, jump, dash, attacks, abilities and interact.
 
-## Hackathon rules and judging
+## Gameplay
 
-- **Time and cutoff:** 5 hours. The top 50 teams qualify for the Onsite Final.
-- **AI coding assistants:** Cursor, Copilot, Claude, Codex, and similar tools are allowed. Test and understand every change you submit.
-- **Originality rule:** Copying tutorial examples from [docs/CHALLENGES.md](docs/CHALLENGES.md) (`Bouncer`, `Gem`, `npc.keeper`) unchanged only meets the minimum `R3`/`R4` baseline. High Creativity scores require original mechanics, enemies, level design, or visual identity.
-- **Deliverables:** Your GitHub repository (or project folder), a **2 to 5 minute demo or explanatory video** showing your changes and gameplay, and a short change summary in your README (plus offline AI proof if you implement the AI track; a live URL is optional).
+### The Knight Cat
+- **Movement:** run, variable-height jump, coyote time, jump buffering, **double jump** (refills on landing, stomps and springs) and a **dash** with a cooldown.
+- **Four combat actions:** light attack (fast), heavy attack (telegraphed wind-up, big damage, knocks enemies back), **jump attack** (`J` in the air, pogo-bounces off what it hits) and **dash attack** (dash *through* enemies to hit each once). Every swing has a wind-up, a short active window with a per-swing hit list (no multi-hits) and a cooldown. Stomping still works too.
+- **Blocking:** hold `L` (or Down) to raise a shield against attacks from the front. Blocking costs guard (the GUARD bar, refills when lowered; empty = guard broken for a moment). Press it just before a hit lands for a free **parry** that staggers the attacker. Roots, poison, spikes and falling rocks cannot be blocked.
+- **Health:** 7 hearts (up to 10 with upgrades). Hearts refill at shrines and on every respawn. You can never be locked in a death loop: after a defeat you restart at the last shrine with full health and a brief grace period.
 
-### Scoring rubric (100% Base + Up to 15% Bonus)
+### Abilities (unlocked by exploring and winning, never given at the start)
+| Slot | Ability | Effect | Where |
+| :--- | :--- | :--- | :--- |
+| `Q` | **Flame Soul** | Shoots a fireball (damage grows with *Flame Mastery*) | An orb at the top of the petal tower in the Enchanted Garden |
+| `X` | **Unstoppable Form** | ~5 seconds of invincibility with a golden glow, a flickering end warning and a duration bar | Reward for defeating the Blooming Abomination |
+| `C` | **Phantom Dash** | Free dash plus 4 seconds of faster running with a cyan trail that damages enemies you touch | Reward for defeating the Mycelium King (permanent) |
 
-| Criterion | Weight | What judges look for |
-| :--- | :---: | :--- |
-| Gameplay and Fun | 30% | Playable, readable, fair progression, enjoyable for a first-time player |
-| Technical Execution | 25% | Clean data-driven code, zero console errors, passes `npm run check` |
-| Creativity and Identity | 25% | Original mechanics, enemies, level ideas, art, or theme |
-| Craft and Polish | 20% | Controls, visual readability, juice, feedback, audio |
-| AI Integration (Optional Bonus) | Up to +15% | Runtime AI feature (dialogue, levels, cast) with graceful offline fallback |
+Locked slots show greyed in the HUD. Cooldowns and active durations are shown on the slot itself.
 
-A strong non-AI game competes at full 100% weight. If you add AI, the game must still boot and finish with the AI gateway switched off.
+### Souls, shrines and the merchant
+- **Souls** are the currency: dropped by enemies, soul gems and bosses (coins give a few too). Shown in the HUD.
+- **Shrines** (glowing heart-crystal pillars) wake when touched: they heal you, save your Souls and become your respawn point. **Dying costs the Souls gathered since your last shrine**, and enemies you already beat stay beaten if you passed a shrine afterwards.
+- **The Merchant** stands near shrines. Press `E` to trade. Five upgrades, three levels each, rising prices, a **confirm-before-buying** step and an affordability check; purchases are saved immediately and cannot be refunded by dying:
 
-## What is in the box
+| Upgrade | Effect per level |
+| :--- | :--- |
+| Sharpened Blade | +1 sword damage |
+| Vitality Heart | +1 max health |
+| Swift Boots | Dash cooldown -150 ms |
+| Soul Collector | +25% Souls earned |
+| Flame Mastery | +1 fireball damage |
 
-- **1-1 "First Steps"** and **1-2 "The Toolkit"**, plus `_template.json` for new levels.
-- **Procedural canvas art** in `src/core/textures.ts`, plus ready-to-load PNG examples in `public/assets/`.
-- **Live tuning panel** (`~`) to adjust gravity, jump height, and acceleration during play.
-- **Level validator** (`npm run validate`) checking ragged maps, unknown legend characters, spawns inside walls, and missing goals.
-- **Unit and E2E tests** via Vitest and Playwright (`tests/`).
-- **Optional AI seam** in `src/ai/client.ts` (`ask`, `askJson`, `askLines`, `25 s` timeout) wired through Vite's `/llm` dev proxy for FreeLLMAPI or any OpenAI-compatible `/v1` endpoint. Read [docs/AI.md](docs/AI.md) before using it.
+- **Signposts** (`E`) carry lore and tips.
+
+### Levels
+| # | Name | Look | Highlights |
+| :--- | :--- | :--- | :--- |
+| 1-1 | First Steps | Meadow | The starter tutorial level |
+| 1-2 | The Toolkit | Cave | The starter springs-and-platforms level |
+| **1-3** | **The Enchanted Garden** | Pastel pink / lavender / green / gold | Thorn Crawlers, Flower Wisps and Corrupted Plush, a petal tower to the **Flame Soul**, shrines and merchants, the boss **The Blooming Abomination** |
+| **1-4** | **The Mushroom Kingdom** | Cyan / blue / violet / teal / orange | Giant glowing mushrooms, **poison pools** (hurt but never kill), a **moving cap** over a deadly pit, Mushroom Grunts and Poison Spores, the boss **The Mycelium King** |
+
+The exit of each region stays sealed until its guardian falls.
+
+### Enemies
+| Enemy | HP | Behaviour |
+| :--- | :-: | :--- |
+| Mushroom Grunt | 3 | Slow, sturdy; speeds up when it notices you |
+| Thorn Crawler | 2 | Patrols, then rattles (the warning) and **charges** in a straight line |
+| Flower Wisp | 2 | Floats and bobs, pulses, then spits a **petal** at you |
+| Poison Spore | 3 | Rooted; lobs **poison** in an arc that leaves a lingering cloud |
+| Corrupted Plush | 2 | Fast; chases you and hops over small obstacles |
+
+### Bosses (health bar, intro, arena lock, defeat sequence)
+- **The Blooming Abomination** (HP 28): *ground slam* (shockwaves along the floor: jump them), *thorn spread* (a fan of thorns), *root eruption* (markers bloom under you, then spikes burst up) and a *flower shield* (invulnerable for a couple of seconds: wait it out). Enraged below half health.
+- **The Mycelium King** (HP 38): walks toward you; *ground slam*, *poison spore clouds* (lobbed, then linger), *summons* mushroom grunts, and a telegraphed wide *sweep*. Enraged below half health: faster, more projectiles.
+
+## Asset credits and licences
+**Everything is original and generated at runtime.** There are no downloaded images, sounds or fonts.
+- Art: drawn in code with the canvas API (`src/core/knightTextures.ts`, `src/core/kingdomTextures.ts`, `src/core/textures.ts`, `src/core/background.ts`): the Knight Cat, enemies, bosses, props, tiles, UI icons and effects.
+- Audio: synthesised with the Web Audio API (`src/core/audio.ts`): all sound effects and the looping music. Press `M` to mute.
+- Fonts: the system font stack (Trebuchet MS / system UI, monospace for numbers).
+- Engine: [Phaser 3](https://phaser.io) (MIT). Tooling: Vite, TypeScript, Vitest, Playwright.
+
+## Optional AI (offline-first)
+The **Merchant's greeting** can be written by a model through the existing OpenAI-compatible seam in `src/ai/client.ts` (`src/ai/merchantAi.ts`).
+- **Offline / no key / bad reply:** the merchant uses a deterministic, context-aware line instead (it reacts to your Souls, deaths and boss kills). Nothing waits on the network; the game never blocks.
+- The call is fire-and-forget with an 8 s cap, the reply is validated (one short plain line; links, markup and over-long text are rejected) and cached by context.
+- **Opt-in:** with no key configured the game makes **no AI request at all** (so no failed network calls). Enable it through `.env.local` (`VITE_AI_API_KEY=...` or `VITE_AI_ENABLED=1`, plus `VITE_AI_BASE_URL` / `VITE_AI_MODEL`); never commit it. No keys exist in `src/`. See [docs/AI.md](docs/AI.md).
+
+## What changed from the starter
+- New hero (**Knight Cat**) with double jump, dash, light / heavy / jump / dash attacks and three unlockable abilities (`src/entities/KnightCat.ts`).
+- Health + **Souls** replace lives and score-farming; shrines, merchant shop, persistent upgrades and boss progression are saved in the existing save file (`src/systems/SaveManager.ts`).
+- Combat framework: enemy health and hit reactions, projectiles (`Shot`), damage zones, five enemy types, a reusable **Boss** base class and two bosses.
+- Two new levels (1-3, 1-4) with new themes, tiles, parallax scenery and music.
+- Original art and audio, all procedural.
+- HUD: hearts, Souls, ability slots with cooldown/duration, boss bar, dash meter, interact prompts.
+- Starter fixes: Level Select stale-card bug (the `U` shortcut now behaves), farmable coins on restart, key handling in menus.
+- Tests: 60+ unit tests (rollback rules, saves, upgrades, level validation, AI fallback) and a Playwright smoke test.
 
 ## Project map
-
 ```text
 src/
-  main.ts                 Phaser config + scene list
-  types.ts                shared, Phaser-free data types
-  ai/client.ts            optional OpenAI-compatible client (unused by default)
-  config/                 game size, depth, physics tuning, themes
-  core/                   event bus, entity registry, procedural art, animations
-  content/                hero spec + custom entity registrations
-  data/legend.ts          map character -> tile kind rules
-  entities/               Player, Enemy, Walker, Coin, Npc, Goal, MovingPlatform
-  levels/                 worlds.ts + world1/*.json
-  scenes/                 Boot, Title, LevelSelect, Game, HUD, Pause, Result
-  systems/                input, save, run state, level builder
-  ui/                     Button, TuningPanel, TouchControls
-  utils/                  math, level validation
-public/
-  assets/                 custom character PNGs
-  audio/                  optional sound files (Challenge 11)
-scripts/
-  validate-levels.ts      level JSON validator
-  verify-submission.ts    one-command pre-submission check (npm run check)
-docs/                     CHALLENGES.md, CHARACTERS.md, AI.md, EXTENDING.md, LEVEL_FORMAT.md, TUNING.md, ASSETS.md, Decodify_Problem_Statement.pdf
+  ai/                 client.ts (OpenAI-compatible seam), merchantAi.ts (optional greeting)
+  config/             game, physics, combat tuning, upgrades + abilities, themes
+  core/               audio, event bus, registry, procedural art, backgrounds
+  content/            hero spec, entity registrations
+  entities/           KnightCat, Enemy + enemies/, bosses/, Shot, Merchant, Signpost, shrines...
+  levels/             worlds.ts + world1/*.json
+  scenes/             Boot, Title, LevelSelect, Game, Hud, Pause, Shop, Result
+  systems/            input, save, run state, level builder
+tests/                unit (Vitest) + e2e (Playwright)
 ```
 
-## Common tasks
-
-| I want to... | Do this |
-| :--- | :--- |
-| Draw a character | Put art in `public/assets/`, load in `PreloadScene`, point a texture key at it |
-| Change the hero's look | Draw a 256x32 sheet and point `PLAYER_SPEC.texture` at it |
-| Change how the hero moves | Subclass `Player` and return it from `createPlayer` |
-| Add an NPC | Add `"type": "npc.keeper"` in level JSON, or register a type in `src/content/index.ts` |
-| Add an enemy | Copy `Walker`, change `tick()`, register in `src/content/index.ts` |
-| Add a level | Copy `_template.json`, import and add it in `src/levels/worlds.ts` |
-| Change physics feel | Press `~` and tune live, then copy values into `src/config/physics.ts` |
-| Add sound | Follow [CHALLENGES.md](docs/CHALLENGES.md#challenge-11--give-it-a-voice) |
-| Add runtime AI (Bonus) | Follow [docs/AI.md](docs/AI.md) |
-
-## Scripts and submission check
-
-Run `npm run check` before submitting. It verifies that the `Decodify` name is intact, checks `src/` for hardcoded API keys, and runs `validate`, `typecheck`, `test`, and `build`.
-
+## Scripts
 | Command | What it does |
 | :--- | :--- |
-| `npm run dev` | Start Vite dev server with hot reload |
-| `npm run check` | Run Decodify identity check, secret scan, `validate`, `typecheck`, `test`, and `build` |
-| `npm run build` | Type-check and build static files into `dist/` |
-| `npm run preview` | Serve the production build locally |
-| `npm run typecheck` | Run `tsc --noEmit` |
-| `npm test` | Run Vitest unit tests |
-| `npm run test:e2e` | Run Playwright smoke test (`npx playwright install chromium` once) |
+| `npm run dev` | Dev server with hot reload |
+| `npm run check` | Identity check, secret scan, `validate`, `typecheck`, `test`, `build` |
+| `npm run build` / `preview` | Production build / serve it |
+| `npm test` | Vitest unit tests |
+| `npm run test:e2e` | Playwright smoke test (`npx playwright install chromium` once) |
 | `npm run validate` | Validate every level JSON |
-| `npm run format` | Run Prettier across the project |
 
-## Deploying (optional)
-
-`vite.config.ts` sets `base: './'`, so `dist/` works on Vercel, Netlify, or GitHub Pages. Never commit `.env.local` or put real provider keys in `VITE_` variables.
-
-## Note for organizers and judges
-
-Read [docs/Decodify_Problem_Statement.pdf](docs/Decodify_Problem_Statement.pdf) and [docs/CHALLENGES.md](docs/CHALLENGES.md) before kickoff. On Level Select, press **`U`** to unlock every level in a team's build immediately so you can reach custom levels in seconds.
+Never commit `.env.local` or `node_modules`. The base game and every feature here work with the AI gateway switched off.
