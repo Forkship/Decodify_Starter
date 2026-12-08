@@ -1,5 +1,4 @@
 import Phaser from 'phaser';
-import { KEEPER_HINT_LEVEL, writeKeeperHint } from '@/ai/keeperHints';
 import { DEPTH, GAME, SCENES } from '@/config/game';
 import { TUNING } from '@/config/physics';
 import { resolveTheme } from '@/config/theme';
@@ -127,7 +126,6 @@ export class GameScene extends Phaser.Scene {
     });
 
     this.bindKeys();
-    if (def.id === KEEPER_HINT_LEVEL) this.bindKeeperHints();
 
     this.events.once('shutdown', () => {
       this.onScenarioRelay = undefined;
@@ -217,54 +215,6 @@ export class GameScene extends Phaser.Scene {
     this.input.keyboard?.on('keydown-BACKTICK', () => {
       if (!this.tuning) this.tuning = new TuningPanel(this);
       this.tuning.toggle();
-    });
-  }
-
-  private bindKeeperHints(): void {
-    const [upperRelay, lowerRelay] = (this.groups.relaySwitches.getChildren() as RelaySwitch[])
-      .filter((relay) => relay.channel === 'C')
-      .sort((a, b) => a.y - b.y);
-    const attempt = new AbortController();
-    const replies = new Map<string, string>();
-    const pending = new Set<string>();
-
-    const currentClue = () => {
-      if (this.relayState.getCount('I') === 0) return 'Follow the coins up to relay I to open the intake.';
-      if (upperRelay?.activated && lowerRelay?.activated) {
-        return 'Both C relays are powered. Head through gate C and climb to the exit.';
-      }
-      if (upperRelay?.activated) return 'Follow the coins down to relay C in the lower gallery.';
-      if (lowerRelay?.activated) return 'Climb to the upper deck to power the remaining C relay.';
-      return 'Gate C needs two relays. Look for one on each deck.';
-    };
-
-    const canShowHint = () => this.scene.isActive() && !this.finished && !this.dying;
-    const showHint = (line: string) => bus.emit('toast', { text: `Keeper: ${line}` });
-
-    const requestHint = () => {
-      if (!canShowHint()) return;
-
-      const clue = currentClue();
-      const cached = replies.get(clue);
-      showHint(cached ?? clue);
-      if (cached || pending.has(clue)) return;
-
-      pending.add(clue);
-      void writeKeeperHint(clue, attempt.signal).then((line) => {
-        pending.delete(clue);
-        if (!line || attempt.signal.aborted) return;
-
-        replies.set(clue, line);
-        if (canShowHint() && currentClue() === clue) showHint(line);
-      });
-    };
-
-    const off = bus.on('keeper:hint-requested', requestHint);
-    this.input.keyboard?.on('keydown-H', requestHint);
-    this.events.once('shutdown', () => {
-      off();
-      this.input.keyboard?.off('keydown-H', requestHint);
-      attempt.abort();
     });
   }
 

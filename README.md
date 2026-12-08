@@ -15,7 +15,7 @@ Signal Foundry adds four stages after First Steps (1-1) and The Toolkit (1-2).
 | 1-5 · Slag Run | Glowing slag and rising embers | The first S relay releases coolant and raises a shortcut across the slag basin. The second opens the gate. |
 | 1-6 · Core Vault | A violet underground chamber with crystal walls and drifting motes | Send power from both decks to the reactor to light the extraction climb. |
 
-Touch a relay to add power to gates on the same channel. Each relay counts once per attempt. A gate opens when its required count is reached, and restarting or retrying after death resets the relays and gates. In Core Vault, press **H** or tap **Keeper hint** for a clue based on the relays you’ve powered. The authored clue appears immediately and works offline. A configured gateway can rephrase it in the Keeper’s voice. [AI setup and offline demo](docs/AI.md) · [Integration and release plan](MASTERPLAN.md)
+Touch a relay to add power to gates on the same channel. Each relay counts once per attempt. A gate opens when its required count is reached, and restarting or retrying after death resets the relays and gates. The mechanic uses the existing movement controls. The chapter is scoped to run offline without a runtime AI service. See the [integration and release plan](MASTERPLAN.md) for the build status, QA results, and submission handoff.
 
 ## Prerequisites and quickstart
 
@@ -80,7 +80,7 @@ A strong non-AI game competes at full 100% weight. If you add AI, the game must 
 - **Live tuning panel** (`~`) to adjust gravity, jump height, and acceleration during play.
 - **Level validator** (`npm run validate`) checking ragged maps, unknown legend characters, spawns inside walls, and missing goals.
 - **Unit and E2E tests** via Vitest and Playwright (`tests/`).
-- **Adaptive Keeper hints** in Core Vault with an optional OpenAI-compatible gateway and an immediate offline fallback. [AI guide](docs/AI.md)
+- **Optional AI seam** in `src/ai/client.ts` (`ask`, `askJson`, `askLines`, `25 s` timeout) wired through Vite's `/llm` dev proxy for FreeLLMAPI or any OpenAI-compatible `/v1` endpoint. Read [docs/AI.md](docs/AI.md) before using it.
 
 ## Project map
 
@@ -88,7 +88,7 @@ A strong non-AI game competes at full 100% weight. If you add AI, the game must 
 src/
   main.ts                 Phaser config + scene list
   types.ts                shared, Phaser-free data types
-  ai/                     Keeper hints and optional OpenAI-compatible client
+  ai/client.ts            optional OpenAI-compatible client (unused by default)
   config/                 game size, depth, physics tuning, themes
   core/                   event bus, entity registry, procedural art, animations
   content/                hero spec + custom entity registrations
