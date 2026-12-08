@@ -2,7 +2,18 @@
 
 Decodify is a 2D Phaser 3 + TypeScript platformer starter kit for the **Decode December: Online Preliminary Hackathon** (5 hours, top 50 teams qualify for the Onsite Final).
 
-Two levels, three lives, coins, stompable enemies, springs, moving platforms, NPCs with dialogue, a level validator, and a live physics tuning panel already work out of the box. Every feature is either JSON data or a small module you can extend.
+Four levels, three lives, coins, stompable enemies, springs, moving platforms, NPCs with dialogue, a level validator, and a live physics tuning panel already work out of the box. Every feature is either JSON data or a small module you can extend.
+
+## The Khulna Adventure / Shesh Feri
+
+A student races to the last ferry through a fictional Bangladesh-inspired setting. Four registered stages: **Village Run**, **Bazaar Rush**, **Rupsha Crossing**, and **Final Escape**. The original Jowar Ferry pauses at both docks: gold means board, coral warns of departure, and the boat returns if missed. The game uses locally written Banglish dialogue and procedural starter art. No geographical accuracy is claimed.
+
+The original two stages retain their starter layouts; the two crossings and ferry are new. Art uses the starter's procedural canvas assets with a revised river palette. Starter code and example assets are credited to the Decodify Starter authors; new level designs, ferry behavior and dialogue were developed for this fork with AI assistance. No external audio or other new asset is bundled; the game remains silent.
+
+The game is fully offline. The optional starter AI client is unused by gameplay; no runtime AI guide or endpoint has been configured or verified. See `docs/AI.md` if developing an optional gateway separately. Never put credentials in browser-exposed variables.
+
+The four-stage flow, ferry entity registration, and reusable Arcade platform physics are in `src/levels/worlds.ts`, `src/content/index.ts`, and `src/entities/JowarFerry.ts`. Press **U** on level select to unlock all stages for judging. See [submission materials](SUBMISSION.md) for the presentation outline and demo storyboard.
+
 
 ## Prerequisites and quickstart
 
@@ -54,7 +65,7 @@ A strong non-AI game competes at full 100% weight. If you add AI, the game must 
 
 ## What is in the box
 
-- **1-1 "First Steps"** and **1-2 "The Toolkit"**, plus `_template.json` for new levels.
+- **1-1 "Village Run"**, **1-2 "Bazaar Rush"**, **1-3 "Rupsha Crossing"**, and **1-4 "Final Escape"**, plus `_template.json` for new levels.
 - **Procedural canvas art** in `src/core/textures.ts`, plus ready-to-load PNG examples in `public/assets/`.
 - **Live tuning panel** (`~`) to adjust gravity, jump height, and acceleration during play.
 - **Level validator** (`npm run validate`) checking ragged maps, unknown legend characters, spawns inside walls, and missing goals.
