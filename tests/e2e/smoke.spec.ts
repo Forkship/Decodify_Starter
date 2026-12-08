@@ -446,18 +446,18 @@ test('the Glitch Room is listed, playable, and rerolls with G', async ({ page })
   const before = await page.evaluate(() =>
     (window as { __DECODIFY__?: any }).__DECODIFY__.scene
       .getScene('LevelSelect')
-      .cards[5].level.map.join(''),
+      .cards[6].level.map.join(''),
   );
   await page.keyboard.press('KeyG');
   await page.waitForTimeout(400);
   const after = await page.evaluate(() =>
     (window as { __DECODIFY__?: any }).__DECODIFY__.scene
       .getScene('LevelSelect')
-      .cards[5].level.map.join(''),
+      .cards[6].level.map.join(''),
   );
   expect(after).not.toBe(before);
 
-  await page.keyboard.press('Digit6');
+  await page.keyboard.press('Digit7');
   await page.waitForFunction(
     () =>
       (window as { __DECODIFY__?: any }).__DECODIFY__.scene.getScene('Game')?.levelDef?.id ===
@@ -494,12 +494,12 @@ test('arrow keys and Space work in level select (regression)', async ({ page }) 
   await page.keyboard.press('ArrowLeft');
   expect(await selected()).toBe(1);
   await page.keyboard.press('ArrowDown'); // nearest card on the next row: G-1
-  expect(await selected()).toBe(5);
+  expect(await selected()).toBe(6);
   await page.keyboard.press('ArrowDown'); // last row: stays
-  expect(await selected()).toBe(5);
+  expect(await selected()).toBe(6);
   await page.keyboard.press('KeyG'); // new Glitch Room keeps the selection
   await page.waitForTimeout(300);
-  expect(await selected()).toBe(5);
+  expect(await selected()).toBe(6);
   await page.keyboard.press('ArrowUp');
   expect(await selected()).toBe(2); // 1-3 sits directly above G-1
   await page.keyboard.press('ArrowLeft');

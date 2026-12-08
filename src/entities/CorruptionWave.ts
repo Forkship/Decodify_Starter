@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { settings } from '@/systems/settings';
 import { DEPTH, HUD_BAR_HEIGHT } from '@/config/game';
 import { waveEdgeX, type WaveConfig } from '@/systems/hazardLogic';
 import type { GameScene } from '@/scenes/GameScene';
@@ -39,7 +40,8 @@ export class CorruptionWave extends Phaser.GameObjects.Graphics {
   }
 
   preUpdate(_time: number, delta: number): void {
-    this.elapsed += Math.min(delta, 100);
+    // Assist Mode slows the whole game, hazard clocks included.
+    this.elapsed += Math.min(delta, 100) * settings.value.speed;
     this.edgeX = waveEdgeX(this.elapsed, this.config);
     this.draw();
   }

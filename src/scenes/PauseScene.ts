@@ -41,7 +41,11 @@ export class PauseScene extends Phaser.Scene {
       depth: DEPTH.overlay,
       onClick: () => this.restart(),
     });
-    new Button(this, GAME.WIDTH / 2, 352, 'Quit to level select', {
+    new Button(this, GAME.WIDTH / 2, 352, 'Settings · Assist', {
+      depth: DEPTH.overlay,
+      onClick: () => this.openSettings(),
+    });
+    new Button(this, GAME.WIDTH / 2, 412, 'Quit to level select', {
       depth: DEPTH.overlay,
       onClick: () => this.quit(),
     });
@@ -49,12 +53,11 @@ export class PauseScene extends Phaser.Scene {
     this.add
       .text(
         GAME.WIDTH / 2,
-        402,
+        448,
         [
           'MOVE  A D / ←→     JUMP  SPACE Z W ↑ (hold = higher)',
           'DASH  SHIFT / X / K     MUTE  M',
-          '',
-          'ESC / P  resume      R  restart      Q  quit',
+          'ESC / P  resume      R  restart      O  settings      Q  quit',
         ].join('\n'),
         {
           fontFamily: GAME.MONO,
@@ -71,6 +74,12 @@ export class PauseScene extends Phaser.Scene {
     this.input.keyboard?.on('keydown-P', () => this.resume());
     this.input.keyboard?.on('keydown-R', () => this.restart());
     this.input.keyboard?.on('keydown-Q', () => this.quit());
+    this.input.keyboard?.on('keydown-O', () => this.openSettings());
+  }
+
+  private openSettings(): void {
+    this.scene.launch(SCENES.SETTINGS, { returnTo: SCENES.PAUSE });
+    this.scene.pause();
   }
 
   private resume(): void {

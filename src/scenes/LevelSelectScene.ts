@@ -3,18 +3,20 @@ import { GAME, SCENES, UI } from '@/config/game';
 import { sfx } from '@/core/sfx';
 import { resolveTheme } from '@/config/theme';
 import { createBackground } from '@/core/background';
-import { WORLDS, glitchSource, setGlitchRoom } from '@/levels/worlds';
-import { generateRoom, GLITCH_ID } from '@/ai/glitchRoom';
+import { WORLDS, glitchDaily, glitchSource, setGlitchRoom } from '@/levels/worlds';
+import { dailySeed, generateRoom, GLITCH_ID } from '@/ai/glitchRoom';
+import { currentStreak, profile } from '@/systems/progression';
+import { glitchIn, glitchOut } from '@/ui/transition';
 import { save } from '@/systems/SaveManager';
 import { gameState } from '@/systems/GameState';
 import { formatTime, gridPositions } from '@/utils/format';
 import { levelStats } from '@/utils/levelStats';
 import type { LevelDef } from '@/types';
 
-const CARD_W = 172;
+const CARD_W = 142;
 const CARD_H = 124;
-const CARD_GAP = 14;
-const CARDS_PER_ROW = 5;
+const CARD_GAP = 12;
+const CARDS_PER_ROW = 6;
 
 interface Card {
   level: LevelDef;
@@ -30,17 +32,20 @@ interface Card {
 export class LevelSelectScene extends Phaser.Scene {
   private cards: Card[] = [];
   private selected = 0;
+  private leaving = false;
 
   constructor() {
     super(SCENES.LEVEL_SELECT);
   }
 
   create(data?: { selected?: number }): void {
-    sfx.stopMusic();
+    sfx.startMusic('calm');
     // Scene instances are reused: `scene.restart()` (the U / G shortcuts) must
     // not keep the destroyed cards from the previous run.
     this.cards = [];
     this.selected = 0;
+    this.leaving = false;
+    glitchIn(this);
 
     const theme = resolveTheme('grid');
     createBackground(this, theme, GAME.WIDTH);
@@ -96,10 +101,32 @@ export class LevelSelectScene extends Phaser.Scene {
       .text(
         GAME.WIDTH / 2,
         GAME.HEIGHT - 34,
-        'ARROWS select    ENTER play    1-9 quick play    U unlock all    G new glitch room    ESC back',
-        { fontFamily: GAME.MONO, fontSize: '13px', color: UI.text },
+        'ARROWS select    ENTER play    1-9 quick play    U unlock all    ESC back\n' +
+          'G practice glitch room    D daily room    B archive (badges · skins)    O settings',
+        {
+          fontFamily: GAME.MONO,
+          fontSize: '13px',
+          color: UI.text,
+          align: 'center',
+          lineSpacing: 6,
+        },
       )
       .setOrigin(0.5);
+
+    const badges = profile.badges.size;
+    const streak = currentStreak(profile.daily, dailySeed());
+    this.add
+      .text(
+        GAME.WIDTH - 24,
+        24,
+        `◆ ${badges} badges${streak > 0 ? `   ·   daily streak ${streak}` : ''}`,
+        {
+          fontFamily: GAME.MONO,
+          fontSize: '13px',
+          color: UI.amber,
+        },
+      )
+      .setOrigin(1, 0.5);
 
     // U and G rebuild the screen; keep the card the player had highlighted.
     this.select(data?.selected ?? 0);
@@ -114,13 +141,22 @@ export class LevelSelectScene extends Phaser.Scene {
       save.unlockAll(WORLDS.flatMap((w) => w.levels.map((l) => l.id)));
       this.scene.restart({ selected: this.selected });
     });
-    this.input.keyboard?.on('keydown-ESC', () => this.scene.start(SCENES.TITLE));
+    this.input.keyboard?.on('keydown-ESC', () => this.go(() => this.scene.start(SCENES.TITLE)));
     this.input.keyboard?.on('keydown-G', () => {
       // Reroll the Glitch Room from a fresh random seed (offline generator).
-      setGlitchRoom(generateRoom(Math.floor(Math.random() * 1e9)), 'seed');
+      setGlitchRoom(generateRoom(Math.floor(Math.random() * 1e9)), 'seed', false);
       sfx.play('phase');
       this.scene.restart({ selected: this.selected });
     });
+    this.input.keyboard?.on('keydown-D', () => {
+      // Back to today's Daily Run (the room that counts for the streak).
+      if (glitchDaily()) return;
+      setGlitchRoom(generateRoom(dailySeed()), 'seed', true);
+      sfx.play('phase');
+      this.scene.restart({ selected: this.selected });
+    });
+    this.input.keyboard?.on('keydown-B', () => this.overlay(SCENES.ARCHIVE));
+    this.input.keyboard?.on('keydown-O', () => this.overlay(SCENES.SETTINGS));
     this.input.keyboard?.on('keydown', (event: KeyboardEvent) => {
       const match = /^Digit([1-9])$/.exec(event.code);
       if (!match) return;
@@ -145,7 +181,7 @@ export class LevelSelectScene extends Phaser.Scene {
         0,
         -height / 2 + 8,
         level.id === GLITCH_ID
-          ? `${level.id}  ·  ${glitchSource === 'ai' ? 'AI-designed' : 'seeded'}`
+          ? `${level.id} · ${glitchDaily() ? (glitchSource === 'ai' ? 'AI DAILY' : 'DAILY') : 'practice'}`
           : level.id,
         {
           fontFamily: GAME.MONO,
@@ -166,11 +202,17 @@ export class LevelSelectScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     const best = save.bestFor(level.id);
-    const bestText = best
-      ? `${best.coins}/${levelStats(level).shards} shards · ${best.score} pts` +
-        (best.timeMs ? `\nbest ${formatTime(best.timeMs)}` : '') +
-        (best.rank ? `  ·  rank ${best.rank}` : '')
+    let bestText = best
+      ? `${best.coins}/${levelStats(level).shards} ◆ ${best.score}` +
+        (best.timeMs ? `\n${formatTime(best.timeMs)}` : '') +
+        (best.rank ? `  ${best.rank}` : '')
       : 'not played yet';
+    if (level.id === GLITCH_ID && glitchDaily()) {
+      const daily = profile.daily;
+      const today = dailySeed();
+      const top = daily.boardDay === today ? daily.board[0] : undefined;
+      bestText = `streak ${currentStreak(daily, today)}\n${top ? `today ${formatTime(top)}` : 'not cleared today'}`;
+    }
     const stats = this.add
       .text(0, 22, bestText, {
         fontFamily: GAME.MONO,
@@ -259,7 +301,23 @@ export class LevelSelectScene extends Phaser.Scene {
     }
 
     sfx.play('confirm');
-    gameState.startRun(card.level.id);
-    this.scene.start(SCENES.GAME, { levelId: card.level.id });
+    this.go(() => {
+      gameState.startRun(card.level.id);
+      this.scene.start(SCENES.GAME, { levelId: card.level.id });
+    });
+  }
+
+  private go(action: () => void): void {
+    if (this.leaving) return;
+    this.leaving = true;
+    glitchOut(this, action);
+  }
+
+  /** Open an overlay scene (archive, settings) on top of this one. */
+  private overlay(key: string): void {
+    if (this.leaving) return;
+    sfx.play('confirm');
+    this.scene.launch(key, { returnTo: SCENES.LEVEL_SELECT });
+    this.scene.pause();
   }
 }

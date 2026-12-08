@@ -1,5 +1,7 @@
 import Phaser from 'phaser';
 import { GAME, SCENES, UI } from '@/config/game';
+import { profile } from '@/systems/progression';
+import { ghosts } from '@/systems/GhostRecorder';
 import { loadTuningOverrides } from '@/config/physics';
 import { resolveTheme } from '@/config/theme';
 import { registerAnimations } from '@/core/animations';
@@ -83,7 +85,7 @@ export class TitleScene extends Phaser.Scene {
   }
 
   create(): void {
-    sfx.stopMusic();
+    sfx.startMusic('calm');
     const theme = resolveTheme('grid');
     createBackground(this, theme, GAME.WIDTH);
 
@@ -193,6 +195,16 @@ export class TitleScene extends Phaser.Scene {
     this.input.keyboard?.on('keydown-SPACE', () => this.play());
     this.input.once('pointerdown', () => this.play());
     this.input.keyboard?.on('keydown-R', () => this.resetProgress());
+    this.input.keyboard?.on('keydown-O', () => this.overlay(SCENES.SETTINGS));
+    this.input.keyboard?.on('keydown-B', () => this.overlay(SCENES.ARCHIVE));
+  }
+
+  /** Settings / archive open on top of the title and resume it on close. */
+  private overlay(key: string): void {
+    if (this.leaving) return;
+    sfx.play('confirm');
+    this.scene.launch(key, { returnTo: SCENES.TITLE });
+    this.scene.pause();
   }
 
   private play(): void {
@@ -217,9 +229,11 @@ export class TitleScene extends Phaser.Scene {
     }
 
     save.reset();
+    profile.reset();
+    ghosts.clear();
     this.resetArmed = false;
     this.footer.setText('Progress erased.').setColor(UI.lime);
   }
 }
 
-const FOOTER = 'Decode December build   ·   R resets saved progress';
+const FOOTER = 'O settings · assist   ·   B archive   ·   R resets saved progress';

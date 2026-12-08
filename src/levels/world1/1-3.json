@@ -16,6 +16,7 @@
     "B": "cipherB"
   },
   "hint": "Every jump flips the cipher phase. Solid blocks match the PHASE shown top-left. Shift / X to dash.",
+  "story": "The vault encrypts itself every time you jump. Whoever locked it wanted to stay hidden.",
   "map": [
     ".......................................................................................#",
     ".......................................................................................#",

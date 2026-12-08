@@ -8,6 +8,7 @@
     "y": 14
   },
   "hint": "Sentry drones telegraph every shot. Firewalls flicker before they burn.",
+  "story": "Sentries that used to guard the network now aim at it. They answer to someone else.",
   "legend": {
     "#": "solid",
     "=": "oneway",

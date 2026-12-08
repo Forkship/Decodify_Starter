@@ -12,6 +12,7 @@ import { Goal } from '@/entities/Goal';
 import { MovingPlatform } from '@/entities/MovingPlatform';
 import { Npc } from '@/entities/Npc';
 import { Walker } from '@/entities/enemies/Walker';
+import { Boss } from '@/entities/Boss';
 
 /**
  * ┌──────────────────────────────────────────────────────────────────┐
@@ -104,6 +105,18 @@ registerEntity('secret', (scene, spec) => {
 });
 
 registerEntity('dash.glyph', (scene, spec) => new DashCrystal(scene, spec.x, spec.y));
+
+registerEntity('boss.corruptor', (scene, spec) => {
+  const tile = 32;
+  const boss = new Boss(scene, spec.x, spec.y, {
+    arenaLeft: num(spec.arenaLeft, 0) * tile,
+    arenaRight: num(spec.arenaRight, 30) * tile,
+    floorY: num(spec.floor, 15) * tile,
+    triggerX: num(spec.trigger, 0) * tile,
+  });
+  scene.boss = boss;
+  return boss;
+});
 
 registerEntity('checkpoint', (scene, spec) => {
   return new Checkpoint(scene, spec.x, spec.y, typeof spec.uid === 'number' ? spec.uid : -1);

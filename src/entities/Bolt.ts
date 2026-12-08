@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { DEPTH } from '@/config/game';
 import { TEX } from '@/core/textures';
 import type { GameScene } from '@/scenes/GameScene';
+import type { DeathCause } from '@/types';
 
 const LIFETIME_MS = 3200;
 
@@ -11,6 +12,8 @@ const LIFETIME_MS = 3200;
  */
 export class Bolt extends Phaser.Physics.Arcade.Image {
   declare body: Phaser.Physics.Arcade.Body;
+  /** What a hit counts as, for the death log and ORACLE. */
+  cause: DeathCause = 'drone';
 
   constructor(scene: GameScene, x: number, y: number, angle: number, speed: number) {
     super(scene, x, y, TEX.bolt);

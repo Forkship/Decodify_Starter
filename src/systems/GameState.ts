@@ -57,6 +57,10 @@ export class GameState {
   /** Recent deaths in the current level attempt, newest last. */
   deathLog: DeathRecord[] = [];
   checkpoint: CheckpointState | null = null;
+  /** Boss phase reached in this attempt: a respawn restarts the fight there. */
+  bossPhase = 0;
+  /** Assist Mode was on at some point during this attempt. */
+  assisted = false;
   /** Spawn indices of pickups already collected in this level attempt. */
   readonly collected = new Set<number>();
 
@@ -172,6 +176,8 @@ export class GameState {
   }
 
   private resetAttempt(): void {
+    this.bossPhase = 0;
+    this.assisted = false;
     this.levelTimeMs = 0;
     this.deaths = 0;
     this.deathLog = [];

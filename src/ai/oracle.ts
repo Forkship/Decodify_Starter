@@ -78,6 +78,11 @@ const HINTS: Record<DeathCause, string[]> = {
     'Count the rhythm: the gate stays dark longer than it burns.',
     'Dash through a gate the moment it goes dark.',
   ],
+  boss: [
+    'Red lines are warnings. Move when they flash, not before.',
+    'The core only opens after its attacks. Wait, then dash into the light.',
+    'Low red band? Jump it. Columns? Step into the dark lane between them.',
+  ],
   wave: [
     'Do not stop for shards when the wave is close. Speed first.',
     'Dash on flat ground to gain distance from the wave.',

@@ -7,6 +7,8 @@ import { PLAYER_ANIM, Player } from '@/entities/Player';
 import { input } from '@/systems/InputManager';
 import { DashMeter, type DashConfig } from '@/systems/DashMeter';
 import type { PlayerSpec } from '@/content/player';
+import { settings } from '@/systems/settings';
+import type { Skin } from '@/systems/progression';
 
 const DASH_BUFFER_MS = 100;
 const TRAIL_EVERY_MS = 22;
@@ -33,15 +35,33 @@ export class Glyph extends Player {
   private reportedCharges = -1;
   private emptyTinted = false;
   private squashTween?: Phaser.Tweens.Tween;
+  private skinTint: number | null = null;
+  private trailColor = 0x5cf2ff;
 
   constructor(scene: Phaser.Scene, x: number, y: number, spec: PlayerSpec) {
     super(scene, x, y, spec);
+  }
+
+  /** Cosmetic skin: a body tint and a dash-trail colour. */
+  applySkin(skin: Skin): void {
+    this.skinTint = skin.tint;
+    this.trailColor = skin.trail;
+    this.clearTint();
+  }
+
+  /** Clearing a flash returns to the skin colour, not to white. */
+  override clearTint(): this {
+    super.clearTint();
+    if (this.skinTint !== null) this.setTint(this.skinTint);
+    return this;
   }
 
   override update(time: number, delta: number): void {
     if (this.dead) return;
 
     this.meter.setConfig(dashConfig());
+    // Assist: the dash is always ready again once it ends.
+    if (settings.value.infiniteDash && !this.meter.dashing) this.meter.refill();
     const onGround = this.body.blocked.down;
     if (this.meter.update(delta, onGround)) this.endDash();
 
@@ -146,7 +166,7 @@ export class Glyph extends Player {
     const ghost = this.scene.add
       .image(this.x, this.y, this.texture.key, this.frame.name)
       .setFlipX(this.flipX)
-      .setTint(0x5cf2ff)
+      .setTint(this.trailColor)
       .setAlpha(0.55)
       .setDepth(DEPTH.player - 1)
       .setBlendMode(Phaser.BlendModes.ADD);

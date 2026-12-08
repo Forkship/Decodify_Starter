@@ -28,7 +28,113 @@ export type SfxName =
   | 'land'
   | 'refill'
   | 'charge'
-  | 'zap';
+  | 'zap'
+  | 'warn'
+  | 'bossHit'
+  | 'explode'
+  | 'badge';
+
+import type { MusicStyle } from '@/types';
+
+interface MusicSpec {
+  bpm: number;
+  /** One root frequency per bar (4 bars, 16 steps each). */
+  roots: number[];
+  /** Arpeggio ratios, played on even steps. */
+  arp: number[];
+  /** Steps (0-15) with a bass note. */
+  bass: number[];
+  /** Steps (0-15) with a hi-hat. */
+  hats: number[];
+  lead: OscillatorType;
+  bassWave: OscillatorType;
+  /** Bass level; arp level is a fraction of it. */
+  level: number;
+}
+
+/**
+ * One loop per sector so every world sounds different, plus a driving boss
+ * track. All synthesised: no audio files.
+ */
+export const MUSIC: Record<MusicStyle, MusicSpec> = {
+  grid: {
+    bpm: 112,
+    roots: [110, 87.31, 130.81, 98],
+    arp: [1, 1.5, 2, 2.4, 2, 1.5],
+    bass: [0, 3, 6, 8, 11, 14],
+    hats: [4, 12],
+    lead: 'triangle',
+    bassWave: 'square',
+    level: 0.05,
+  },
+  relay: {
+    bpm: 120,
+    roots: [98, 110, 87.31, 82.41],
+    arp: [1, 1.25, 1.5, 2, 1.5, 1.25],
+    bass: [0, 4, 8, 10, 12],
+    hats: [2, 6, 10, 14],
+    lead: 'triangle',
+    bassWave: 'square',
+    level: 0.05,
+  },
+  vault: {
+    bpm: 100,
+    roots: [73.42, 82.41, 65.41, 73.42],
+    arp: [1, 1.2, 1.5, 1.8, 2, 1.5],
+    bass: [0, 6, 8, 14],
+    hats: [4, 12],
+    lead: 'sine',
+    bassWave: 'triangle',
+    level: 0.06,
+  },
+  corrupt: {
+    bpm: 128,
+    roots: [103.83, 92.5, 77.78, 92.5],
+    arp: [1, 1.19, 1.5, 2, 1.5, 1.19],
+    bass: [0, 2, 4, 8, 10, 12, 14],
+    hats: [2, 6, 10, 14],
+    lead: 'square',
+    bassWave: 'sawtooth',
+    level: 0.04,
+  },
+  core: {
+    bpm: 136,
+    roots: [110, 130.81, 98, 116.54],
+    arp: [1, 1.5, 2, 3, 2, 1.5],
+    bass: [0, 3, 6, 8, 11, 14],
+    hats: [2, 4, 6, 10, 12, 14],
+    lead: 'square',
+    bassWave: 'square',
+    level: 0.045,
+  },
+  boss: {
+    bpm: 150,
+    roots: [82.41, 87.31, 82.41, 77.78],
+    arp: [1, 1.19, 1.5, 1.78, 2, 1.5],
+    bass: [0, 2, 3, 6, 8, 10, 11, 14],
+    hats: [0, 2, 4, 6, 8, 10, 12, 14],
+    lead: 'sawtooth',
+    bassWave: 'sawtooth',
+    level: 0.045,
+  },
+  calm: {
+    bpm: 84,
+    roots: [130.81, 110, 87.31, 98],
+    arp: [1, 1.5, 2, 2.5, 2, 1.5],
+    bass: [0, 8],
+    hats: [],
+    lead: 'sine',
+    bassWave: 'triangle',
+    level: 0.05,
+  },
+};
+
+/** Default music for a level theme. */
+export function musicForTheme(theme: string | undefined): MusicStyle {
+  return theme === 'relay' || theme === 'vault' || theme === 'corrupt' || theme === 'core'
+    ? theme
+    : 'grid';
+}
 
 export const MUTE_KEY = 'decodify.muted.v1';
 
@@ -58,6 +164,8 @@ export class Synth {
   private musicGain: GainNode | null = null;
   private musicStep = 0;
   private musicNext = 0;
+  private musicStyle: MusicStyle = 'grid';
+  private musicEnabled = true;
 
   constructor(private storage: StorageLike | null = detectStorage()) {
     this._muted = this.readMuted();
@@ -86,7 +194,7 @@ export class Synth {
         this.master.connect(this.ctx.destination);
       }
       if (this.ctx.state === 'suspended') void this.ctx.resume().catch(() => undefined);
-      if (this.musicWanted) this.startScheduler();
+      if (this.musicWanted && this.musicEnabled) this.startScheduler();
     } catch {
       this.ctx = null;
       this.master = null;
@@ -134,9 +242,29 @@ export class Synth {
    * Start the background loop. Safe to call repeatedly; before the first
    * gesture it only remembers the wish and starts on unlock.
    */
-  startMusic(): void {
+  startMusic(style: MusicStyle = this.musicStyle): void {
+    if (style !== this.musicStyle) {
+      this.musicStyle = style;
+      this.musicStep = 0;
+    }
     this.musicWanted = true;
-    this.startScheduler();
+    if (this.musicEnabled) this.startScheduler();
+  }
+
+  get currentMusic(): MusicStyle {
+    return this.musicStyle;
+  }
+
+  /** Music on/off from the settings screen (sound effects are unaffected). */
+  setMusicEnabled(enabled: boolean): void {
+    this.musicEnabled = enabled;
+    if (!enabled) {
+      const wanted = this.musicWanted;
+      this.stopMusic();
+      this.musicWanted = wanted;
+    } else if (this.musicWanted) {
+      this.startScheduler();
+    }
   }
 
   stopMusic(): void {
@@ -174,7 +302,7 @@ export class Synth {
     const ctx = this.ctx;
     const out = this.musicGain;
     if (!ctx || !out) return;
-    const stepLen = 60 / 112 / 4; // sixteenth notes at 112 BPM
+    const stepLen = 60 / MUSIC[this.musicStyle].bpm / 4; // sixteenth notes
     // A throttled background tab must not dump a burst of late notes.
     if (this.musicNext < ctx.currentTime) this.musicNext = ctx.currentTime + 0.05;
     try {
@@ -189,19 +317,17 @@ export class Synth {
   }
 
   private musicNote(step: number, time: number, len: number, out: GainNode): void {
-    // Am - F - C - G, one bar each.
-    const roots = [110, 87.31, 130.81, 98];
-    const root = roots[Math.floor(step / 16)];
+    const spec = MUSIC[this.musicStyle];
+    const root = spec.roots[Math.floor(step / 16) % spec.roots.length];
     const s = step % 16;
-    if ([0, 3, 6, 8, 11, 14].includes(s)) {
-      this.voice(root / 2, time, len * 1.6, 'square', 0.05, out, 600);
+    if (spec.bass.includes(s)) {
+      this.voice(root / 2, time, len * 1.6, spec.bassWave, spec.level, out, 600);
     }
-    const arp = [1, 1.5, 2, 2.4, 2, 1.5];
     if (s % 2 === 0) {
-      const ratio = arp[(s / 2) % arp.length];
-      this.voice(root * 2 * ratio, time, len * 0.9, 'triangle', 0.035, out, 2600);
+      const ratio = spec.arp[(s / 2) % spec.arp.length];
+      this.voice(root * 2 * ratio, time, len * 0.9, spec.lead, spec.level * 0.7, out, 2600);
     }
-    if (s === 4 || s === 12) this.hat(time, out);
+    if (spec.hats.includes(s)) this.hat(time, out);
   }
 
   private voice(
@@ -314,6 +440,22 @@ export class Synth {
         break;
       case 'shoot':
         this.tone(1200, 200, 0.18, 'square', 0.12);
+        break;
+      case 'warn':
+        this.tone(880 * p, 880 * p, 0.07, 'square', 0.08);
+        this.tone(660 * p, 660 * p, 0.07, 'square', 0.08, 0.09);
+        break;
+      case 'bossHit':
+        this.tone(180, 60, 0.3, 'sawtooth', 0.24);
+        this.noise(0.2, 0.22, 2400);
+        this.tone(1400, 700, 0.12, 'square', 0.1, 0.05);
+        break;
+      case 'explode':
+        this.noise(0.9, 0.3, 900);
+        this.tone(220, 30, 0.9, 'sawtooth', 0.2);
+        break;
+      case 'badge':
+        [784, 988, 1175, 1568].forEach((f, i) => this.tone(f, f, 0.1, 'triangle', 0.16, i * 0.06));
         break;
     }
   }

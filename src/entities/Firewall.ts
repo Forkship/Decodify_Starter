@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { settings } from '@/systems/settings';
 import { DEPTH, GAME } from '@/config/game';
 import { sfx } from '@/core/sfx';
 import { firewallState, type FirewallState, type FirewallTiming } from '@/systems/hazardLogic';
@@ -75,7 +76,8 @@ export class Firewall extends Phaser.GameObjects.Rectangle {
   }
 
   preUpdate(_time: number, delta: number): void {
-    this.elapsed += Math.min(delta, 100);
+    // Assist Mode slows the whole game, hazard clocks included.
+    this.elapsed += Math.min(delta, 100) * settings.value.speed;
     this.apply(firewallState(this.elapsed, this.timing), false);
   }
 

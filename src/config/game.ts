@@ -42,6 +42,9 @@ export const SCENES = {
   HUD: 'Hud',
   PAUSE: 'Pause',
   RESULT: 'Result',
+  SETTINGS: 'Settings',
+  ARCHIVE: 'Archive',
+  ENDING: 'Ending',
 } as const;
 
 /** Shared UI colours, so every screen uses the same neon palette. */

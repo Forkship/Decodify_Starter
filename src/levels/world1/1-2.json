@@ -8,6 +8,7 @@
     "y": 14
   },
   "hint": "SHIFT / X to Data Dash. Jump first, then dash across wide gaps.",
+  "story": "Packets are dropping between relays. Something is eating the signal on purpose.",
   "legend": {
     "#": "solid",
     "=": "oneway",

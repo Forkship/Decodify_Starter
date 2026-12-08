@@ -49,7 +49,16 @@ export interface LevelDef {
   hint?: string;
   /** Par time in seconds, for the result rank. Defaults from the level width. */
   par?: number;
+  /** One line of story, typed out under the sector name when the level starts. */
+  story?: string;
+  /** Top the hero back up to full lives on entry (boss arenas). */
+  refillLives?: boolean;
+  /** Music style; defaults from the theme. */
+  music?: MusicStyle;
 }
+
+/** Synth music styles (see src/core/sfx.ts). */
+export type MusicStyle = 'grid' | 'relay' | 'vault' | 'corrupt' | 'core' | 'boss' | 'calm';
 
 /**
  * Visual themes. The first four are the Decodify sectors; `meadow`, `cave`
@@ -99,10 +108,14 @@ export interface GameEvents {
   'dash:changed': { charges: number; max: number };
   'oracle:hint': { text: string; source: 'offline' | 'ai' };
   'phase:changed': { phase: 'A' | 'B'; present: boolean };
+  /** Boss health bar. `visible: false` hides it. */
+  'boss:changed': { name: string; hp: number; max: number; phase: number; visible: boolean };
+  /** A Decode Badge was earned. */
+  'badge:earned': { id: string; name: string };
 }
 
 /** What killed the player. Feeds the death log and the adaptive hints. */
-export type DeathCause = 'spike' | 'fall' | 'enemy' | 'drone' | 'firewall' | 'wave';
+export type DeathCause = 'spike' | 'fall' | 'enemy' | 'drone' | 'firewall' | 'wave' | 'boss';
 
 /** Result handed to the ResultScene. */
 export interface RunResult {
@@ -124,4 +137,14 @@ export interface RunResult {
   deaths: number;
   /** S / A / B / C, only for a completed level. */
   rank?: 'S' | 'A' | 'B' | 'C';
+  /** Assist Mode was on at some point: no records, echo or skill badges. */
+  assisted?: boolean;
+  /** Ms vs the previous best clear; negative = faster. Null when none. */
+  vsBestMs?: number | null;
+  /** A new echo (best run) was saved. */
+  newEcho?: boolean;
+  /** Badges earned by this run. */
+  badges?: string[];
+  /** Daily Run board place (1-5), when this was today's daily room. */
+  dailyPlace?: number;
 }

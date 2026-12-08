@@ -2,8 +2,10 @@ import Phaser from 'phaser';
 import { DEPTH, GAME, HUD_BAR_HEIGHT, SCENES, UI } from '@/config/game';
 import { bus } from '@/core/EventBus';
 import { TEX } from '@/core/textures';
+import { sfx } from '@/core/sfx';
 import { getLevel } from '@/levels/worlds';
 import { gameState } from '@/systems/GameState';
+import { settings } from '@/systems/settings';
 import { TouchControls } from '@/ui/TouchControls';
 import { formatTime } from '@/utils/format';
 import { levelStats } from '@/utils/levelStats';
@@ -29,6 +31,11 @@ export class HudScene extends Phaser.Scene {
   private dashText!: Phaser.GameObjects.Text;
   private phaseText!: Phaser.GameObjects.Text;
   private touch?: TouchControls;
+  private bossBar?: Phaser.GameObjects.Container;
+  private bossFill?: Phaser.GameObjects.Rectangle;
+  private bossLabel?: Phaser.GameObjects.Text;
+  private badgeQueue: string[] = [];
+  private badgeShowing = false;
   private unsubscribers: Array<() => void> = [];
   private levelId = '';
   private shardTotal = 0;
@@ -41,7 +48,12 @@ export class HudScene extends Phaser.Scene {
     this.levelId = data.levelId ?? gameState.currentLevelId;
     const level = getLevel(this.levelId);
     this.shardTotal = levelStats(level).shards;
-    if (data.intro && level) this.time.delayedCall(0, () => this.introBanner(level.id, level.name));
+    this.bossBar = undefined;
+    this.badgeQueue = [];
+    this.badgeShowing = false;
+    if (data.intro && level) {
+      this.time.delayedCall(0, () => this.introBanner(level.id, level.name, level.story));
+    }
 
     this.add
       .rectangle(0, 0, GAME.WIDTH, HUD_BAR_HEIGHT, 0x070a1c, 0.72)
@@ -139,7 +151,28 @@ export class HudScene extends Phaser.Scene {
       ),
       bus.on('dash:changed', ({ charges }) => this.showDash(charges)),
       bus.on('phase:changed', ({ phase }) => this.showPhase(phase)),
+      bus.on('boss:changed', (b) => this.showBoss(b)),
+      bus.on('badge:earned', ({ name }) => this.queueBadge(name)),
     );
+
+    // Assist Mode is always visible, so nobody mistakes an assisted run.
+    if (settings.assisted) {
+      const parts = [
+        settings.value.speed !== 1 ? `${Math.round(settings.value.speed * 100)}% speed` : '',
+        settings.value.infiniteDash ? '∞ dash' : '',
+        settings.value.invincible ? 'invincible' : '',
+      ].filter(Boolean);
+      this.add
+        .text(GAME.WIDTH - 20, 64, `ASSIST  ${parts.join(' · ')}`, {
+          fontFamily: GAME.MONO,
+          fontSize: '12px',
+          color: UI.amber,
+          backgroundColor: '#070a1c',
+          padding: { x: 6, y: 3 },
+        })
+        .setOrigin(1, 0)
+        .setDepth(DEPTH.hud);
+    }
 
     // The level hint only on a fresh start; after a respawn the toast belongs to ORACLE.
     if (data.intro && level?.hint) {
@@ -234,8 +267,101 @@ export class HudScene extends Phaser.Scene {
     (this.scene.get(SCENES.GAME) as GameScene).requestPause();
   }
 
+  /** Boss health bar along the bottom of the screen. */
+  private showBoss(b: {
+    name: string;
+    hp: number;
+    max: number;
+    phase: number;
+    visible: boolean;
+  }): void {
+    if (!b.visible) {
+      if (this.bossBar) {
+        const bar = this.bossBar;
+        this.bossBar = undefined;
+        this.tweens.add({ targets: bar, alpha: 0, duration: 400, onComplete: () => bar.destroy() });
+      }
+      return;
+    }
+    const width = 420;
+    if (!this.bossBar) {
+      const y = GAME.HEIGHT - 34;
+      const back = this.add
+        .rectangle(0, 0, width + 8, 18, 0x070a1c, 0.92)
+        .setStrokeStyle(2, UI.magentaNum, 0.9);
+      this.bossFill = this.add.rectangle(-width / 2, 0, width, 10, UI.magentaNum).setOrigin(0, 0.5);
+      this.bossLabel = this.add
+        .text(0, -20, '', { fontFamily: GAME.MONO, fontSize: '13px', color: UI.magenta })
+        .setOrigin(0.5)
+        .setShadow(0, 1, '#000000', 3);
+      this.bossBar = this.add
+        .container(GAME.WIDTH / 2, y, [back, this.bossFill, this.bossLabel])
+        .setDepth(DEPTH.hud)
+        .setAlpha(0);
+      this.tweens.add({ targets: this.bossBar, alpha: 1, duration: 300 });
+    }
+    const k = Math.max(0, b.hp / b.max);
+    this.bossLabel?.setText(`${b.name}   ·   PHASE ${b.phase + 1}/3`);
+    if (this.bossFill) {
+      this.tweens.add({
+        targets: this.bossFill,
+        width: width * k,
+        duration: 260,
+        ease: 'Quad.easeOut',
+      });
+      this.bossFill.setFillStyle(0xffffff);
+      this.time.delayedCall(90, () => this.bossFill?.setFillStyle(UI.magentaNum));
+    }
+  }
+
+  /** Badges slide in from the right, one at a time. */
+  private queueBadge(name: string): void {
+    this.badgeQueue.push(name);
+    if (!this.badgeShowing) this.nextBadge();
+  }
+
+  private nextBadge(): void {
+    const name = this.badgeQueue.shift();
+    if (!name) {
+      this.badgeShowing = false;
+      return;
+    }
+    this.badgeShowing = true;
+    const card = this.add
+      .text(GAME.WIDTH + 10, 96, `◆ BADGE UNLOCKED\n${name}`, {
+        fontFamily: GAME.MONO,
+        fontSize: '13px',
+        color: UI.amber,
+        backgroundColor: '#070a1cf2',
+        padding: { x: 12, y: 8 },
+        align: 'left',
+      })
+      .setOrigin(1, 0)
+      .setDepth(DEPTH.overlay);
+    sfx.play('badge');
+    this.tweens.add({
+      targets: card,
+      x: GAME.WIDTH - 16,
+      duration: 260,
+      ease: 'Back.easeOut',
+      onComplete: () => {
+        this.time.delayedCall(2200, () => {
+          this.tweens.add({
+            targets: card,
+            x: GAME.WIDTH + 260,
+            duration: 240,
+            onComplete: () => {
+              card.destroy();
+              this.nextBadge();
+            },
+          });
+        });
+      },
+    });
+  }
+
   /** "SECTOR 1-3 / CIPHER VAULT" banner that sweeps in when a level starts. */
-  private introBanner(id: string, name: string): void {
+  private introBanner(id: string, name: string, story?: string): void {
     const y = GAME.HEIGHT / 2 - 40;
     const bar = this.add
       .rectangle(GAME.WIDTH / 2, y, GAME.WIDTH, 92, 0x04060f, 0.72)
@@ -271,12 +397,39 @@ export class HudScene extends Phaser.Scene {
       duration: 260,
       ease: 'Cubic.easeOut',
     });
+    const lineText = this.add
+      .text(GAME.WIDTH / 2, y + 62, '', {
+        fontFamily: GAME.MONO,
+        fontSize: '13px',
+        color: UI.text,
+        backgroundColor: '#04060fcc',
+        padding: { x: 8, y: 4 },
+        align: 'center',
+        wordWrap: { width: 720 },
+      })
+      .setOrigin(0.5, 0)
+      .setDepth(DEPTH.overlay)
+      .setAlpha(story ? 1 : 0);
+    // Typewriter story line under the title.
+    if (story) {
+      let shown = 0;
+      this.time.addEvent({
+        delay: 22,
+        repeat: story.length - 1,
+        startAt: 0,
+        callback: () => {
+          shown += 1;
+          lineText.setText(story.slice(0, shown));
+        },
+      });
+    }
+    const hold = story ? 1500 + story.length * 22 + 700 : 1500;
     this.tweens.add({
-      targets: [bar, small, big],
+      targets: [bar, small, big, lineText],
       alpha: 0,
-      delay: 1500,
+      delay: hold,
       duration: 380,
-      onComplete: () => [bar, small, big].forEach((o) => o.destroy()),
+      onComplete: () => [bar, small, big, lineText].forEach((o) => o.destroy()),
     });
   }
 }
