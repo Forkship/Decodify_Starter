@@ -10,6 +10,8 @@ export interface StorageLike {
 export interface BestEntry {
   coins: number;
   score: number;
+  /** Data shards recovered on the best run (optional for older saves). */
+  shards?: number;
 }
 
 export interface SaveData {
@@ -117,10 +119,16 @@ export class SaveManager {
 
   recordBest(levelId: string, entry: BestEntry): void {
     const previous = this.data.best[levelId];
-    this.data.best[levelId] = {
+    const next: BestEntry = {
       coins: Math.max(previous?.coins ?? 0, entry.coins),
       score: Math.max(previous?.score ?? 0, entry.score),
     };
+    // Only persist the shard field once a caller actually reports shards, so
+    // saves created before shards existed keep their original shape.
+    if (entry.shards !== undefined || previous?.shards !== undefined) {
+      next.shards = Math.max(previous?.shards ?? 0, entry.shards ?? 0);
+    }
+    this.data.best[levelId] = next;
     this.persist();
   }
 

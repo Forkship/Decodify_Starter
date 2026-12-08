@@ -1,126 +1,158 @@
-# Decodify: Decode December Online Preliminary Starter
+# Decodify: Hack the Game
 
-Decodify is a 2D Phaser 3 + TypeScript platformer starter kit for the **Decode December: Online Preliminary Hackathon** (5 hours, top 50 teams qualify for the Onsite Final).
+A neon cyberpunk platformer about breaking a corrupted mainframe. You are **CIPHER**, a rogue process. The NEXUS has fragmented itself into five sectors; the **KERNEL** is holding the exit node shut. Run, wall-jump, dash through enemies, and use the **DECODE pulse** to turn the level's hidden geometry solid.
 
-Two levels, three lives, coins, stompable enemies, springs, moving platforms, NPCs with dialogue, a level validator, and a live physics tuning panel already work out of the box. Every feature is either JSON data or a small module you can extend.
+Built with **Phaser 3 + TypeScript + Vite** for the **Decode December Online Preliminary Hackathon 2026** (ForkShip × HackZar). This is a complete rebuild of the starter: new art, new content, new movement, new systems, and an optional AI "Oracle" that never blocks the game.
 
-## Prerequisites and quickstart
+![Title screen](docs/screenshots/title.png)
 
-Install **Node 22.12+ LTS** before the hackathon starts (`node -v` to verify).
+## Play
 
 ```bash
 npm install
 npm run dev
 ```
 
-On Windows PowerShell, if `npm` fails with a script execution policy error, run `npm.cmd` (or use Command Prompt or Git Bash). Open the printed URL, press Enter twice, and play.
+Open the printed URL. Press **Enter** twice: title → sector map → sector 01. No assets, fonts, or network are required. The first sector takes about 2 minutes; a full run is 10–15 minutes.
 
-## Keep the name
-
-The game must remain named **Decodify** across the title screen, browser tab (`index.html`), this README heading, and `package.json`. Change the levels, hero, story, mechanics, art, and audio, but keep the name so judging compares every team against the same baseline.
+Touch devices get on-screen controls automatically.
 
 ## Controls
 
-| Action | Keys |
-| :--- | :--- |
-| Move | `A` / `D` or Left / Right |
-| Jump | `Space`, `W`, `Z`, or Up |
-| Pause | `Esc` or `P` |
-| Restart level | `R` |
-| Unlock all levels (Level Select) | `U` |
-| Tuning panel | `~` (backtick) |
-| Erase saved progress | `R` twice on the title screen |
+| Action                                           | Keys                          |
+| :----------------------------------------------- | :---------------------------- |
+| Move                                             | `A` / `D` or ← / →            |
+| Jump (variable height, coyote time, buffer)      | `Space`, `W`, `Z`, or ↑       |
+| Dash (shreds enemies, i-frames, one air charge)  | `Shift` or `X`                |
+| DECODE pulse                                     | `E` or `Q`                    |
+| Pause                                            | `Esc` or `P`                  |
+| Restart sector (from pause)                      | `R`                           |
+| Mute                                             | `M`                           |
+| Live physics tuning panel                        | `~`                           |
+| Unlock every sector (judge shortcut, sector map) | `U`                           |
+| Erase saved progress                             | `R` twice on the title screen |
 
-Touch devices get on-screen controls automatically. The base game ships silent on purpose; adding sound and music is [Challenge 11](docs/CHALLENGES.md#challenge-11--give-it-a-voice).
+## What makes it Decodify
 
-## Hackathon rules and judging
+### 1. The DECODE pulse is the signature mechanic
 
-- **Time and cutoff:** 5 hours. The top 50 teams qualify for the Onsite Final.
-- **AI coding assistants:** Cursor, Copilot, Claude, Codex, and similar tools are allowed. Test and understand every change you submit.
-- **Originality rule:** Copying tutorial examples from [docs/CHALLENGES.md](docs/CHALLENGES.md) (`Bouncer`, `Gem`, `npc.keeper`) unchanged only meets the minimum `R3`/`R4` baseline. High Creativity scores require original mechanics, enemies, level design, or visual identity.
-- **Deliverables:** Your GitHub repository (or project folder), a **2 to 5 minute demo or explanatory video** showing your changes and gameplay, and a short change summary in your README (plus offline AI proof if you implement the AI track; a live URL is optional).
+Every sector is built from tiles, and some of them are **latent**: you can see their faint outline, you can walk through them, and they do not exist for collision. Pressing `E` fires a pulse that:
 
-### Scoring rubric (100% Base + Up to 15% Bonus)
+- makes every latent tile **solid and visible** for six seconds, opening staircases, bridges and ceilings;
+- reveals **hidden shards** within 420 px and makes them collectable;
+- deletes bullets, stuns sentries and disrupts wraiths within 340 px.
 
-| Criterion | Weight | What judges look for |
-| :--- | :---: | :--- |
-| Gameplay and Fun | 30% | Playable, readable, fair progression, enjoyable for a first-time player |
-| Technical Execution | 25% | Clean data-driven code, zero console errors, passes `npm run check` |
-| Creativity and Identity | 25% | Original mechanics, enemies, level ideas, art, or theme |
-| Craft and Polish | 20% | Controls, visual readability, juice, feedback, audio |
-| AI Integration (Optional Bonus) | Up to +15% | Runtime AI feature (dialogue, levels, cast) with graceful offline fallback |
+The pulse has a 3.2 s cooldown, so the level becomes a rhythm: run the section you can see, pulse to build the section you cannot, then commit before the geometry dissolves. Sector 03 is built almost entirely out of this idea.
 
-A strong non-AI game competes at full 100% weight. If you add AI, the game must still boot and finish with the AI gateway switched off.
+### 2. Movement with weight
 
-## What is in the box
+Acceleration and friction, a variable-height jump, coyote time (115 ms), jump buffering (135 ms), stomp bounces, springs, wall slide and wall jump, and a dash with invulnerability frames and a single air charge. All of the numbers live in `src/config/physics.ts` and are editable at runtime with `~`.
 
-- **1-1 "First Steps"** and **1-2 "The Toolkit"**, plus `_template.json` for new levels.
-- **Procedural canvas art** in `src/core/textures.ts`, plus ready-to-load PNG examples in `public/assets/`.
-- **Live tuning panel** (`~`) to adjust gravity, jump height, and acceleration during play.
-- **Level validator** (`npm run validate`) checking ragged maps, unknown legend characters, spawns inside walls, and missing goals.
-- **Unit and E2E tests** via Vitest and Playwright (`tests/`).
-- **Optional AI seam** in `src/ai/client.ts` (`ask`, `askJson`, `askLines`, `25 s` timeout) wired through Vite's `/llm` dev proxy for FreeLLMAPI or any OpenAI-compatible `/v1` endpoint. Read [docs/AI.md](docs/AI.md) before using it.
+### 3. Five authored sectors with a boss
 
-## Project map
+| #   | Sector       | Theme    | Hook                                                |
+| :-- | :----------- | :------- | :-------------------------------------------------- |
+| 01  | COLD BOOT    | meadow   | movement, stomping, springs                         |
+| 02  | TRACE ROUTE  | uplink   | wall-jump chimney, moving platforms, sentries       |
+| 03  | LATENT SPACE | void     | latent geometry is the path                         |
+| 04  | FIREWALL     | firewall | vertical climb, spikes, moving platforms            |
+| 05  | THE KERNEL   | kernel   | boss: eight plates, charges, shockwaves, floor slam |
 
-```text
-src/
-  main.ts                 Phaser config + scene list
-  types.ts                shared, Phaser-free data types
-  ai/client.ts            optional OpenAI-compatible client (unused by default)
-  config/                 game size, depth, physics tuning, themes
-  core/                   event bus, entity registry, procedural art, animations
-  content/                hero spec + custom entity registrations
-  data/legend.ts          map character -> tile kind rules
-  entities/               Player, Enemy, Walker, Coin, Npc, Goal, MovingPlatform
-  levels/                 worlds.ts + world1/*.json
-  scenes/                 Boot, Title, LevelSelect, Game, HUD, Pause, Result
-  systems/                input, save, run state, level builder
-  ui/                     Button, TuningPanel, TouchControls
-  utils/                  math, level validation
-public/
-  assets/                 custom character PNGs
-  audio/                  optional sound files (Challenge 11)
-scripts/
-  validate-levels.ts      level JSON validator
-  verify-submission.ts    one-command pre-submission check (npm run check)
-docs/                     CHALLENGES.md, CHARACTERS.md, AI.md, EXTENDING.md, LEVEL_FORMAT.md, TUNING.md, ASSETS.md, Decodify_Problem_Statement.pdf
+Each sector has 3–6 shards (one or more hidden), a best-score record, and a rank. `S` requires every shard.
+
+### 4. Identity: procedural art and audio, no asset pack
+
+- Every texture is drawn at boot in `src/core/textures.ts` (tiles, hero sheet, enemies, coins, shards, portal, NPCs, particles, vignette).
+- Parallax cities, stars, grid horizon and drifting motes are generated per theme in `src/core/background.ts`.
+- Music and effects are synthesized with the Web Audio API in `src/core/audio.ts`: an arpeggiated sector loop, a boss variant, menu music, and 20+ sound effects. Audio unlocks on the first input and ducks while paused. `M` mutes.
+- The result screen has a rank plaque, stat rows (bits, shards, time, score, lives), and a personal best line.
+
+### 5. The ORACLE: runtime AI with a real offline fallback
+
+The Oracle is an in-fiction AI that comments on your run. It is wired to any OpenAI-compatible `/v1` gateway through Vite's `/llm` proxy (`src/ai/client.ts`), configured only by env:
+
+```bash
+cp .env.example .env.local
+# VITE_AI_BASE_URL=/llm/v1
+# VITE_AI_API_KEY=...
+# VITE_AI_MODEL=auto
+# FREELLMAPI_URL=http://localhost:3001   # proxy target used by vite.config.ts
 ```
 
-## Common tasks
+How it stays safe:
 
-| I want to... | Do this |
-| :--- | :--- |
-| Draw a character | Put art in `public/assets/`, load in `PreloadScene`, point a texture key at it |
-| Change the hero's look | Draw a 256x32 sheet and point `PLAYER_SPEC.texture` at it |
-| Change how the hero moves | Subclass `Player` and return it from `createPlayer` |
-| Add an NPC | Add `"type": "npc.keeper"` in level JSON, or register a type in `src/content/index.ts` |
-| Add an enemy | Copy `Walker`, change `tick()`, register in `src/content/index.ts` |
-| Add a level | Copy `_template.json`, import and add it in `src/levels/worlds.ts` |
-| Change physics feel | Press `~` and tune live, then copy values into `src/config/physics.ts` |
-| Add sound | Follow [CHALLENGES.md](docs/CHALLENGES.md#challenge-11--give-it-a-voice) |
-| Add runtime AI (Bonus) | Follow [docs/AI.md](docs/AI.md) |
+1. When a sector loads, the Oracle speaks **immediately** from a local, run-aware generator (`src/ai/oracle.ts`): it reacts to deaths, shards, elapsed time, the boss, and the sector's authored mechanic. Zero network.
+2. In parallel, one request is sent. The game never awaits it, never pauses, and never blocks the loop.
+3. If the gateway answers within 6.5 s, the reply is sanitized (length, duplicates, markdown, quotes) and replaces the local lines. It is cached in `localStorage` for 30 minutes so a judged offline run can still show generated lines from a previous session.
+4. If the gateway is down, slow, CORS-blocked, or returns junk, the local lines stay, the cache is consulted, and the HUD link reads `LOCAL`.
 
-## Scripts and submission check
+**Offline proof:** with no `.env.local`, no gateway, and no network, the game is fully playable and the Oracle still speaks. The AI only writes flavour text with a validated shape (`askLines` returns `null` on every failure). It never decides physics, level data, scoring, or anything the game guarantees.
 
-Run `npm run check` before submitting. It verifies that the `Decodify` name is intact, checks `src/` for hardcoded API keys, and runs `validate`, `typecheck`, `test`, and `build`.
+## Verification
 
-| Command | What it does |
-| :--- | :--- |
-| `npm run dev` | Start Vite dev server with hot reload |
-| `npm run check` | Run Decodify identity check, secret scan, `validate`, `typecheck`, `test`, and `build` |
-| `npm run build` | Type-check and build static files into `dist/` |
-| `npm run preview` | Serve the production build locally |
-| `npm run typecheck` | Run `tsc --noEmit` |
-| `npm test` | Run Vitest unit tests |
-| `npm run test:e2e` | Run Playwright smoke test (`npx playwright install chromium` once) |
-| `npm run validate` | Validate every level JSON |
-| `npm run format` | Run Prettier across the project |
+```bash
+npm run validate   # parses every sector JSON: legend, bounds, spawn, goal, object types
+npm run typecheck  # strict TypeScript, no errors
+npm test           # 29 unit tests: level validation, registry, save migration, math
+npm run build      # production bundle
+npm run check      # identity + secrets scan + validate + typecheck + test + build
+```
 
-## Deploying (optional)
+The full game was also booted headlessly (Phaser `HEADLESS` with a native canvas shim) and driven through title → sector map → all five sectors → pause → result → boss defeat → game over, asserting zero console warnings or errors. Every sector goal was checked against a platform-graph reachability pass.
 
-`vite.config.ts` sets `base: './'`, so `dist/` works on Vercel, Netlify, or GitHub Pages. Never commit `.env.local` or put real provider keys in `VITE_` variables.
+## Project layout
 
-## Note for organizers and judges
+```
+src/
+  config/        game constants, palette, themes, physics tuning, ability numbers
+  core/          procedural textures, animations, backgrounds, audio, juice, event bus
+  data/legend.ts map characters -> tile kinds
+  levels/        worlds.ts + world1/1-1..1-5.json
+  systems/       input, run state, save (localStorage), level builder
+  entities/      player, enemies (walker, bug, sentry, wraith, boss), pickups, NPCs, decor
+  content/       entity registry: the only place level JSON meets classes
+  ai/            gateway client + Oracle with local fallback
+  scenes/        Boot/Preload/Title, LevelSelect, Game, Hud, Pause, Result
+  ui/            buttons, touch controls, live tuning panel
+scripts/
+  author-levels.mjs    the generator that produced the five sector JSON files
+  validate-levels.ts   `npm run validate`
+  verify-submission.ts `npm run check`
+```
 
-Read [docs/Decodify_Problem_Statement.pdf](docs/Decodify_Problem_Statement.pdf) and [docs/CHALLENGES.md](docs/CHALLENGES.md) before kickoff. On Level Select, press **`U`** to unlock every level in a team's build immediately so you can reach custom levels in seconds.
+### Data-driven levels
+
+A sector is a JSON file: `id`, `name`, `theme`, `playerStart`, `legend` (character → tile kind), `hint`, a rectangular `map` of characters, and a list of `objects` (`coin`, `shard` with optional `hidden`, `goal` with optional `locked`, `spring`, `spike`, `enemy.*`, `npc.*`, `decor.*`, `platform`, `boss`). `LevelManager` merges contiguous tiles into a handful of static bodies, draws the tiles, and asks the registry to build objects. To add a sector: copy `src/levels/world1/_template.json`, import it in `src/levels/worlds.ts`, add it to a world. That is the whole process; level select, saving and "next sector" pick it up.
+
+## Change summary versus the starter
+
+**Rebuilt**
+
+- Scenes: all seven rewritten (Boot, Preload, Title, Sector Map, Game, HUD, Pause, Result).
+- Player: new sprite sheet, acceleration/friction, variable jump, coyote time, jump buffer, wall slide/jump, dash with i-frames and air charge, stomp bounce, hurt/knockback/death.
+- Enemies: walker, bug, sentry (turret), wraith (phasing), boss, each with its own AI and telegraphs. Removed the starter's generic `Bouncer`/`Gem`/`npc.keeper` examples in favour of an original cast.
+- Level system: merged static bodies, one-way platforms, spikes, springs, moving platforms with rider carry, latent tiles, object registry, hidden shards.
+- Progression: five sectors, unlocks, per-sector best score/shards, rank S/A/B/C/F, `localStorage` save with migration and reset.
+- Presentation: procedural neon tiles/characters/backgrounds, screen shake, hit-stop, particles, flashes, floating score text, vignette and scanlines.
+- Audio: fully synthesized music + SFX (the starter is silent).
+- AI: Oracle with local fallback, caching, status in the HUD and pause menu, offline-safe by construction.
+- Tooling: `scripts/author-levels.mjs` generator, strengthened level validation, more unit tests; sector reachability audited.
+
+**Kept on purpose**
+
+- The name **Decodify** (title screen, tab, `package.json`, this README).
+- The JSON level format idea, the entity registry, the save/validate/test seams, and `npm run check`.
+- Zero runtime dependencies beyond Phaser. No external art, audio or font downloads.
+
+## 3-minute demo script
+
+1. **0:00–0:25** Title screen: wordmark, controls, shards counter. Start a new run.
+2. **0:25–2:00** Sector 01: run, jump, stomp a scrapper, bounce a spring, collect the visible shard, pulse to reveal a hidden one, reach the portal. Show the result screen rank and personal best.
+3. **2:00–2:40** Sector 03: show latent tiles, pulse to build a staircase mid-jump, collect a hidden shard, get hit once.
+4. **2:40–3:20** Sector 05 boss: dash through a plate, dodge the shockwave, finish the Kernel, show the unlocked exit.
+5. **3:20–3:40** Pause menu: the Oracle line and `ORACLE // LOCAL` status. Turn off Wi-Fi and show the game still running with local Oracle lines (offline proof).
+6. **3:40–4:00** `~` tuning panel: change gravity live, `npm run check` in a terminal.
+
+---
+
+Built for the Decode December Online Preliminary Hackathon 2026. Phaser 3 · TypeScript · Vite · zero external assets.

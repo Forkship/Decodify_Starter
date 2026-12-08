@@ -3,7 +3,7 @@ import { Enemy } from '@/entities/Enemy';
 import type { GameScene } from '@/scenes/GameScene';
 
 /**
- * The simplest enemy: walks, turns at walls, turns at ledges.
+ * SCRAPPER — the simplest enemy: walks, turns at walls, turns at ledges.
  *
  * It queries the level's solid grid instead of raycasting, which is cheap and
  * easy to reason about. Copy this class to make your own patrol enemy.
@@ -12,11 +12,12 @@ export class Walker extends Enemy {
   private dir = -1;
 
   constructor(scene: GameScene, x: number, y: number) {
-    super(scene, x, y, TEX.walker, 0);
-    this.body.setSize(24, 26);
+    super(scene, x, y, TEX.scrapper, 0);
+    this.body.setSize(24, 24);
     this.body.setOffset(4, 6);
-    this.speed = 62;
-    this.play('walker-walk');
+    this.speed = 68;
+    this.points = 120;
+    this.play('scrapper-walk');
     scene.groups.enemies.add(this);
   }
 

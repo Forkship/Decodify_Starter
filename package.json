@@ -1,9 +1,9 @@
 {
-  "name": "decodify-starter",
+  "name": "decodify",
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "Decodify: a playable, hackable 2D platformer starter kit for the Decode December Online Preliminary Hackathon.",
+  "description": "Decodify: a neon cyberpunk platformer where you decode latent geometry and purge the Kernel.",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",

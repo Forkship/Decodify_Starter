@@ -60,6 +60,35 @@ function scanForSecrets(dir: string): string[] {
   return hits;
 }
 
+/**
+ * Static content audit: every object type referenced by a sector must have a
+ * `registerEntity(...)` factory. Cheap, and catches the classic typo that would
+ * otherwise only show up as a console warning at runtime.
+ */
+function checkContentCoverage(): string[] {
+  const source = readText('src/content/index.ts');
+  const registered = new Set(
+    [...source.matchAll(/registerEntity\(\s*'([^']+)'/g)].map((match) => match[1]),
+  );
+
+  const levelsDir = path.join(ROOT, 'src', 'levels', 'world1');
+  const missing: string[] = [];
+
+  for (const file of fs.readdirSync(levelsDir).filter((name) => name.endsWith('.json'))) {
+    if (file.startsWith('_')) continue;
+    const level = JSON.parse(fs.readFileSync(path.join(levelsDir, file), 'utf8')) as {
+      objects?: Array<{ type?: string }>;
+    };
+    for (const object of level.objects ?? []) {
+      if (!object.type || !registered.has(object.type)) {
+        missing.push(`${file}: ${object.type ?? '<missing type>'}`);
+      }
+    }
+  }
+
+  return missing;
+}
+
 function runNpmScript(script: string): void {
   console.log(`\n==> Running: npm run ${script}`);
   const result =
@@ -96,6 +125,14 @@ if (secretHits.length > 0) {
   process.exit(1);
 }
 console.log('[PASS] No hardcoded API keys detected in src/.');
+
+const missingEntities = checkContentCoverage();
+if (missingEntities.length > 0) {
+  console.error('[FAIL] Level objects with no registered factory:');
+  for (const entry of missingEntities) console.error(`  - ${entry}`);
+  process.exit(1);
+}
+console.log('[PASS] Every level object type is registered in src/content/index.ts.');
 
 for (const script of ['validate', 'typecheck', 'test', 'build']) {
   runNpmScript(script);

@@ -14,15 +14,39 @@ export function registerAnimations(scene: Phaser.Scene, spec: PlayerSpec): void 
   create(scene, 'player-jump', frames(spec.anims.jump), 1, 0);
   create(scene, 'player-fall', frames(spec.anims.fall), 1, 0);
   create(scene, 'player-hurt', frames(spec.anims.hurt), 1, 0);
+  create(scene, 'player-dash', frames(spec.anims.dash), 1, 0);
+  create(scene, 'player-wall', frames(spec.anims.wall), 1, 0);
 
   create(
     scene,
-    'walker-walk',
+    'scrapper-walk',
     [
-      { key: TEX.walker, frame: 0 },
-      { key: TEX.walker, frame: 1 },
+      { key: TEX.scrapper, frame: 0 },
+      { key: TEX.scrapper, frame: 1 },
     ],
     6,
+    -1,
+  );
+
+  create(
+    scene,
+    'bug-hop',
+    [
+      { key: TEX.bug, frame: 0 },
+      { key: TEX.bug, frame: 1 },
+    ],
+    10,
+    -1,
+  );
+
+  create(
+    scene,
+    'wraith-float',
+    [
+      { key: TEX.wraith, frame: 0 },
+      { key: TEX.wraith, frame: 1 },
+    ],
+    4,
     -1,
   );
 }

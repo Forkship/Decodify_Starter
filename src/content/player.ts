@@ -6,12 +6,13 @@ import type { GameScene } from '@/scenes/GameScene';
  * │  YOUR CHARACTER LIVES HERE                                       │
  * └──────────────────────────────────────────────────────────────────┘
  *
- * The hero sheet is 8 frames of 32×32 in this order:
+ * CIPHER — a rogue process with a stolen body. The sheet is 10 frames of
+ * 32×32 in this order:
  *
- *   0 idle | 1 2 3 4 run | 5 jump | 6 fall | 7 hurt
+ *   0 idle | 1 2 3 4 run | 5 jump | 6 fall | 7 hurt | 8 dash | 9 wall
  *
  * To use your own art:
- *   1. draw/save a PNG with that exact layout (256×32)
+ *   1. draw/save a PNG with that exact layout (320×32)
  *   2. load it in PreloadScene:  this.load.spritesheet('my-hero', 'assets/hero.png', { frameWidth: 32, frameHeight: 32 })
  *   3. set `texture: 'my-hero'` below
  *
@@ -27,12 +28,13 @@ export interface PlayerSpec {
     jump: number[];
     fall: number[];
     hurt: number[];
+    dash: number[];
+    wall: number[];
   };
   runFrameRate: number;
 }
 
 export const PLAYER_SPEC: PlayerSpec = {
-  // TODO(workshop): change this to your own spritesheet key (challenge 4).
   texture: 'hero',
   body: { width: 16, height: 24, offsetX: 8, offsetY: 5 },
   anims: {
@@ -41,12 +43,13 @@ export const PLAYER_SPEC: PlayerSpec = {
     jump: [5],
     fall: [6],
     hurt: [7],
+    dash: [8],
+    wall: [9],
   },
-  runFrameRate: 12,
+  runFrameRate: 13,
 };
 
 /** Swap this for your own subclass to change how the hero moves. */
 export function createPlayer(scene: GameScene, x: number, y: number): Player {
-  // TODO(workshop): return your own Player subclass here (challenge 8).
   return new Player(scene, x, y, PLAYER_SPEC);
 }

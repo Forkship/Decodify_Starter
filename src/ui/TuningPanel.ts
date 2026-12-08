@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { DEPTH, GAME } from '@/config/game';
+import { PAL, css } from '@/config/palette';
 import {
   TUNING,
   TUNING_KEYS,
@@ -13,11 +14,12 @@ import { bus } from '@/core/EventBus';
  * Live physics tuning panel. Toggle with `~`.
  *
  * This is the single most useful tool in the starter: you can dial in the jump
- * while playing, then copy the final numbers into src/config/physics.ts.
+ * (or the new dash and wall jump) while playing, then copy the final numbers
+ * into src/config/physics.ts.
  *
- *   [ / ]  choose a value
- *   - / =  decrease / increase
- *   0      reset everything
+ *   [ ] / ↑ ↓   choose a value
+ *   - / =       decrease / increase
+ *   0           reset everything
  */
 export class TuningPanel {
   private container: Phaser.GameObjects.Container;
@@ -26,24 +28,26 @@ export class TuningPanel {
   private open = false;
 
   constructor(private scene: Phaser.Scene) {
-    const width = 460;
-    const height = 410;
+    const width = 486;
+    const height = 414;
     const x = GAME.WIDTH - width / 2 - 16;
-    const y = height / 2 + 16;
+    const y = 68 + height / 2;
 
     const bg = scene.add
-      .rectangle(0, 0, width, height, 0x0b1220, 0.9)
-      .setStrokeStyle(2, 0x3a465a, 1);
+      .rectangle(0, 0, width, height, PAL.ink, 0.94)
+      .setStrokeStyle(1, PAL.cyan, 0.45);
 
-    this.text = scene.add.text(-width / 2 + 16, -height / 2 + 12, '', {
+    const stripe = scene.add.rectangle(0, -height / 2 + 2, width, 2, PAL.cyan, 0.7);
+
+    this.text = scene.add.text(-width / 2 + 16, -height / 2 + 14, '', {
       fontFamily: GAME.MONO,
-      fontSize: '12px',
-      color: '#dbe7ff',
-      lineSpacing: 4,
+      fontSize: '11px',
+      color: css(PAL.mist),
+      lineSpacing: 1,
     });
 
     this.container = scene.add
-      .container(x, y, [bg, this.text])
+      .container(x, y, [bg, stripe, this.text])
       .setScrollFactor(0)
       .setDepth(DEPTH.overlay)
       .setVisible(false);
@@ -71,10 +75,10 @@ export class TuningPanel {
   private onKey = (event: KeyboardEvent): void => {
     if (!this.open) return;
 
-    if (event.code === 'BracketLeft') {
+    if (event.code === 'BracketLeft' || event.code === 'ArrowUp') {
       this.index = (this.index + TUNING_KEYS.length - 1) % TUNING_KEYS.length;
       this.refresh();
-    } else if (event.code === 'BracketRight') {
+    } else if (event.code === 'BracketRight' || event.code === 'ArrowDown') {
       this.index = (this.index + 1) % TUNING_KEYS.length;
       this.refresh();
     } else if (event.code === 'Minus' || event.code === 'Equal') {
@@ -95,17 +99,21 @@ export class TuningPanel {
   };
 
   private refresh(): void {
-    const lines = ['TUNING PANEL   ~ to close', ''];
+    const lines = [
+      'TUNING // LIVE            ~ close',
+      'values save to this browser automatically',
+      '',
+    ];
 
     TUNING_KEYS.forEach((key, i) => {
       const meta = TUNING_META[key];
       const marker = i === this.index ? '▶' : ' ';
-      const name = meta.label.padEnd(20, ' ');
+      const name = meta.label.padEnd(19, ' ');
       const value = meta.step < 1 ? TUNING[key].toFixed(2) : Math.round(TUNING[key]).toString();
       lines.push(`${marker} ${name} ${value.padStart(6, ' ')}`);
     });
 
-    lines.push('', '[ ] select    - = adjust    0 reset');
+    lines.push('', '[ ] / ↑ ↓ select    - = adjust    0 reset');
     this.text.setText(lines.join('\n'));
   }
 }

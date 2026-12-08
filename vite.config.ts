@@ -16,6 +16,10 @@ export default defineConfig(({ mode }) => {
     server: {
       port: 5173,
       open: false,
+      // Allow the hosted preview hostnames used by sandbox/CI previews.
+      // `true` accepts any Host header; this only affects `npm run dev`.
+      allowedHosts: true,
+      host: true,
       proxy: {
         // Optional AI track: lets the browser reach a local OpenAI-compatible
         // gateway (FreeLLMAPI) without CORS. The base game never calls it.

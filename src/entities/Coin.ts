@@ -1,13 +1,14 @@
 import Phaser from 'phaser';
 import { DEPTH } from '@/config/game';
 import { TEX } from '@/core/textures';
+import { audio } from '@/core/audio';
 import type { GameScene } from '@/scenes/GameScene';
 
 /**
- * A collectible coin. Bobs gently, pops when collected.
+ * A data bit. Bobs gently, pops when collected.
  *
  * Coins live in `scene.groups.coins`, which the game scene overlaps against
- * the player. Add new collectibles the same way.
+ * the player. Add new collectibles the same way (see Datashard).
  */
 export class Coin extends Phaser.Physics.Arcade.Image {
   declare body: Phaser.Physics.Arcade.Body;
@@ -22,8 +23,8 @@ export class Coin extends Phaser.Physics.Arcade.Image {
     this.setDepth(DEPTH.items);
     this.body.setAllowGravity(false);
     this.body.setImmovable(true);
-    this.body.setSize(18, 18);
-    this.body.setOffset(3, 3);
+    this.body.setSize(14, 14);
+    this.body.setOffset(2, 2);
 
     scene.groups.coins.add(this);
 
@@ -39,16 +40,17 @@ export class Coin extends Phaser.Physics.Arcade.Image {
     });
   }
 
-  collect(): boolean {
+  collect(silent = false): boolean {
     if (this.collected) return false;
     this.collected = true;
     this.body.enable = false;
+    if (!silent) audio.sfx('coin');
     this.scene.tweens.killTweensOf(this);
     this.scene.tweens.add({
       targets: this,
-      y: this.y - 18,
+      y: this.y - 16,
       alpha: 0,
-      scale: 1.7,
+      scale: 1.8,
       duration: 220,
       onComplete: () => this.destroy(),
     });

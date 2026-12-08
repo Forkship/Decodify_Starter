@@ -14,9 +14,10 @@ import type { LevelDef, TileKind } from '@/types';
  * Turns a level definition into a playable world.
  *
  * Responsibilities:
- *  - draw tiles
+ *  - draw tiles (including `latent` geometry, which starts intangible)
  *  - build *merged* static bodies for solid and one-way runs
  *  - place objects through the entity registry
+ *  - reveal/hide latent geometry for the DECODE pulse
  *  - answer `isSolidAt()` for enemies and other systems
  *
  * It knows nothing about the player, HUD, or scoring.
@@ -30,10 +31,13 @@ export class LevelManager {
 
   readonly solids: Phaser.Physics.Arcade.StaticGroup;
   readonly oneways: Phaser.Physics.Arcade.StaticGroup;
+  readonly latents: Phaser.Physics.Arcade.StaticGroup;
 
   goal?: Goal;
 
   private solidGrid = new Set<string>();
+  private latentTiles: Phaser.Physics.Arcade.Image[] = [];
+  private revealEvent?: Phaser.Time.TimerEvent;
   private spawned: Phaser.GameObjects.GameObject[] = [];
 
   constructor(
@@ -48,6 +52,7 @@ export class LevelManager {
 
     this.solids = scene.physics.add.staticGroup();
     this.oneways = scene.physics.add.staticGroup();
+    this.latents = scene.physics.add.staticGroup();
   }
 
   build(): void {
@@ -68,6 +73,42 @@ export class LevelManager {
     const col = Math.floor(px / this.tileSize);
     const row = Math.floor(py / this.tileSize);
     return this.solidGrid.has(`${col},${row}`);
+  }
+
+  get latentCount(): number {
+    return this.latentTiles.length;
+  }
+
+  /**
+   * Make every latent tile solid and visible for `durationMs`.
+   * Returns how many tiles were newly revealed (0 if they were already up).
+   */
+  revealLatents(durationMs: number): number {
+    if (this.latentTiles.length === 0) return 0;
+
+    let newlyRevealed = 0;
+    for (const tile of this.latentTiles) {
+      const body = tile.body as Phaser.Physics.Arcade.StaticBody;
+      if (!body.enable) {
+        body.enable = true;
+        newlyRevealed += 1;
+      }
+      this.scene.tweens.killTweensOf(tile);
+      this.scene.tweens.add({ targets: tile, alpha: 0.95, duration: 140 });
+    }
+
+    this.revealEvent?.remove();
+    this.revealEvent = this.scene.time.delayedCall(durationMs, () => this.hideLatents());
+    return newlyRevealed;
+  }
+
+  hideLatents(): void {
+    for (const tile of this.latentTiles) {
+      const body = tile.body as Phaser.Physics.Arcade.StaticBody;
+      body.enable = false;
+      this.scene.tweens.killTweensOf(tile);
+      this.scene.tweens.add({ targets: tile, alpha: 0.12, duration: 260 });
+    }
   }
 
   private kindAt(x: number, y: number): TileKind | null {
@@ -91,7 +132,7 @@ export class LevelManager {
             this.solidGrid.add(`${x},${y}`);
             const exposedTop = this.kindAt(x, y - 1) !== 'solid';
             this.scene.add
-              .image(px, py, exposedTop ? TEX.tileGrass : TEX.tileDirt)
+              .image(px, py, exposedTop ? TEX.tileSolid : TEX.tileDirt)
               .setDepth(DEPTH.tiles);
             break;
           }
@@ -104,6 +145,14 @@ export class LevelManager {
           case 'spring':
             this.spawned.push(new Spring(this.scene, px, py));
             break;
+          case 'latent': {
+            const tile = this.latents.create(px, py, TEX.tileLatent) as Phaser.Physics.Arcade.Image;
+            tile.setDepth(DEPTH.oneway).setAlpha(0.12);
+            const body = tile.body as Phaser.Physics.Arcade.StaticBody;
+            body.enable = false;
+            this.latentTiles.push(tile);
+            break;
+          }
         }
       }
     }

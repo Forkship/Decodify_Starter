@@ -14,9 +14,12 @@ export const GAME = {
 
 /** Draw order. Higher numbers render on top. */
 export const DEPTH = {
+  sky: -120,
+  stars: -110,
   background: -100,
   hills: -50,
   clouds: -40,
+  decorBack: -20,
   tiles: 0,
   oneway: 1,
   hazards: 5,
@@ -25,7 +28,10 @@ export const DEPTH = {
   enemies: 20,
   npcs: 25,
   player: 30,
+  decorFront: 34,
   effects: 40,
+  vignette: 80,
+  scanlines: 85,
   hud: 100,
   overlay: 200,
 } as const;
@@ -43,3 +49,5 @@ export const SCENES = {
 
 export const SAVE_KEY = 'decodify.save.v1';
 export const TUNING_KEY = 'decodify.tuning.v1';
+export const AUDIO_KEY = 'decodify.audio.v1';
+export const AI_CACHE_KEY = 'decodify.oracle.v1';

@@ -10,42 +10,53 @@ import { TUNING_KEY } from './game';
  * See docs/TUNING.md for what each knob does and how to tune it.
  */
 export const TUNING = {
-  // TODO(workshop): tune these with the `~` panel, then paste your values here
-  // (challenge 5).
   /** Downward acceleration, px/s². Arcade physics world gravity. */
   gravity: 1900,
   /** Terminal fall speed, px/s. */
-  maxFall: 900,
+  maxFall: 920,
 
   /** Horizontal acceleration while a direction is held, px/s². */
-  runAccel: 2400,
+  runAccel: 2600,
   /** Deceleration when no direction is held on the ground, px/s². */
-  runDecel: 3000,
+  runDecel: 3200,
   /** Acceleration while airborne, px/s². Lower = floatier control. */
-  airAccel: 1700,
+  airAccel: 1900,
   /** Top running speed, px/s. */
-  maxRun: 265,
+  maxRun: 280,
 
   /** Instant upward speed applied on jump, px/s. Height ≈ v² / (2·gravity). */
-  jumpVelocity: 650,
+  jumpVelocity: 660,
   /** Multiply upward velocity by this when jump is released early. */
-  jumpCut: 0.45,
+  jumpCut: 0.44,
   /** Grace period after leaving a ledge where a jump still works, ms. */
-  coyoteMs: 110,
+  coyoteMs: 115,
   /** How early a jump press is remembered before landing, ms. */
-  jumpBufferMs: 130,
+  jumpBufferMs: 135,
 
   /** Upward speed after stomping an enemy, px/s. */
-  stompBounce: 430,
+  stompBounce: 440,
   /** Upward speed from a spring, px/s. */
-  springVelocity: 1000,
+  springVelocity: 1020,
+
+  /** Horizontal speed of a DECODE dash, px/s. */
+  dashSpeed: 820,
+  /** How long a dash lasts, ms. */
+  dashMs: 160,
+  /** Time between dashes, ms. */
+  dashCooldownMs: 480,
+  /** Max fall speed while sliding down a wall, as a fraction of maxFall. */
+  wallSlideFactor: 0.22,
+  /** Horizontal push away from a wall jump, px/s. */
+  wallJumpVX: 310,
+  /** Vertical speed of a wall jump, px/s. */
+  wallJumpVY: 650,
 
   /** Invulnerability window after taking a hit, ms. */
-  invulnMs: 1200,
+  invulnMs: 1150,
   /** Horizontal knockback away from the thing that hit you, px/s. */
-  knockbackX: 210,
+  knockbackX: 220,
   /** Vertical knockback when hit, px/s. */
-  knockbackY: 300,
+  knockbackY: 320,
 };
 
 export type TuningKey = keyof typeof TUNING;
@@ -79,6 +90,12 @@ export const TUNING_META: Record<TuningKey, TuningMeta> = {
   jumpBufferMs: { label: 'jump buffer (ms)', step: 10, min: 0, max: 300 },
   stompBounce: { label: 'stomp bounce', step: 10, min: 0, max: 900 },
   springVelocity: { label: 'spring power', step: 20, min: 0, max: 1800 },
+  dashSpeed: { label: 'dash speed', step: 20, min: 300, max: 1400 },
+  dashMs: { label: 'dash time (ms)', step: 10, min: 60, max: 360 },
+  dashCooldownMs: { label: 'dash cooldown', step: 20, min: 100, max: 1400 },
+  wallSlideFactor: { label: 'wall slide', step: 0.02, min: 0.05, max: 1 },
+  wallJumpVX: { label: 'wall jump x', step: 10, min: 0, max: 700 },
+  wallJumpVY: { label: 'wall jump y', step: 10, min: 200, max: 1100 },
   invulnMs: { label: 'invuln time (ms)', step: 100, min: 0, max: 4000 },
   knockbackX: { label: 'knockback x', step: 10, min: 0, max: 800 },
   knockbackY: { label: 'knockback y', step: 10, min: 0, max: 800 },
