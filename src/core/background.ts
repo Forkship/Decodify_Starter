@@ -5,19 +5,29 @@ import type { Theme } from '@/types';
 /**
  * Cheap parallax backdrop: three layers of shapes at different scroll factors.
  * No textures, no assets. Swap in tile sprites if you want a richer look.
+ *
+ * The sun, cloud opacity and cloud density all come from the theme, so each
+ * season reads differently (fierce summer sun, hidden storm sun, pale winter).
  */
 export function createBackground(scene: Phaser.Scene, theme: Theme, widthPx: number): void {
   scene.cameras.main.setBackgroundColor(theme.sky);
 
   // Sun / moon, pinned to the camera.
-  const sun = scene.add
-    .graphics()
-    .setScrollFactor(0)
-    .setDepth(DEPTH.hills - 1);
-  sun.fillStyle(0xffffff, 0.18);
-  sun.fillCircle(GAME.WIDTH - 150, 110, 80);
-  sun.fillStyle(0xffffff, 0.3);
-  sun.fillCircle(GAME.WIDTH - 150, 110, 52);
+  if (theme.sun.visible) {
+    const cx = GAME.WIDTH - 150;
+    const cy = 110;
+    const radius = theme.sun.radius;
+    const sun = scene.add
+      .graphics()
+      .setScrollFactor(0)
+      .setDepth(DEPTH.hills - 1);
+    sun.fillStyle(theme.sun.color, theme.sun.glow * 0.6);
+    sun.fillCircle(cx, cy, radius);
+    sun.fillStyle(theme.sun.color, theme.sun.glow);
+    sun.fillCircle(cx, cy, radius * 0.65);
+    sun.fillStyle(theme.sun.color, 0.95);
+    sun.fillCircle(cx, cy, radius * 0.5);
+  }
 
   const farWidth = widthPx * 0.25 + GAME.WIDTH;
   const far = scene.add.graphics().setScrollFactor(0.25).setDepth(DEPTH.hills);
@@ -38,9 +48,9 @@ export function createBackground(scene: Phaser.Scene, theme: Theme, widthPx: num
 
   const cloudWidth = widthPx * 0.1 + GAME.WIDTH;
   const clouds = scene.add.graphics().setScrollFactor(0.1).setDepth(DEPTH.clouds);
-  clouds.fillStyle(theme.cloud, 0.75);
+  clouds.fillStyle(theme.cloud, theme.cloudAlpha);
   let seed = 3;
-  for (let x = 0; x < cloudWidth + 300; x += 260) {
+  for (let x = 0; x < cloudWidth + 300; x += theme.cloudSpacing) {
     const y = 70 + ((seed = (seed * 7 + 5) % 11) / 11) * 110;
     clouds.fillEllipse(x, y, 150, 34);
     clouds.fillEllipse(x + 50, y - 12, 100, 30);

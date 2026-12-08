@@ -2,7 +2,7 @@
   "id": "1-5",
   "world": 1,
   "name": "Winter",
-  "theme": "dusk",
+  "theme": "winter",
   "playerStart": {
     "x": 2,
     "y": 13

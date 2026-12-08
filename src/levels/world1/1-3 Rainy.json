@@ -2,7 +2,7 @@
   "id": "1-3",
   "world": 1,
   "name": "Rainy",
-  "theme": "dusk",
+  "theme": "rainy",
   "playerStart": {
     "x": 2,
     "y": 13

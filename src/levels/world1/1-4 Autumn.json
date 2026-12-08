@@ -2,7 +2,7 @@
   "id": "1-4",
   "world": 1,
   "name": "Autumn",
-  "theme": "dusk",
+  "theme": "autumn",
   "playerStart": {
     "x": 2,
     "y": 13
