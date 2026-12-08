@@ -9,6 +9,11 @@ import type { Theme } from '@/types';
 export function createBackground(scene: Phaser.Scene, theme: Theme, widthPx: number): void {
   scene.cameras.main.setBackgroundColor(theme.sky);
 
+  if (theme.style === 'foundry') {
+    createFoundryBackground(scene, theme, widthPx);
+    return;
+  }
+
   // Sun / moon, pinned to the camera.
   const sun = scene.add
     .graphics()
@@ -44,5 +49,58 @@ export function createBackground(scene: Phaser.Scene, theme: Theme, widthPx: num
     const y = 70 + ((seed = (seed * 7 + 5) % 11) / 11) * 110;
     clouds.fillEllipse(x, y, 150, 34);
     clouds.fillEllipse(x + 50, y - 12, 100, 30);
+  }
+}
+
+function createFoundryBackground(scene: Phaser.Scene, theme: Theme, widthPx: number): void {
+  const signalGlow = scene.add
+    .graphics()
+    .setScrollFactor(0)
+    .setDepth(DEPTH.hills - 1);
+  signalGlow.fillStyle(theme.cloud, 0.1);
+  signalGlow.fillCircle(GAME.WIDTH - 170, 140, 135);
+  signalGlow.lineStyle(2, theme.accent, 0.2);
+  signalGlow.strokeCircle(GAME.WIDTH - 170, 140, 88);
+  signalGlow.strokeCircle(GAME.WIDTH - 170, 140, 112);
+
+  const farWidth = widthPx * 0.25 + GAME.WIDTH;
+  const far = scene.add.graphics().setScrollFactor(0.25).setDepth(DEPTH.hills);
+  far.fillStyle(theme.hillFar, 1);
+  for (let x = -50, index = 0; x < farWidth + 180; x += 230, index++) {
+    const height = 96 + ((index * 47) % 92);
+    const baseY = GAME.HEIGHT - 8;
+    far.fillRect(x, baseY - height, 74, height);
+    far.fillRect(x + 16, baseY - height - 24, 42, 24);
+    far.fillRect(x - 10, baseY - height + 42, 94, 8);
+
+    far.fillStyle(theme.cloud, 0.28);
+    far.fillRect(x + 22, baseY - height + 18, 8, 12);
+    far.fillRect(x + 46, baseY - height + 18, 8, 12);
+    far.fillStyle(theme.hillFar, 1);
+  }
+
+  const nearWidth = widthPx * 0.45 + GAME.WIDTH;
+  const near = scene.add
+    .graphics()
+    .setScrollFactor(0.45)
+    .setDepth(DEPTH.hills + 1);
+  near.fillStyle(theme.hillNear, 1);
+  for (let x = 25, index = 0; x < nearWidth + 220; x += 270, index++) {
+    const height = 135 + ((index * 61) % 85);
+    const baseY = GAME.HEIGHT + 18;
+    near.fillRect(x, baseY - height, 112, height);
+    near.fillRect(x + 27, baseY - height - 34, 58, 34);
+    near.fillRect(x - 22, baseY - height + 58, 156, 10);
+    near.lineStyle(2, theme.accent, 0.22);
+    near.lineBetween(x + 55, baseY - height - 34, x + 55, baseY - height - 58);
+    near.strokeCircle(x + 55, baseY - height - 60, 4);
+  }
+
+  const starWidth = widthPx * 0.08 + GAME.WIDTH;
+  const stars = scene.add.graphics().setScrollFactor(0.08).setDepth(DEPTH.clouds);
+  stars.fillStyle(theme.cloud, 0.68);
+  for (let x = 37, index = 0; x < starWidth; x += 117, index++) {
+    const y = 34 + ((index * 71) % 210);
+    stars.fillCircle(x, y, index % 7 === 0 ? 2 : 1);
   }
 }

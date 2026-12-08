@@ -49,10 +49,11 @@ export interface LevelDef {
   hint?: string;
 }
 
-export type ThemeName = 'meadow' | 'cave' | 'dusk';
+export type ThemeName = 'meadow' | 'cave' | 'dusk' | 'foundry';
 
 /** Theme colours + which tile textures to draw. */
 export interface Theme {
+  style: 'landscape' | 'foundry';
   sky: number;
   hillFar: number;
   hillNear: number;
