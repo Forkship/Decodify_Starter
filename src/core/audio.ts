@@ -1,7 +1,7 @@
 /**
- * Procedural audio: every sound is synthesised with the Web Audio API, so the
- * game needs no audio files and no licences, and still boots if audio is
- * unavailable (every call is a safe no-op).
+ * Audio: effects are synthesised with the Web Audio API, plus a few recorded
+ * clips from public/audio. If a clip is missing the synth version plays, and if
+ * audio is unavailable every call is a safe no-op.
  *
  *   audio.play('jump')      one-shot effect, rate-limited per name
  *   audio.music('forest')   quiet looping arpeggio per region
@@ -32,7 +32,17 @@ export type SfxName =
   | 'roar'
   | 'shield'
   | 'souls'
-  | 'flip';
+  | 'flip'
+  | 'gameover'
+  | 'bossintro';
+
+/** Recorded clips (public/audio) and the volume each plays at. */
+const CLIPS: Record<string, { file: string; volume: number }> = {
+  ambient: { file: 'ambient.mp3', volume: 0.5 },
+  power: { file: 'power-up.mp3', volume: 0.8 },
+  gameover: { file: 'game-over.mp3', volume: 0.8 },
+  bossintro: { file: 'boss-intro.mp3', volume: 0.9 },
+};
 
 const MUTE_KEY = 'decodify.muted.v1';
 
@@ -57,6 +67,9 @@ class AudioSystem {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
   private last = new Map<string, number>();
+  private clips = new Map<string, AudioBuffer>();
+  private intro: AudioBufferSourceNode | null = null;
+  private ambient: AudioBufferSourceNode | null = null;
   private mood = '';
   private step = 0;
   private timer: ReturnType<typeof setInterval> | null = null;
@@ -89,6 +102,7 @@ class AudioSystem {
         this.master.gain.value = this.muted ? 0 : 0.5;
         this.master.connect(this.ctx.destination);
         if (this.mood) this.startLoop();
+        void this.loadClips();
       }
       if (this.ctx.state === 'suspended') void this.ctx.resume();
     } catch {
@@ -111,7 +125,7 @@ class AudioSystem {
   /** Switch the background loop. Safe to call before audio is unlocked. */
   music(mood: string): void {
     const next = mood in MUSIC ? mood : 'meadow';
-    if (next === this.mood && this.timer) return;
+    if (next === this.mood && (this.timer || this.ambient)) return;
     this.mood = next;
     this.step = 0;
     if (this.ctx) this.startLoop();
@@ -123,6 +137,12 @@ class AudioSystem {
     const gap = name === 'laser' ? 0.4 : 0.05;
     if (now - (this.last.get(name) ?? -1) < gap) return;
     this.last.set(name, now);
+
+    if (this.clips.has(name)) {
+      const src = this.playClip(name);
+      if (name === 'bossintro') this.intro = src;
+      return;
+    }
 
     switch (name) {
       case 'jump':
@@ -209,6 +229,11 @@ class AudioSystem {
       case 'souls':
         this.tone(1319, 0.05, 'sine', 0.06);
         break;
+      case 'gameover':
+        this.tone(330, 0.8, 'triangle', 0.14, 80);
+        break;
+      case 'bossintro':
+        break;
       case 'flip':
         this.tone(500, 0.06, 'square', 0.06, 700);
         break;
@@ -222,6 +247,36 @@ class AudioSystem {
   }
 
   /* ------------------------------------------------------------ internals */
+
+  private async loadClips(): Promise<void> {
+    const ctx = this.ctx;
+    if (!ctx) return;
+    await Promise.all(
+      Object.entries(CLIPS).map(async ([name, clip]) => {
+        try {
+          const res = await fetch(`${import.meta.env.BASE_URL}audio/${clip.file}`);
+          if (!res.ok) return;
+          this.clips.set(name, await ctx.decodeAudioData(await res.arrayBuffer()));
+        } catch {
+          // Missing or undecodable clip: the synth version plays instead.
+        }
+      }),
+    );
+    if (this.mood) this.startLoop();
+  }
+
+  private playClip(name: string, loop = false): AudioBufferSourceNode | null {
+    const buffer = this.clips.get(name);
+    if (!buffer || !this.ctx || !this.master) return null;
+    const src = this.ctx.createBufferSource();
+    src.buffer = buffer;
+    src.loop = loop;
+    const gain = this.ctx.createGain();
+    gain.gain.value = CLIPS[name]?.volume ?? 1;
+    src.connect(gain).connect(this.master);
+    src.start();
+    return src;
+  }
 
   private tone(
     freq: number,
@@ -269,6 +324,19 @@ class AudioSystem {
 
   private startLoop(): void {
     if (this.timer) clearInterval(this.timer);
+    this.timer = null;
+    // The long boss intro must not outlive the fight.
+    if (this.mood !== 'boss') {
+      this.intro?.stop();
+      this.intro = null;
+    }
+    // The recorded ambience plays everywhere except boss fights.
+    if (this.mood !== 'boss' && this.clips.has('ambient')) {
+      this.ambient ??= this.playClip('ambient', true);
+      return;
+    }
+    this.ambient?.stop();
+    this.ambient = null;
     const def = MUSIC[this.mood];
     if (!def) return;
     const stepMs = 60000 / def.bpm / 2;

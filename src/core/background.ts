@@ -23,7 +23,7 @@ export function createBackground(scene: Phaser.Scene, theme: Theme, widthPx: num
   sun.fillCircle(GAME.WIDTH - 150, 110, 52);
 
   const farWidth = widthPx * 0.25 + GAME.WIDTH;
-  const far = scene.add.graphics().setScrollFactor(0.25).setDepth(DEPTH.hills);
+  const far = scene.add.graphics().setScrollFactor(0.25, 0).setDepth(DEPTH.hills);
   far.fillStyle(theme.hillFar, 1);
   for (let x = -80; x < farWidth + 200; x += 180) {
     far.fillEllipse(x, GAME.HEIGHT - 6, 340, 220);
@@ -32,7 +32,7 @@ export function createBackground(scene: Phaser.Scene, theme: Theme, widthPx: num
   const nearWidth = widthPx * 0.45 + GAME.WIDTH;
   const near = scene.add
     .graphics()
-    .setScrollFactor(0.45)
+    .setScrollFactor(0.45, 0)
     .setDepth(DEPTH.hills + 1);
   near.fillStyle(theme.hillNear, 1);
   for (let x = 40; x < nearWidth + 200; x += 240) {
@@ -40,7 +40,7 @@ export function createBackground(scene: Phaser.Scene, theme: Theme, widthPx: num
   }
 
   const cloudWidth = widthPx * 0.1 + GAME.WIDTH;
-  const clouds = scene.add.graphics().setScrollFactor(0.1).setDepth(DEPTH.clouds);
+  const clouds = scene.add.graphics().setScrollFactor(0.1, 0).setDepth(DEPTH.clouds);
   clouds.fillStyle(theme.cloud, 0.75);
   let seed = 3;
   for (let x = 0; x < cloudWidth + 300; x += 260) {
@@ -62,7 +62,7 @@ function decorate(scene: Phaser.Scene, theme: Theme, widthPx: number): void {
     // Layer of tree trunks with blocky canopies.
     const trees = scene.add
       .graphics()
-      .setScrollFactor(0.6)
+      .setScrollFactor(0.6, 0)
       .setDepth(DEPTH.hills + 2);
     for (let x = -40; x < widthPx * 0.6 + GAME.WIDTH + 100; x += 90 + Math.floor(rand() * 70)) {
       const h = 220 + Math.floor(rand() * 220);
@@ -94,7 +94,7 @@ function decorate(scene: Phaser.Scene, theme: Theme, widthPx: number): void {
   if (theme.kind === 'cave') {
     const shards = scene.add
       .graphics()
-      .setScrollFactor(0.35)
+      .setScrollFactor(0.35, 0)
       .setDepth(DEPTH.hills + 2);
     const span = widthPx * 0.35 + GAME.WIDTH + 200;
     for (let x = -40; x < span; x += 70 + Math.floor(rand() * 60)) {
@@ -106,7 +106,7 @@ function decorate(scene: Phaser.Scene, theme: Theme, widthPx: number): void {
     }
     const gems = scene.add
       .graphics()
-      .setScrollFactor(0.5)
+      .setScrollFactor(0.5, 0)
       .setDepth(DEPTH.hills + 2);
     const gemSpan = widthPx * 0.5 + GAME.WIDTH + 200;
     for (let x = 30; x < gemSpan; x += 150 + Math.floor(rand() * 120)) {
@@ -143,7 +143,7 @@ function decorate(scene: Phaser.Scene, theme: Theme, widthPx: number): void {
 
   if (theme.kind === 'sky') {
     // Distant castle silhouette.
-    const castle = scene.add.graphics().setScrollFactor(0.12).setDepth(DEPTH.hills);
+    const castle = scene.add.graphics().setScrollFactor(0.12, 0).setDepth(DEPTH.hills);
     const cx = GAME.WIDTH * 0.62;
     castle.fillStyle(0xa9d3f5, 1);
     castle.fillRect(cx - 120, 300, 240, 240);
@@ -157,7 +157,7 @@ function decorate(scene: Phaser.Scene, theme: Theme, widthPx: number): void {
     // Floating islands.
     const islands = scene.add
       .graphics()
-      .setScrollFactor(0.3)
+      .setScrollFactor(0.3, 0)
       .setDepth(DEPTH.hills + 1);
     const span = widthPx * 0.3 + GAME.WIDTH + 200;
     for (let x = 60; x < span; x += 200 + Math.floor(rand() * 160)) {
@@ -191,7 +191,7 @@ function decorate(scene: Phaser.Scene, theme: Theme, widthPx: number): void {
     // Giant background flowers on tall stems, and drifting petals.
     const flowers = scene.add
       .graphics()
-      .setScrollFactor(0.5)
+      .setScrollFactor(0.5, 0)
       .setDepth(DEPTH.hills + 2);
     const span = widthPx * 0.5 + GAME.WIDTH + 200;
     const petals = [0xff8ec8, 0xffb3dc, 0xd9a1ff, 0xffe27a];
@@ -234,7 +234,7 @@ function decorate(scene: Phaser.Scene, theme: Theme, widthPx: number): void {
     // Towering glowing mushrooms in the distance and drifting spores.
     const caps = scene.add
       .graphics()
-      .setScrollFactor(0.4)
+      .setScrollFactor(0.4, 0)
       .setDepth(DEPTH.hills + 2);
     const span = widthPx * 0.4 + GAME.WIDTH + 200;
     const tints = [0x2f5fc0, 0x6f43c9, 0x1f9a9a];

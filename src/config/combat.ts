@@ -33,9 +33,5 @@ export const MELEE: Record<'light' | 'heavy' | 'air', MeleeSpec> = {
   air: { windupMs: 40, activeMs: 170, cooldownMs: 420, damage: 2, knockback: 200, reach: 6, width: 46, height: 46, dy: 12 },
 };
 
-export const PHANTOM = {
-  speedMultiplier: 1.55,
-  /** Contact damage while phantom-running (per target, once per pulse). */
-  damage: 1,
-  pulseMs: 450,
-};
+/** Moon Nova: an all-round burst that also wipes out enemy projectiles. */
+export const NOVA = { radius: 140, damage: 4, knockback: 330 };

@@ -24,8 +24,8 @@ describe('merchant upgrades', () => {
 });
 
 describe('abilities', () => {
-  it('uses Q, X and C so Z stays jump', () => {
-    expect(ABILITIES.map((a) => a.key)).toEqual(['Q', 'X', 'C']);
+  it('uses F, Q and X so Z stays jump', () => {
+    expect(ABILITIES.map((a) => a.key)).toEqual(['F', 'Q', 'X']);
   });
 
   it('Unstoppable Form lasts about five seconds', () => {

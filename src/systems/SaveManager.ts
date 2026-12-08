@@ -10,6 +10,8 @@ export interface StorageLike {
 export interface BestEntry {
   coins: number;
   score: number;
+  /** Fastest clear, ms (missing in older saves). */
+  timeMs?: number;
 }
 
 /** Permanent progression: survives deaths, restarts and new runs. */
@@ -207,7 +209,9 @@ export class SaveManager {
 
   recordBest(levelId: string, entry: BestEntry): void {
     const previous = this.data.best[levelId];
+    const times = [previous?.timeMs, entry.timeMs].filter((t): t is number => typeof t === 'number');
     this.data.best[levelId] = {
+      ...(times.length > 0 ? { timeMs: Math.min(...times) } : {}),
       coins: Math.max(previous?.coins ?? 0, entry.coins),
       score: Math.max(previous?.score ?? 0, entry.score),
     };

@@ -49,6 +49,12 @@ class GameState {
   levelCrystals = 0;
   /** Core crystals (the final-level objective) collected in this level. */
   levelCores = 0;
+  /** Time and defeats in this attempt at the level (for the end rating). */
+  levelTimeMs = 0;
+  levelDeaths = 0;
+  /** Showcase mode (G): the player cannot die. `levelShowcase`: it was used this attempt. */
+  showcase = false;
+  levelShowcase = false;
   currentLevelId = '';
   /** Spawn ids of pickups already taken in this attempt. */
   collected = new Set<string>();
@@ -91,9 +97,16 @@ class GameState {
     this.levelCoins = 0;
     this.levelCrystals = 0;
     this.levelCores = 0;
+    this.resetLevelClock();
     this.collected.clear();
     this.checkpoint = null;
     this.entry = null;
+  }
+
+  private resetLevelClock(): void {
+    this.levelTimeMs = 0;
+    this.levelDeaths = 0;
+    this.levelShowcase = this.showcase;
   }
 
   snapshot(): RunSnapshot {
@@ -131,6 +144,7 @@ class GameState {
     } else if (mode !== 'fresh' && this.entry?.levelId === levelId) {
       this.checkpoint = null;
       this.restore(this.entry.snap);
+      if (mode === 'restart') this.resetLevelClock();
     } else {
       this.startLevel(levelId);
       this.entry = { levelId, snap: this.snapshot() };
@@ -246,6 +260,7 @@ class GameState {
 
   recordDeath(): void {
     this.deaths += 1;
+    this.levelDeaths += 1;
   }
 
   reset(): void {

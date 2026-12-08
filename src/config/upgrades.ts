@@ -83,7 +83,7 @@ export const SUPPLIES: SupplyDef[] = [
 export const EXCHANGE_SOULS = 30;
 export const HERB_HEAL = 3;
 
-export type AbilityId = 'flame' | 'unstoppable' | 'phantom';
+export type AbilityId = 'nova' | 'flame' | 'unstoppable';
 
 export interface AbilityDef {
   id: AbilityId;
@@ -98,33 +98,33 @@ export interface AbilityDef {
 
 export const ABILITIES: AbilityDef[] = [
   {
-    id: 'flame',
+    id: 'nova',
     slot: 1,
+    key: 'F',
+    name: 'Moon Nova',
+    cooldownMs: 6000,
+    durationMs: 0,
+    color: 0xb9a3ff,
+    hint: 'F: a burst of moonlight hits everything around you',
+  },
+  {
+    id: 'flame',
+    slot: 2,
     key: 'Q',
     name: 'Flame Soul',
     cooldownMs: 800,
     durationMs: 0,
     color: 0xff8a3d,
-    hint: 'Q: shoot a fireball',
+    hint: 'Q: shoot a fireball where you point',
   },
   {
     id: 'unstoppable',
-    slot: 2,
+    slot: 3,
     key: 'X',
     name: 'Unstoppable Form',
     cooldownMs: 14000,
     durationMs: 5000,
     color: 0xffd166,
     hint: 'X: 5 seconds of invincibility',
-  },
-  {
-    id: 'phantom',
-    slot: 3,
-    key: 'C',
-    name: 'Phantom Dash',
-    cooldownMs: 9000,
-    durationMs: 4000,
-    color: 0xb9a3ff,
-    hint: 'C: faster, harder-hitting dash',
   },
 ];

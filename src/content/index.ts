@@ -9,6 +9,7 @@ import { Npc } from '@/entities/Npc';
 import { Walker } from '@/entities/enemies/Walker';
 import { AbilityOrb } from '@/entities/AbilityOrb';
 import { BloomBoss } from '@/entities/bosses/BloomBoss';
+import { MoonMoth } from '@/entities/bosses/MoonMoth';
 import { MyceliumKing } from '@/entities/bosses/MyceliumKing';
 import { CorruptedPlush } from '@/entities/enemies/CorruptedPlush';
 import { FlowerWisp } from '@/entities/enemies/FlowerWisp';
@@ -79,6 +80,7 @@ registerEntity('enemy.wisp', (scene, spec) => new FlowerWisp(scene, spec.x, spec
 registerEntity('enemy.spore', (scene, spec) => new PoisonSpore(scene, spec.x, spec.y));
 registerEntity('enemy.plush', (scene, spec) => new CorruptedPlush(scene, spec.x, spec.y));
 
+registerEntity('boss.moth', (scene, spec) => new MoonMoth(scene, spec.x, spec.y));
 registerEntity('boss.bloom', (scene, spec) => new BloomBoss(scene, spec.x, spec.y));
 registerEntity('boss.king', (scene, spec) => new MyceliumKing(scene, spec.x, spec.y));
 

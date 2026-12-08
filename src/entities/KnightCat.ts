@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { DASH, MELEE, PHANTOM, type MeleeSpec } from '@/config/combat';
+import { DASH, MELEE, NOVA, type MeleeSpec } from '@/config/combat';
 import { ABILITIES, type AbilityId } from '@/config/upgrades';
 import { TUNING } from '@/config/physics';
 import { audio } from '@/core/audio';
@@ -28,7 +28,7 @@ interface Attack {
  *
  * Moves: double jump, dash (Shift), light attack (J), heavy attack (K),
  * jump attack (J in the air), dash attack (touch things while dashing).
- * Abilities: Q Flame Soul, X Unstoppable Form, C Phantom Dash (unlocked in play).
+ * Abilities: F Moon Nova, Q Flame Soul, X Unstoppable Form (unlocked in play).
  *
  * Every attack has a wind-up, an active window with a per-attack hit list (so
  * one swing hits a target once) and a cooldown, so spamming never multi-hits.
@@ -50,11 +50,8 @@ export class KnightCat extends Player {
   private dashHits = new Set<object>();
   private nextTrailAt = 0;
 
-  private readyAt: Record<AbilityId, number> = { flame: 0, unstoppable: 0, phantom: 0 };
+  private readyAt: Record<AbilityId, number> = { nova: 0, flame: 0, unstoppable: 0 };
   private unstoppableUntil = 0;
-  private phantomUntil = 0;
-  private phantomPulseAt = 0;
-  private phantomHits = new Set<object>();
   private aura?: Phaser.GameObjects.Image;
   private celebrating = false;
 
@@ -115,7 +112,6 @@ export class KnightCat extends Player {
     this.updateAttack(time);
     this.updateDash(time);
     this.updateUnstoppable(time);
-    this.updatePhantom(time);
     this.pickFrame(time);
   }
 
@@ -239,17 +235,15 @@ export class KnightCat extends Player {
     return true;
   }
 
-  private startDash(time: number, free = false): void {
+  private startDash(time: number): void {
     this.dashing = true;
     this.attack = null;
     this.dashDir = this.direction;
     this.dashUntil = time + DASH.durationMs;
     const cooldown = this.dashCooldown();
-    if (!free) {
-      this.dashReadyAt = time + cooldown;
-      if (!this.body.blocked.down) this.airDashSpent = true;
-      bus.emit('dash:used', { cooldownMs: cooldown });
-    }
+    this.dashReadyAt = time + cooldown;
+    if (!this.body.blocked.down) this.airDashSpent = true;
+    bus.emit('dash:used', { cooldownMs: cooldown });
     this.dashHits.clear();
     this.body.setAllowGravity(false);
     this.nextTrailAt = 0;
@@ -347,27 +341,50 @@ export class KnightCat extends Player {
 
     if (id === 'flame') {
       audio.play('fire');
-      const dir = this.direction;
-      new Shot(this.game, this.x + dir * 16, this.y + 4, 'fire', {
-        vx: dir * 430,
+      // Fire where the player is pointing (8 directions), else straight ahead.
+      const ax = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+      const ay = (input.down ? 1 : 0) - (input.up ? 1 : 0);
+      const aim = new Phaser.Math.Vector2(ax, ay);
+      if (aim.lengthSq() === 0) aim.set(this.direction, 0);
+      aim.normalize();
+      new Shot(this.game, this.x + aim.x * 16, this.y + 4 + aim.y * 10, 'fire', {
+        vx: aim.x * 430,
+        vy: aim.y * 430,
         damage: 2 + gameState.flameBonus,
         friendly: true,
         ttl: 1100,
       });
-      this.game.burst(this.x + dir * 14, this.y + 4, 0xff8a3d, 6);
+      this.game.burst(this.x + aim.x * 14, this.y + 4 + aim.y * 14, 0xff8a3d, 6);
     } else if (id === 'unstoppable') {
       audio.play('shield');
       this.unstoppableUntil = time + def.durationMs;
       this.protect(time, def.durationMs);
       this.game.cameras.main.flash(160, 255, 230, 140);
     } else {
-      audio.play('dash');
-      this.phantomUntil = time + def.durationMs;
-      this.phantomHits.clear();
-      this.phantomPulseAt = time + PHANTOM.pulseMs;
-      this.dashReadyAt = Math.min(this.dashReadyAt, time);
-      this.startDash(time, true);
+      this.moonNova(time, def.color);
     }
+  }
+
+  private moonNova(time: number, color: number): void {
+    audio.play('shield');
+    this.protect(time, 400);
+    const r = NOVA.radius;
+    const rect = new Phaser.Geom.Rectangle(this.x - r, this.y - r, r * 2, r * 2);
+    this.game.meleeHit(rect, NOVA.damage + gameState.meleeBonus, new Set(), NOVA.knockback, this.x);
+    this.game.cameras.main.shake(160, 0.007);
+    this.game.burst(this.x, this.y, color, 20);
+    const ring = this.scene.add
+      .circle(this.x, this.y, r, color, 0.3)
+      .setStrokeStyle(4, 0xfff2c8, 1)
+      .setDepth(this.depth - 1);
+    this.scene.tweens.add({
+      targets: ring,
+      scale: { from: 0.15, to: 1 },
+      alpha: { from: 1, to: 0 },
+      duration: 380,
+      ease: 'Cubic.easeOut',
+      onComplete: () => ring.destroy(),
+    });
   }
 
   private updateUnstoppable(time: number): void {
@@ -395,24 +412,6 @@ export class KnightCat extends Player {
     this.aura.destroy();
     this.aura = undefined;
     this.clearTint();
-  }
-
-  private updatePhantom(time: number): void {
-    if (time >= this.phantomUntil) return;
-    const dir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
-    if (dir !== 0 && !this.dashing) {
-      this.body.setVelocityX(dir * TUNING.maxRun * PHANTOM.speedMultiplier);
-    }
-    if (time >= this.nextTrailAt) {
-      this.nextTrailAt = time + 45;
-      this.afterimage(0x9ee8ff, 0.5);
-    }
-    if (time >= this.phantomPulseAt) {
-      this.phantomPulseAt = time + PHANTOM.pulseMs;
-      this.phantomHits.clear();
-    }
-    const rect = new Phaser.Geom.Rectangle(this.body.x - 6, this.body.y - 4, this.body.width + 12, this.body.height + 8);
-    this.game.meleeHit(rect, PHANTOM.damage, this.phantomHits, 200, this.x);
   }
 
   /* ------------------------------------------------------------- blocking */

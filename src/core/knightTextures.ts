@@ -19,6 +19,8 @@ export const NTEX = {
   plush: 'enemy-plush',
   bossBloom: 'boss-bloom',
   bossKing: 'boss-king',
+  bossMoth: 'boss-moth',
+  portal: 'portal',
   merchant: 'merchant',
   sign: 'sign',
   orb: 'orb',
@@ -238,7 +240,7 @@ function drawKnightSheet(ctx: Ctx): void {
     { blade: { a: -125, hx: 6, hy: 20, len: 17 }, cape: 0.5, lean: -6 }, // heavy windup
     { blade: { a: 25, hx: 13, hy: 27, len: 18 }, cape: 2.4, lean: 8, legA: 1, legB: 0 }, // heavy slam
     { blade: { a: 175, hx: 4, hy: 24, len: 14 }, cape: 3.2, lean: 16, legA: 1, legB: -1 }, // dash
-    { tuck: true, lean: 160, blade: { a: -90, hx: 9, hy: 24 }, cape: 2.2 }, // flip
+    { tuck: true, blade: { a: -90, hx: 9, hy: 24 }, cape: 2.2 }, // flip
     { eyes: 'happy', blade: { a: -90, hx: 9, hy: 20, len: 18 }, cape: 1.4 }, // victory
   ];
   P.forEach((pose, i) => drawKnightFrame(ctx, i * KNIGHT_W, pose));
@@ -515,6 +517,67 @@ function drawKing(ctx: Ctx): void {
     ctx.fillStyle = '#ffffff';
     if (angry) for (let t = 0; t < 4; t++) ctx.fillRect(ox + 41 + t * 4, 68, 2, 3);
   });
+}
+
+/** THE MOONLESS MOTH: frame 0 gliding, frame 1 wings raised and angry. */
+function drawMoth(ctx: Ctx): void {
+  ctx.clearRect(0, 0, 192, 96);
+  [false, true].forEach((angry, i) => {
+    const ox = i * 96 + 48;
+    const lift = angry ? -10 : 0;
+    for (const side of [-1, 1]) {
+      const blob = (x: number, y: number, rx: number, ry: number, tilt: number, color: string): void => {
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.ellipse(ox + side * x, y, rx, ry, side * tilt, 0, Math.PI * 2);
+        ctx.fill();
+      };
+      blob(26, 40 + lift, 20, 25, 0.5, '#6f5bc9');
+      blob(26, 40 + lift, 14, 19, 0.5, angry ? '#d96bb0' : '#9c8cf0');
+      blob(20, 68 + lift / 2, 13, 18, -0.4, '#57479f');
+      // hollow moon markings
+      blob(28, 37 + lift, 8, 8, 0, '#fff2c8');
+      blob(31, 35 + lift, 7, 7, 0, '#2c2258');
+      ctx.strokeStyle = '#e8dcff';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(ox + side * 4, 26);
+      ctx.quadraticCurveTo(ox + side * 8, 12, ox + side * 18, 9);
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#e8dcff';
+    rounded(ctx, ox - 10, 48, 20, 44, 9);
+    ctx.fill();
+    ctx.fillStyle = '#bda9ee';
+    for (let y = 62; y < 88; y += 8) ctx.fillRect(ox - 9, y, 18, 3);
+    ctx.fillStyle = '#f7f0ff';
+    circle(ctx, ox, 38, 16);
+    ctx.fill();
+    eyesAngry(ctx, ox - 9, 33, 12, angry ? '#ff3a5e' : '#2c2258');
+  });
+}
+
+/** The exit: a black hole with a glowing violet rim, so it reads on any theme. */
+function drawPortal(ctx: Ctx): void {
+  ctx.clearRect(0, 0, 64, 96);
+  const ring = (rx: number, ry: number, color: string): void => {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.ellipse(32, 48, rx, ry, 0, 0, Math.PI * 2);
+    ctx.fill();
+  };
+  ring(31, 47, 'rgba(180,110,255,0.25)');
+  ring(28, 44, '#b46eff');
+  ring(25, 41, '#4a1d80');
+  ring(22, 38, '#000000');
+  ctx.strokeStyle = 'rgba(150,90,230,0.6)';
+  ctx.lineWidth = 2;
+  for (let k = 0; k < 3; k++) {
+    const a = (k / 3) * Math.PI * 2;
+    ctx.beginPath();
+    ctx.ellipse(32, 48, 16 - k * 4, 29 - k * 8, 0, a, a + 2);
+    ctx.stroke();
+  }
 }
 
 /* ------------------------------------------------------- props and items */
@@ -881,6 +944,9 @@ export function createKnightTextures(scene: Phaser.Scene): void {
   addFrames(scene, NTEX.bossBloom, 2, 96, 96);
   makeCanvas(scene, NTEX.bossKing, 192, 96, drawKing);
   addFrames(scene, NTEX.bossKing, 2, 96, 96);
+  makeCanvas(scene, NTEX.bossMoth, 192, 96, drawMoth);
+  addFrames(scene, NTEX.bossMoth, 2, 96, 96);
+  makeCanvas(scene, NTEX.portal, 64, 96, drawPortal);
 
   makeCanvas(scene, NTEX.merchant, 32, 32, drawMerchant);
   makeCanvas(scene, NTEX.sign, 32, 32, drawSign);

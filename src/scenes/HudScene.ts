@@ -7,6 +7,7 @@ import { NTEX } from '@/core/knightTextures';
 import { TEX } from '@/core/textures';
 import { getLevel } from '@/levels/worlds';
 import { gameState } from '@/systems/GameState';
+import { input } from '@/systems/InputManager';
 import { save } from '@/systems/SaveManager';
 import { TouchControls } from '@/ui/TouchControls';
 
@@ -17,6 +18,9 @@ const DASH_CHARGING = 0xff2fa8;
 /** Whether the on-screen controls card is shown. Module-level so it survives respawns. */
 let controlsVisible = true;
 
+/** The card only appears after standing still this long, ms. */
+const IDLE_MS = 1800;
+
 /** Key, label pairs for the controls card (two per line). */
 const CONTROLS: Array<[string, string]> = [
   ['A D', 'move'],
@@ -25,10 +29,12 @@ const CONTROLS: Array<[string, string]> = [
   ['K', 'heavy'],
   ['L', 'block'],
   ['SHIFT', 'dash'],
-  ['Q X C', 'skills'],
+  ['F Q X', 'skills'],
   ['E', 'talk / shop'],
   ['ESC', 'pause'],
   ['R', 'restart'],
+  ['WASD+Q', 'aim fire'],
+  ['G', "can't die"],
 ];
 
 interface Slot {
@@ -74,6 +80,8 @@ export class HudScene extends Phaser.Scene {
   private unsubscribers: Array<() => void> = [];
   private levelId = '';
   private controlsCard?: Phaser.GameObjects.Container;
+  private lastActiveAt = 0;
+  private showcaseTag!: Phaser.GameObjects.Text;
   private controlsTab?: Phaser.GameObjects.Text;
 
   constructor() {
@@ -86,6 +94,7 @@ export class HudScene extends Phaser.Scene {
     this.hearts = [];
     this.slots = [];
     this.shownSouls = gameState.souls;
+    this.lastActiveAt = this.time.now;
 
     this.add
       .rectangle(0, 0, GAME.WIDTH, 60, 0x0d0818, 0.78)
@@ -184,6 +193,19 @@ export class HudScene extends Phaser.Scene {
       .setDepth(DEPTH.hud)
       .setAlpha(0);
 
+    this.showcaseTag = this.add
+      .text(GAME.WIDTH - 10, 70, 'SHOWCASE MODE  (G)', {
+        fontFamily: GAME.MONO,
+        fontSize: '12px',
+        fontStyle: 'bold',
+        color: '#1b1230',
+        backgroundColor: '#ffd166',
+        padding: { x: 6, y: 3 },
+      })
+      .setOrigin(1, 0)
+      .setDepth(DEPTH.hud)
+      .setVisible(gameState.showcase);
+
     this.createSlots();
     this.createBossBar();
     this.buildHearts();
@@ -226,7 +248,14 @@ export class HudScene extends Phaser.Scene {
   }
 
   override update(time: number): void {
-    const game = this.scene.get(SCENES.GAME) as unknown as { player?: { guard?: number } };
+    const game = this.scene.get(SCENES.GAME) as unknown as {
+      player?: { guard?: number; body?: { velocity: { x: number; y: number } } };
+    };
+    const v = game.player?.body?.velocity;
+    if (input.anyHeld || (v && Math.abs(v.x) > 18)) this.lastActiveAt = time;
+    this.refreshControls(time);
+    this.showcaseTag.setVisible(gameState.showcase);
+
     const guard = game.player?.guard;
     if (typeof guard === 'number') {
       const g = Math.max(0, guard / 100);
@@ -332,8 +361,8 @@ export class HudScene extends Phaser.Scene {
       const slot = this.slots[i];
       if (!slot) return;
       const unlocked = save.hasAbility(def.id);
-      slot.icon.setFillStyle(unlocked ? def.color : 0x4a4560, unlocked ? 1 : 0.6);
-      slot.box.setAlpha(unlocked ? 1 : 0.6);
+      // No placeholders: a slot appears when its ability is learned.
+      [slot.box, slot.icon, slot.label].forEach((o) => o.setVisible(unlocked));
     });
   }
 
@@ -444,8 +473,14 @@ export class HudScene extends Phaser.Scene {
 
   private setControlsVisible(show: boolean): void {
     controlsVisible = show;
-    this.controlsCard?.setVisible(show);
-    this.controlsTab?.setVisible(!show);
+    this.refreshControls(this.time.now);
+  }
+
+  /** Controls are only on screen while the player is idle. */
+  private refreshControls(time: number): void {
+    const idle = time - this.lastActiveAt >= IDLE_MS;
+    this.controlsCard?.setVisible(idle && controlsVisible);
+    this.controlsTab?.setVisible(idle && !controlsVisible);
   }
 
   /* -------------------------------------------------------------- misc */

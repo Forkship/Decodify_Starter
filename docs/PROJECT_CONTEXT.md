@@ -27,7 +27,8 @@ Playable vertical slice, all art and audio generated in code (no external assets
 
 | Level | Name | Notes |
 | :--- | :--- | :--- |
-| 1-1, 1-2 | Starter levels | Kept as shipped; the e2e smoke test depends on 1-1 then 1-2 |
+| 1-1 | The Whispering Forest | Rebuilt starter level; the e2e smoke test depends on 1-1 (no boss) then 1-2 |
+| 1-2 | The Crystal Hollow | Rebuilt starter level; boss **The Moonless Moth** grants Moon Nova |
 | 1-3 | The Enchanted Garden | Pastel theme; Thorn Crawlers, Flower Wisps, Corrupted Plush; petal tower to the Flame Soul; shrines and merchants; boss **The Blooming Abomination** |
 | 1-4 | The Mushroom Kingdom | Cyan/violet/orange theme; poison pools; moving platform over a pit; Mushroom Grunts, Poison Spores, Plush; boss **The Mycelium King** |
 
@@ -41,15 +42,16 @@ Features: double jump, dash, light / heavy / jump / dash attacks, blocking and p
 | Jump / double jump | `Space`, `W`, `Z`, Up |
 | Light attack (jump attack in the air) | `J` |
 | Heavy attack | `K` |
-| Block / parry (hold) | `L`, `S` or Down |
+| Block / parry (hold) | `L` |
 | Dash | `Shift` |
-| Abilities | `Q` Flame Soul, `X` Unstoppable Form, `C` Phantom Dash |
+| Abilities | `F` Moon Nova, `Q` Flame Soul (aim with WASD / arrows), `X` Unstoppable Form |
+| Showcase mode (cannot die) | `G` |
 | Interact | `E` |
 | Pause / restart / mute | `Esc`/`P`, `R`, `M` |
 | Unlock all levels (Level Select) | `U` |
 | Tuning panel | `~` |
 
-`Z` must stay a jump key. Abilities unlock in play: Flame Soul from an orb in 1-3, Unstoppable Form from the 1-3 boss, Phantom Dash from the 1-4 boss.
+`Z` must stay a jump key. Abilities unlock in play: Flame Soul from an orb in 1-3, Unstoppable Form from the 1-3 boss, Moon Nova from the 1-2 boss.
 
 ### Rules of play worth knowing
 

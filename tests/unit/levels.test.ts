@@ -22,6 +22,7 @@ const KNOWN_TYPES = new Set([
   'enemy.wisp',
   'enemy.spore',
   'enemy.plush',
+  'boss.moth',
   'boss.bloom',
   'boss.king',
   'merchant',

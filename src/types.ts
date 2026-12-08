@@ -110,6 +110,10 @@ export interface RunResult {
   score: number;
   hp: number;
   deaths?: number;
+  timeMs?: number;
+  rank?: string;
+  /** Showcase mode was used, so the time is not a record. */
+  showcase?: boolean;
   /** Crystals collected in the level just played, and how many it holds. */
   crystals?: number;
   crystalTotal?: number;

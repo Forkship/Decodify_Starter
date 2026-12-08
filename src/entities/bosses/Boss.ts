@@ -14,7 +14,7 @@ export interface BossOptions {
   /** Half the arena width, in tiles, measured from the boss spawn. */
   arenaTiles: number;
   /** Ability granted for the first defeat. */
-  reward: AbilityId;
+  reward?: AbilityId;
   souls: number;
 }
 
@@ -29,7 +29,7 @@ export abstract class Boss extends Phaser.Physics.Arcade.Sprite {
 
   readonly bossId: string;
   readonly bossName: string;
-  readonly reward: AbilityId;
+  readonly reward?: AbilityId;
   readonly soulReward: number;
   readonly maxHp: number;
   hp: number;
@@ -78,6 +78,10 @@ export abstract class Boss extends Phaser.Physics.Arcade.Sprite {
     return this.game.player.x < this.x ? -1 : 1;
   }
 
+  get floorLevel(): number {
+    return this.floor;
+  }
+
   protected get floorY(): number {
     return this.floor;
   }
@@ -123,6 +127,7 @@ export abstract class Boss extends Phaser.Physics.Arcade.Sprite {
     this.started = true;
     this.lockArena();
     audio.play('roar');
+    audio.play('bossintro');
     audio.music('boss');
     this.game.cameras.main.shake(700, 0.01);
     bus.emit('boss:started', { name: this.bossName, max: this.maxHp });

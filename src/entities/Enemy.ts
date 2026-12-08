@@ -74,6 +74,12 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
     return true;
   }
 
+  /** Shoved off a raised shield: stagger back for a moment, no damage. */
+  repel(side: number): void {
+    this.body.setVelocityX(side * 190);
+    this.stunUntil = Math.max(this.stunUntil, this.scene.time.now + 420);
+  }
+
   protected abstract tick(time: number, delta: number): void;
 
   /** Stomped: flatten, fade, then remove. */

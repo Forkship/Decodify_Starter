@@ -27,7 +27,6 @@ export class MyceliumKing extends Boss {
       texture: NTEX.bossKing,
       maxHp: 38,
       arenaTiles: 13,
-      reward: 'phantom',
       souls: 320,
     });
     this.body.setSize(60, 84);

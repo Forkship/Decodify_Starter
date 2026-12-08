@@ -21,7 +21,7 @@ export class TouchControls {
     this.makeButton(GAME.WIDTH - 176, GAME.HEIGHT - 150, 30, 'J', 'light');
     this.makeButton(GAME.WIDTH - 86, GAME.HEIGHT - 176, 28, 'K', 'heavy');
     (['ability1', 'ability2', 'ability3'] as const).forEach((a, i) =>
-      this.makeButton(GAME.WIDTH - 270 + i * 56, GAME.HEIGHT - 226, 22, ['Q', 'X', 'C'][i] ?? '', a),
+      this.makeButton(GAME.WIDTH - 270 + i * 56, GAME.HEIGHT - 226, 22, ['F', 'Q', 'X'][i] ?? '', a),
     );
     this.makeButton(GAME.WIDTH - 270, GAME.HEIGHT - 80, 26, 'E', 'interact');
     this.makeButton(GAME.WIDTH - 270, GAME.HEIGHT - 150, 26, 'L', 'block');

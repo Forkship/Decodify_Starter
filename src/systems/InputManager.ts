@@ -17,9 +17,9 @@ export type ActionName = 'light' | 'heavy' | 'ability1' | 'ability2' | 'ability3
 const ACTION_KEYS: Record<ActionName, string[]> = {
   light: ['KeyJ'],
   heavy: ['KeyK'],
-  ability1: ['KeyQ'],
-  ability2: ['KeyX'],
-  ability3: ['KeyC'],
+  ability1: ['KeyF'],
+  ability2: ['KeyQ'],
+  ability3: ['KeyX'],
   interact: ['KeyE'],
 };
 const ACTION_BY_CODE = new Map<string, ActionName>(
@@ -89,9 +89,19 @@ class InputManager {
     return this.touch.right || RIGHT_KEYS.some((k) => this.held.has(k));
   }
 
-  /** True while the block button (L or Down) is held. */
+  /** True while the block button (L) is held. */
   get blockHeld(): boolean {
-    return this.touch.block || this.down || BLOCK_KEYS.some((k) => this.held.has(k));
+    return this.touch.block || BLOCK_KEYS.some((k) => this.held.has(k));
+  }
+
+  /** Any captured key or touch button held right now (used to detect idling). */
+  get anyHeld(): boolean {
+    return this.held.size > 0 || Object.values(this.touch).some(Boolean);
+  }
+
+  /** Up / down aim the fireball. */
+  get up(): boolean {
+    return this.held.has('KeyW') || this.held.has('ArrowUp');
   }
 
   get down(): boolean {

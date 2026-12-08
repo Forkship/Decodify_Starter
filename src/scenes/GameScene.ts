@@ -28,6 +28,7 @@ import { input } from '@/systems/InputManager';
 import { LevelManager } from '@/systems/LevelManager';
 import { save } from '@/systems/SaveManager';
 import { TuningPanel } from '@/ui/TuningPanel';
+import { rateRun } from '@/utils/rating';
 import type { LevelDef, RunResult } from '@/types';
 
 export interface WorldGroups {
@@ -81,6 +82,8 @@ export class GameScene extends Phaser.Scene {
   private finished = false;
   private dying = false;
   private tuning?: TuningPanel;
+  /** Last firm footing: where showcase mode puts you back after a fall. */
+  private safe = { x: 0, y: 0 };
   /** Last-seen platform positions, so we can compute their per-frame motion. */
   private platformPrev = new Map<MovingPlatform, { x: number; y: number }>();
 
@@ -137,6 +140,7 @@ export class GameScene extends Phaser.Scene {
       ? { x: respawn.x, y: respawn.y }
       : this.level.tileToWorld(def.playerStart.x, def.playerStart.y);
     this.player = createPlayer(this, spawn.x, spawn.y);
+    this.safe = { x: spawn.x, y: spawn.y };
 
     if (data.mode && data.mode !== 'fresh') this.player.protect(this.time.now, 1500);
 
@@ -190,10 +194,19 @@ export class GameScene extends Phaser.Scene {
 
     if (this.finished || this.dying) return;
 
+    gameState.levelTimeMs += delta;
     this.player.update(time, delta);
     this.carryRiders();
     this.updateInteract();
 
+    const body = this.player.body;
+    if (
+      body.blocked.down &&
+      this.level.isSolidAt(body.left, body.bottom + 4) &&
+      this.level.isSolidAt(body.right, body.bottom + 4)
+    ) {
+      this.safe = { x: this.player.x, y: this.player.y };
+    }
     if (this.player.y > this.level.heightPx + 120) this.killPlayer();
   }
 
@@ -255,6 +268,7 @@ export class GameScene extends Phaser.Scene {
     this.physics.add.overlap(this.player, this.groups.bosses, (_p, object) => {
       const boss = object as Boss;
       if (boss.defeated || !boss.awake) return;
+      this.holdBack(boss.body);
       this.hurtPlayer(boss.x, boss.contactDamage, true);
     });
     this.physics.add.overlap(this.player, this.groups.enemyShots, (_p, object) => {
@@ -302,6 +316,15 @@ export class GameScene extends Phaser.Scene {
     this.input.keyboard?.on('keydown-R', () => {
       if (this.finished || this.dying) return;
       this.scene.restart({ levelId: this.levelDef.id, mode: 'restart' });
+    });
+    let lastToggle = -1;
+    this.input.keyboard?.on('keydown-G', (event: KeyboardEvent) => {
+      // Phaser can replay a keydown when several key events share one frame.
+      if (event.repeat || event.timeStamp === lastToggle) return;
+      lastToggle = event.timeStamp;
+      gameState.showcase = !gameState.showcase;
+      if (gameState.showcase) gameState.levelShowcase = true;
+      bus.emit('toast', { text: gameState.showcase ? 'Showcase mode ON: you cannot die.' : 'Showcase mode OFF.' });
     });
     this.input.keyboard?.on('keydown-BACKTICK', () => {
       if (!this.tuning) this.tuning = new TuningPanel(this);
@@ -363,7 +386,7 @@ export class GameScene extends Phaser.Scene {
    * (a perfect parry also staggers `source`), 'none' = invulnerable or over.
    */
   private hurtPlayer(fromX: number, damage = 1, blockable = true, source?: Enemy): 'hit' | 'blocked' | 'none' {
-    if (this.dying || this.finished) return 'none';
+    if (this.dying || this.finished || gameState.showcase) return 'none';
     const knight = this.player as KnightCat;
     if (blockable && !this.player.isInvulnerable(this.time.now)) {
       const result = knight.tryBlock?.(fromX, this.time.now, damage);
@@ -397,7 +420,24 @@ export class GameScene extends Phaser.Scene {
 
     // The dash passes through; the hit is resolved by the dash hitbox.
     if (knight.isDashing?.()) return;
+    if (knight.isBlocking?.()) {
+      this.holdBack(enemy.body);
+      enemy.repel(enemy.x < player.x ? -1 : 1);
+    }
     this.hurtPlayer(enemy.x, enemy.contactDamage, true, enemy);
+  }
+
+  /** A raised shield is a wall: shove whatever touches it back to its own side. */
+  private holdBack(body: Phaser.Physics.Arcade.Body): void {
+    if (!(this.player as KnightCat).isBlocking?.() || body.immovable) return;
+    const me = this.player.body;
+    const side = body.center.x < me.center.x ? -1 : 1;
+    const x = side < 0 ? me.left - body.width : me.right;
+    // Never shove anything into a wall.
+    if (this.level.isSolidAt(side < 0 ? x : x + body.width, body.center.y)) return;
+    body.position.x = x;
+    body.updateCenter();
+    if (body.velocity.x * side < 0) body.setVelocityX(0);
   }
 
   private handleEnemyShot(shot: Shot): void {
@@ -405,7 +445,7 @@ export class GameScene extends Phaser.Scene {
     const knight = this.player as KnightCat;
     const result = this.hurtPlayer(shot.x, shot.damage);
     if (!shot.piercing) {
-      if (result !== 'none' || knight.isUnstoppable?.(this.time.now)) shot.pop(true);
+      if (result !== 'none' || gameState.showcase || knight.isUnstoppable?.(this.time.now)) shot.pop(true);
     }
   }
 
@@ -536,7 +576,7 @@ export class GameScene extends Phaser.Scene {
     audio.play('complete');
     this.floatText(boss.x, boss.y - 100, `+${souls} souls`, '#9fe8ff');
     bus.emit('toast', { text: `${boss.bossName} is defeated! The exit is open.` });
-    new AbilityOrb(this, boss.x, boss.y - 26, boss.reward);
+    if (boss.reward) new AbilityOrb(this, boss.x, boss.floorLevel - 26, boss.reward);
   }
 
   openShop(greeting: string): void {
@@ -575,13 +615,17 @@ export class GameScene extends Phaser.Scene {
 
   private killPlayer(instant = true): void {
     if (this.dying || this.finished) return;
+    if (gameState.showcase) {
+      this.player.body.reset(this.safe.x, this.safe.y);
+      return;
+    }
     this.dying = true;
     this.prompt?.setVisible(false);
 
     if (instant) gameState.damage(gameState.hp);
     gameState.recordDeath();
     this.player.kill();
-    audio.play('hurt');
+    audio.play('gameover');
     this.cameras.main.shake(160, 0.01);
 
     const banner = this.add
@@ -649,6 +693,7 @@ export class GameScene extends Phaser.Scene {
     save.recordBest(this.levelDef.id, {
       coins: gameState.levelCoins,
       score: gameState.score,
+      timeMs: gameState.levelShowcase ? undefined : Math.round(gameState.levelTimeMs),
     });
 
     const next = nextLevel(this.levelDef.id);
@@ -661,8 +706,20 @@ export class GameScene extends Phaser.Scene {
       hp: gameState.hp,
     });
 
-    this.burst(this.player.x, this.player.y - 24, 0x7ef2d0, 18);
-    this.cameras.main.flash(180, 255, 255, 255);
+    this.burst(this.player.x, this.player.y - 24, 0xb46eff, 18);
+    // Swallowed by the portal.
+    const goal = this.level.goal;
+    if (goal) {
+      this.tweens.add({
+        targets: this.player,
+        x: goal.x,
+        y: goal.y - 48,
+        scale: 0,
+        angle: 360,
+        duration: 750,
+        ease: 'Cubic.easeIn',
+      });
+    }
 
     this.time.delayedCall(900, () => this.finishRun('complete'));
   }
@@ -674,10 +731,19 @@ export class GameScene extends Phaser.Scene {
     const result: RunResult = {
       outcome,
       levelId: this.levelDef.id,
-      coins: gameState.coins,
+      coins: gameState.levelCoins,
       score: gameState.score,
       hp: gameState.hp,
-      deaths: gameState.deaths,
+      deaths: gameState.levelDeaths,
+      timeMs: gameState.levelTimeMs,
+      showcase: gameState.levelShowcase,
+      rank: rateRun({
+        levelId: this.levelDef.id,
+        timeMs: gameState.levelTimeMs,
+        deaths: gameState.levelDeaths,
+        coins: gameState.levelCoins,
+        coinTotal: this.countObjects('coin'),
+      }),
       crystals: gameState.levelCrystals,
       crystalTotal: this.countObjects('crystal') + this.coreTotal,
     };

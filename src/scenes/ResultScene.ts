@@ -5,6 +5,7 @@ import { bus } from '@/core/EventBus';
 import { getLevel, nextLevel } from '@/levels/worlds';
 import { gameState } from '@/systems/GameState';
 import { save } from '@/systems/SaveManager';
+import { formatTime } from '@/utils/rating';
 import { Button } from '@/ui/Button';
 import type { RunResult } from '@/types';
 
@@ -67,6 +68,7 @@ export class ResultScene extends Phaser.Scene {
         : [];
     const lines = complete
       ? [
+          `Time              ${formatTime(data.timeMs ?? 0)}`,
           `Coins collected   ${data.coins}`,
           ...crystalLine,
           `Score             ${data.score}`,
@@ -75,22 +77,53 @@ export class ResultScene extends Phaser.Scene {
       : [`Coins collected   ${data.coins}`, `Score             ${data.score}`];
 
     this.add
-      .text(GAME.WIDTH / 2, 236, lines.join('\n'), {
+      .text(GAME.WIDTH / 2, 206, lines.join('\n'), {
         fontFamily: GAME.MONO,
         fontSize: '17px',
         color: '#dbe7ff',
-        align: 'center',
+        align: 'left',
         lineSpacing: 8,
       })
       .setOrigin(0.5, 0)
       .setDepth(DEPTH.overlay);
+
+    if (complete && data.rank) {
+      const colors: Record<string, string> = { S: '#ffd166', A: '#7ef2d0', B: '#9ee8ff', C: '#d9c8ff' };
+      const x = GAME.WIDTH - 160;
+      this.add
+        .text(x, 206, data.showcase ? 'RATING (showcase)' : 'RATING', {
+          fontFamily: GAME.MONO,
+          fontSize: '15px',
+          color: '#c9d6e8',
+        })
+        .setOrigin(0.5)
+        .setDepth(DEPTH.overlay);
+      const letter = this.add
+        .text(x, 285, data.rank, {
+          fontFamily: GAME.FONT,
+          fontSize: '120px',
+          fontStyle: 'bold',
+          color: colors[data.rank] ?? '#ffffff',
+          stroke: '#0b1220',
+          strokeThickness: 12,
+        })
+        .setOrigin(0.5)
+        .setDepth(DEPTH.overlay);
+      this.tweens.add({
+        targets: letter,
+        scale: { from: 2.4, to: 1 },
+        alpha: { from: 0, to: 1 },
+        duration: 420,
+        ease: 'Back.easeOut',
+      });
+    }
 
     if (complete && best) {
       this.add
         .text(
           GAME.WIDTH / 2,
           356,
-          `best on this level   ${best.coins} coins  ·  ${best.score} pts`,
+          `best on this level   ${best.coins} coins  ·  ${best.score} pts${best.timeMs ? `  ·  ${formatTime(best.timeMs)}` : ''}`,
           {
             fontFamily: GAME.MONO,
             fontSize: '13px',
