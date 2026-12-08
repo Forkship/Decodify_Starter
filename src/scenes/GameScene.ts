@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { DEPTH, GAME, SCENES } from '@/config/game';
+import { DEPTH, GAME, SCENES, UI } from '@/config/game';
 import { TUNING } from '@/config/physics';
 import { resolveTheme } from '@/config/theme';
 import { createBackground } from '@/core/background';
@@ -12,7 +12,7 @@ import type { Bolt } from '@/entities/Bolt';
 import type { Coin } from '@/entities/Coin';
 import type { Secret } from '@/entities/Secret';
 import { levelStats } from '@/utils/levelStats';
-import { oracle } from '@/ai/oracle';
+import { oracle, type OracleHint } from '@/ai/oracle';
 import { computeRank, defaultParMs } from '@/systems/rank';
 import type { CorruptionWave } from '@/entities/CorruptionWave';
 import type { Firewall } from '@/entities/Firewall';
@@ -359,7 +359,7 @@ export class GameScene extends Phaser.Scene {
     sfx.play('checkpoint');
     this.burst(beacon.x, beacon.y - 52, 0x5cf2ff, 12);
     bus.emit('checkpoint:reached', { id: beacon.uid });
-    bus.emit('toast', { text: 'Relay online — checkpoint saved' });
+    bus.emit('toast', { text: 'Relay online — checkpoint saved', color: UI.lime });
   }
 
   private handleSpring(spring: Spring): void {
@@ -470,13 +470,26 @@ export class GameScene extends Phaser.Scene {
    * replace it moments later. Nothing here ever blocks the game.
    */
   private consultOracle(levelId: string): void {
-    const show = (hint: { text: string; source: 'offline' | 'ai' }) => {
-      if (gameState.currentLevelId !== levelId || this.finished) return;
+    const deaths = gameState.deaths;
+    let latest: OracleHint | null = null;
+    let hudReady = false;
+    const show = (hint: OracleHint) => {
+      // Stale: another death (and another consult) happened, or the level ended.
+      if (gameState.currentLevelId !== levelId || gameState.deaths !== deaths) return;
+      if (this.finished) return;
       bus.emit('oracle:hint', { text: hint.text, source: hint.source });
     };
-    const hint = oracle.hintFor(levelId, gameState.deathLog, show);
-    // The HUD is launched this frame; give it a moment to subscribe.
-    if (hint) this.time.delayedCall(350, () => show(hint));
+    latest = oracle.hintFor(levelId, gameState.deathLog, (upgrade) => {
+      latest = upgrade;
+      if (hudReady) show(upgrade);
+    });
+    if (!latest) return;
+    // The HUD is launched this frame; give it a moment to subscribe. By then
+    // a fast AI reply may already have replaced the offline text.
+    this.time.delayedCall(350, () => {
+      hudReady = true;
+      if (latest) show(latest);
+    });
   }
 
   /** Pause unless the level is ending or the player is mid-death. Used by the HUD button too. */

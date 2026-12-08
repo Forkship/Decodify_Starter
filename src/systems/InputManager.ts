@@ -28,8 +28,10 @@ class InputManager {
   }
 
   private onKeyDown = (event: KeyboardEvent): void => {
+    // No preventDefault here: Phaser ignores key events that are already
+    // default-prevented, which silently broke arrow keys and Space in every
+    // menu. Page scrolling is blocked by Phaser's own key capture (main.ts).
     if (CAPTURED.has(event.code)) {
-      event.preventDefault();
       if (event.repeat) return;
       this.held.add(event.code);
       if (JUMP_KEYS.includes(event.code)) this.jumpQueued = true;
@@ -39,7 +41,6 @@ class InputManager {
 
   private onKeyUp = (event: KeyboardEvent): void => {
     if (CAPTURED.has(event.code)) {
-      event.preventDefault();
       this.held.delete(event.code);
     }
   };

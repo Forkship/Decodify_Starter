@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { DEPTH, GAME, SCENES, UI } from '@/config/game';
+import { DEPTH, GAME, HUD_BAR_HEIGHT, SCENES, UI } from '@/config/game';
 import { bus } from '@/core/EventBus';
 import { TEX } from '@/core/textures';
 import { getLevel } from '@/levels/worlds';
@@ -8,6 +8,9 @@ import { TouchControls } from '@/ui/TouchControls';
 import { formatTime } from '@/utils/format';
 import { levelStats } from '@/utils/levelStats';
 import type { GameScene } from '@/scenes/GameScene';
+
+/** Solid backing for the DASH / PHASE chips, so world effects never show through. */
+const CHIP = { backgroundColor: '#070a1c', padding: { x: 6, y: 3 } } as const;
 
 /**
  * Heads-up display, running as a parallel scene above the game.
@@ -41,7 +44,7 @@ export class HudScene extends Phaser.Scene {
     if (data.intro && level) this.time.delayedCall(0, () => this.introBanner(level.id, level.name));
 
     this.add
-      .rectangle(0, 0, GAME.WIDTH, 54, 0x070a1c, 0.72)
+      .rectangle(0, 0, GAME.WIDTH, HUD_BAR_HEIGHT, 0x070a1c, 0.72)
       .setOrigin(0)
       .setScrollFactor(0)
       .setDepth(DEPTH.hud - 1);
@@ -98,8 +101,9 @@ export class HudScene extends Phaser.Scene {
       .text(GAME.WIDTH / 2, 104, '', {
         fontFamily: GAME.FONT,
         fontSize: '16px',
+        fontStyle: 'bold',
         color: '#ffffff',
-        backgroundColor: '#070a1ce6',
+        backgroundColor: '#070a1cf2',
         padding: { x: 14, y: 8 },
         align: 'center',
         wordWrap: { width: 620 },
@@ -109,12 +113,13 @@ export class HudScene extends Phaser.Scene {
       .setAlpha(0);
 
     this.dashText = this.add
-      .text(20, 64, '', { fontFamily: GAME.MONO, fontSize: '13px', color: UI.cyan })
+      .text(20, 64, '', { fontFamily: GAME.MONO, fontSize: '13px', color: UI.cyan, ...CHIP })
       .setDepth(DEPTH.hud)
       .setShadow(0, 1, '#000000', 2);
     this.phaseText = this.add
-      .text(124, 64, '', { fontFamily: GAME.MONO, fontSize: '13px', color: UI.cyan })
+      .text(124, 64, '', { fontFamily: GAME.MONO, fontSize: '13px', color: UI.cyan, ...CHIP })
       .setDepth(DEPTH.hud)
+      .setVisible(false)
       .setShadow(0, 1, '#000000', 2);
     this.showDash(1);
     const game = this.scene.get(SCENES.GAME) as GameScene | null;
@@ -128,7 +133,7 @@ export class HudScene extends Phaser.Scene {
       bus.on('score:changed', () => this.refreshStats()),
       bus.on('lives:changed', () => this.refreshStats()),
       bus.on('player:died', () => this.refreshStats()),
-      bus.on('toast', ({ text }) => this.showToast(text)),
+      bus.on('toast', ({ text, color }) => this.showToast(text, color)),
       bus.on('oracle:hint', ({ text, source }) =>
         this.showToast(`◈ ORACLE${source === 'ai' ? '·AI' : ''}  ${text}`, UI.magenta),
       ),
@@ -136,9 +141,30 @@ export class HudScene extends Phaser.Scene {
       bus.on('phase:changed', ({ phase }) => this.showPhase(phase)),
     );
 
-    if (level?.hint) {
+    // The level hint only on a fresh start; after a respawn the toast belongs to ORACLE.
+    if (data.intro && level?.hint) {
       this.time.delayedCall(400, () => this.showToast(level.hint ?? ''));
     }
+
+    // Hide the toast while the pause menu is open, so it never overlaps
+    // "SIGNAL PAUSED"; bring it back on resume if it was still showing.
+    const gameScene = this.scene.get(SCENES.GAME);
+    const hideToast = (): void => {
+      this.toast.setVisible(false);
+      this.tweens.pauseAll();
+      this.time.paused = true;
+    };
+    const showToast = (): void => {
+      this.toast.setVisible(true);
+      this.tweens.resumeAll();
+      this.time.paused = false;
+    };
+    gameScene.events.on('pause', hideToast);
+    gameScene.events.on('resume', showToast);
+    this.unsubscribers.push(() => {
+      gameScene.events.off('pause', hideToast);
+      gameScene.events.off('resume', showToast);
+    });
 
     if (typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches) {
       this.touch = new TouchControls(this);
@@ -173,6 +199,7 @@ export class HudScene extends Phaser.Scene {
 
   private showPhase(phase: 'A' | 'B'): void {
     this.phaseText
+      .setVisible(true)
       .setText(phase === 'A' ? 'PHASE A ▲' : 'PHASE B ●')
       .setColor(phase === 'A' ? UI.cyan : UI.magenta);
     this.tweens.killTweensOf(this.phaseText);
@@ -180,12 +207,12 @@ export class HudScene extends Phaser.Scene {
     this.tweens.add({ targets: this.phaseText, scale: 1, duration: 160 });
   }
 
-  private showToast(text: string, color = '#ffffff'): void {
+  private showToast(text: string, color: string = '#ffffff'): void {
     // Cancel the previous toast's pending fade-out, or it would hide this one early.
     this.toastTimer?.remove(false);
     this.toastTimer = undefined;
     this.tweens.killTweensOf(this.toast);
-    this.toast.setText(text).setColor(color).setAlpha(0);
+    this.toast.setText(text).setColor(color).setShadow(0, 0, '#000000', 4, false, true).setAlpha(0);
     if (!text) return;
 
     this.tweens.add({

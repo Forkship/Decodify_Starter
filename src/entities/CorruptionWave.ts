@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { DEPTH } from '@/config/game';
+import { DEPTH, HUD_BAR_HEIGHT } from '@/config/game';
 import { waveEdgeX, type WaveConfig } from '@/systems/hazardLogic';
 import type { GameScene } from '@/scenes/GameScene';
 
@@ -55,22 +55,27 @@ export class CorruptionWave extends Phaser.GameObjects.Graphics {
     const left = Math.max(0, cam.scrollX - 20);
     const edge = this.edgeX;
     if (edge <= left) return;
+    // Start below the HUD strip so the static never bleeds through the shards /
+    // score bar. The kill check uses edgeX only, so this is purely visual.
+    const top = Math.max(0, cam.scrollY + HUD_BAR_HEIGHT / cam.zoom);
+    const bottom = Math.max(top, this.heightPx);
+    const span = bottom - top;
 
     this.seed = 1 + (Math.floor(this.elapsed / 60) % 997);
 
     this.fillStyle(BODY, 0.92);
-    this.fillRect(left, 0, edge - left, this.heightPx);
+    this.fillRect(left, top, edge - left, span);
 
     // Static noise inside the wall.
     for (let i = 0; i < 40; i++) {
-      const y = this.rand() * this.heightPx;
+      const y = top + this.rand() * span;
       const x = left + this.rand() * (edge - left);
       this.fillStyle(this.rand() < 0.5 ? EDGE : 0xffffff, 0.12 + this.rand() * 0.2);
       this.fillRect(x, y, 6 + this.rand() * 40, 2);
     }
 
     // Jagged, glitching leading edge.
-    for (let y = 0; y < this.heightPx; y += 8) {
+    for (let y = top; y < bottom; y += 8) {
       const reach = 4 + this.rand() * 22;
       this.fillStyle(EDGE, 0.85);
       this.fillRect(edge - 2, y, reach, 6);
@@ -83,7 +88,7 @@ export class CorruptionWave extends Phaser.GameObjects.Graphics {
       // Gathering: a pulsing line where the wave will start.
       const pulse = 0.4 + 0.4 * Math.sin(this.elapsed / 90);
       this.fillStyle(EDGE, pulse);
-      this.fillRect(edge, 0, 3, this.heightPx);
+      this.fillRect(edge, top, 3, span);
     }
   }
 }

@@ -6,6 +6,8 @@ export interface ButtonOptions {
   width?: number;
   height?: number;
   primary?: boolean;
+  /** Draw order inside the scene. Overlays pass DEPTH.overlay so the button sits above their backdrop. */
+  depth?: number;
   onClick: () => void;
 }
 
@@ -55,6 +57,7 @@ export class Button extends Phaser.GameObjects.Container {
       options.onClick();
     });
 
+    if (options.depth !== undefined) this.setDepth(options.depth);
     scene.add.existing(this);
   }
 

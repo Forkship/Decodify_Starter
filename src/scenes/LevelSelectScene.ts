@@ -11,10 +11,10 @@ import { formatTime, gridPositions } from '@/utils/format';
 import { levelStats } from '@/utils/levelStats';
 import type { LevelDef } from '@/types';
 
-const CARD_W = 200;
+const CARD_W = 172;
 const CARD_H = 124;
-const CARD_GAP = 22;
-const CARDS_PER_ROW = 4;
+const CARD_GAP = 14;
+const CARDS_PER_ROW = 5;
 
 interface Card {
   level: LevelDef;
@@ -35,10 +35,10 @@ export class LevelSelectScene extends Phaser.Scene {
     super(SCENES.LEVEL_SELECT);
   }
 
-  create(): void {
+  create(data?: { selected?: number }): void {
     sfx.stopMusic();
-    // Scene instances are reused: `scene.restart()` (the U shortcut) must not
-    // keep the destroyed cards from the previous run.
+    // Scene instances are reused: `scene.restart()` (the U / G shortcuts) must
+    // not keep the destroyed cards from the previous run.
     this.cards = [];
     this.selected = 0;
 
@@ -101,24 +101,25 @@ export class LevelSelectScene extends Phaser.Scene {
       )
       .setOrigin(0.5);
 
-    this.select(0);
+    // U and G rebuild the screen; keep the card the player had highlighted.
+    this.select(data?.selected ?? 0);
 
     this.input.keyboard?.on('keydown-LEFT', () => this.move(-1));
     this.input.keyboard?.on('keydown-RIGHT', () => this.move(1));
-    this.input.keyboard?.on('keydown-UP', () => this.move(-CARDS_PER_ROW));
-    this.input.keyboard?.on('keydown-DOWN', () => this.move(CARDS_PER_ROW));
+    this.input.keyboard?.on('keydown-UP', () => this.moveRow(-1));
+    this.input.keyboard?.on('keydown-DOWN', () => this.moveRow(1));
     this.input.keyboard?.on('keydown-ENTER', () => this.startSelected());
     this.input.keyboard?.on('keydown-SPACE', () => this.startSelected());
     this.input.keyboard?.on('keydown-U', () => {
       save.unlockAll(WORLDS.flatMap((w) => w.levels.map((l) => l.id)));
-      this.scene.restart();
+      this.scene.restart({ selected: this.selected });
     });
     this.input.keyboard?.on('keydown-ESC', () => this.scene.start(SCENES.TITLE));
     this.input.keyboard?.on('keydown-G', () => {
       // Reroll the Glitch Room from a fresh random seed (offline generator).
       setGlitchRoom(generateRoom(Math.floor(Math.random() * 1e9)), 'seed');
       sfx.play('phase');
-      this.scene.restart();
+      this.scene.restart({ selected: this.selected });
     });
     this.input.keyboard?.on('keydown', (event: KeyboardEvent) => {
       const match = /^Digit([1-9])$/.exec(event.code);
@@ -213,11 +214,37 @@ export class LevelSelectScene extends Phaser.Scene {
     });
   }
 
+  /** Left/right: step through every card, wrapping around. */
   private move(delta: number): void {
-    const target = this.selected + delta;
-    // Left/right wrap around; up/down stop at the first/last row.
-    if (Math.abs(delta) > 1 && (target < 0 || target >= this.cards.length)) return;
-    this.select(target);
+    this.select(this.selected + delta);
+    sfx.play('select');
+  }
+
+  /**
+   * Up/down: jump to the nearest card on the row above/below, by on-screen
+   * position. Rows belong to different worlds and can hold different numbers
+   * of cards (World 1 has five, the Glitch Room one), so index arithmetic
+   * would miss. Stops at the first/last row.
+   */
+  private moveRow(direction: 1 | -1): void {
+    const current = this.cards[this.selected];
+    if (!current) return;
+    const { x, y } = current.container;
+    let best = -1;
+    let bestRowGap = Infinity;
+    let bestDx = Infinity;
+    this.cards.forEach((card, i) => {
+      const rowGap = (card.container.y - y) * direction;
+      if (rowGap <= 1) return;
+      const dx = Math.abs(card.container.x - x);
+      if (rowGap < bestRowGap - 1 || (Math.abs(rowGap - bestRowGap) <= 1 && dx < bestDx)) {
+        best = i;
+        bestRowGap = rowGap;
+        bestDx = dx;
+      }
+    });
+    if (best < 0) return;
+    this.select(best);
     sfx.play('select');
   }
 

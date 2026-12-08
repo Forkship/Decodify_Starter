@@ -12,6 +12,9 @@ export const GAME = {
   MONO: 'ui-monospace, "Cascadia Mono", Menlo, monospace',
 } as const;
 
+/** Height of the top HUD strip, in screen pixels. World effects stay below it. */
+export const HUD_BAR_HEIGHT = 54;
+
 /** Draw order. Higher numbers render on top. */
 export const DEPTH = {
   background: -100,

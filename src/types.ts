@@ -92,7 +92,7 @@ export interface GameEvents {
   };
   'level:complete': { levelId: string; coins: number; score: number; lives: number };
   'game:over': { levelId: string; coins: number; score: number };
-  toast: { text: string };
+  toast: { text: string; color?: string };
   'tuning:changed': { key: string; value: number };
   'checkpoint:reached': { id: number };
   'player:died': { cause: DeathCause; deaths: number };

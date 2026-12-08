@@ -50,6 +50,18 @@ const config: Phaser.Types.Core.GameConfig = {
 
 const game = new Phaser.Game(config);
 
+// Re-fit and re-centre the canvas whenever the window or the on-screen
+// viewport changes size (desktop resize, mobile rotation, URL bar show/hide).
+const refitCanvas = (): void => {
+  game.scale.refresh();
+};
+window.addEventListener('resize', refitCanvas);
+window.addEventListener('orientationchange', refitCanvas);
+window.visualViewport?.addEventListener('resize', refitCanvas);
+// Stop arrows / Space from scrolling the page. Phaser prevents the default
+// *after* its scenes have seen the key, so menus still get keydown-LEFT etc.
+game.input.keyboard?.addCapture('UP,DOWN,LEFT,RIGHT,SPACE');
+
 // Synth SFX unlock on the first gesture; `M` mutes anywhere in the game.
 // AI-designed Glitch Room. Only runs when a gateway is configured; otherwise
 // aiRoom() resolves null at once and the seeded room built at load time stays.
