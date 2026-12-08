@@ -36,6 +36,18 @@ export function createBackground(scene: Phaser.Scene, theme: Theme, widthPx: num
     near.fillEllipse(x, GAME.HEIGHT + 18, 420, 210);
   }
 
+  // Mangrove silhouettes and roots along the fictional riverbank.
+  const trees = scene.add.graphics().setScrollFactor(0.35).setDepth(DEPTH.hills + 2);
+  trees.fillStyle(0x173e3b, 0.55);
+  for (let x = 100; x < widthPx * 0.35 + GAME.WIDTH; x += 230) {
+    trees.fillRect(x, GAME.HEIGHT - 145, 12, 110);
+    trees.fillEllipse(x + 6, GAME.HEIGHT - 150, 100, 65);
+    trees.fillEllipse(x - 28, GAME.HEIGHT - 135, 60, 44);
+    trees.lineStyle(4, 0x173e3b, 0.55);
+    trees.lineBetween(x + 5, GAME.HEIGHT - 50, x - 18, GAME.HEIGHT - 22);
+    trees.lineBetween(x + 5, GAME.HEIGHT - 50, x + 30, GAME.HEIGHT - 22);
+  }
+
   const cloudWidth = widthPx * 0.1 + GAME.WIDTH;
   const clouds = scene.add.graphics().setScrollFactor(0.1).setDepth(DEPTH.clouds);
   clouds.fillStyle(theme.cloud, 0.75);

@@ -1,3 +1,4 @@
+import { TEX } from '@/core/textures';
 import { GAME } from '@/config/game';
 import { MovingPlatform } from '@/entities/MovingPlatform';
 import type { GameScene } from '@/scenes/GameScene';
@@ -6,6 +7,7 @@ import type { GameScene } from '@/scenes/GameScene';
 export class JowarFerry extends MovingPlatform {
   constructor(scene: GameScene, x: number, y: number, dx: number) {
     super(scene, x, y);
+    this.setTexture(TEX.ferry);
     const label = scene.add.text(x, y - 30, 'BOARD', {
       fontFamily: GAME.FONT, fontSize: '12px', color: '#f8e9cc', backgroundColor: '#102a38',
     }).setOrigin(0.5).setDepth(16);

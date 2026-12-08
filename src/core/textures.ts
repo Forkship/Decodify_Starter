@@ -22,6 +22,7 @@ export const TEX = {
   spring: 'spring',
   spike: 'spike',
   platform: 'platform',
+  ferry: 'jowar-ferry',
   particle: 'particle',
   tileGrass: 'tile-grass',
   tileDirt: 'tile-dirt',
@@ -187,6 +188,16 @@ function drawPlatform(ctx: Ctx): void {
   });
 }
 
+/** A small painted river ferry, drawn locally with no external assets. */
+function drawFerry(ctx: Ctx): void {
+  ctx.clearRect(0, 0, 96, 24);
+  ctx.fillStyle = '#533a2d';
+  ctx.beginPath(); ctx.moveTo(0, 5); ctx.lineTo(96, 5); ctx.lineTo(85, 22); ctx.lineTo(12, 22); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#e8b982'; ctx.fillRect(4, 4, 88, 5);
+  ctx.fillStyle = '#d36b5a'; ctx.fillRect(15, 11, 66, 4);
+  ctx.fillStyle = '#f8e9cc'; [22, 48, 74].forEach(x => ctx.fillRect(x, 11, 7, 4));
+}
+
 /* ------------------------------------------------------------------- items */
 
 function drawCoin(ctx: Ctx): void {
@@ -312,9 +323,9 @@ function drawWalker(ctx: Ctx): void {
 
 function drawHero(ctx: Ctx): void {
   const ink = '#241a12';
-  const body = '#f7a83c';
-  const bodyDark = '#d9842a';
-  const scarf = '#ef476f';
+  const body = '#e8b982';
+  const bodyDark = '#9d6542';
+  const scarf = '#3f796d';
   const shoe = '#2c2f3a';
 
   const drawFrame = (index: number) => {
@@ -436,6 +447,7 @@ export function createGameTextures(scene: Phaser.Scene): void {
   makeCanvas(scene, TEX.spike, 32, 32, drawSpike);
   makeCanvas(scene, TEX.spring, 32, 32, drawSpring);
   makeCanvas(scene, TEX.platform, 96, 24, drawPlatform);
+  makeCanvas(scene, TEX.ferry, 96, 24, drawFerry);
   makeCanvas(scene, TEX.coin, 24, 24, drawCoin);
   makeCanvas(scene, TEX.goal, 32, 96, drawGoal);
   makeCanvas(scene, TEX.npc, 32, 32, drawNpc);

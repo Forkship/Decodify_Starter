@@ -8,7 +8,7 @@ Four levels, three lives, coins, stompable enemies, springs, moving platforms, N
 
 A student races to the last ferry through a fictional Bangladesh-inspired setting. Four registered stages: **Village Run**, **Bazaar Rush**, **Rupsha Crossing**, and **Final Escape**. The original Jowar Ferry pauses at both docks: gold means board, coral warns of departure, and the boat returns if missed. The game uses locally written Banglish dialogue and procedural starter art. No geographical accuracy is claimed.
 
-The original two stages retain their starter layouts; the two crossings and ferry are new. Art uses the starter's procedural canvas assets with a revised river palette. Starter code and example assets are credited to the Decodify Starter authors; new level designs, ferry behavior and dialogue were developed for this fork with AI assistance. No external audio or other new asset is bundled; the game remains silent.
+The original two stages retain their starter layouts; the two crossings and ferry are new. Art uses the starter's procedural canvas assets with a revised river palette. Starter code and example assets are credited to the Decodify Starter authors; new level designs, ferry behavior and dialogue were developed for this fork with AI assistance. The ferry and mangrove silhouettes are drawn procedurally. Short original sounds are synthesized locally; press **M** during play to mute or unmute them.
 
 The game is fully offline. The optional starter AI client is unused by gameplay; no runtime AI guide or endpoint has been configured or verified. See `docs/AI.md` if developing an optional gateway separately. Never put credentials in browser-exposed variables.
 
@@ -40,9 +40,10 @@ The game must remain named **Decodify** across the title screen, browser tab (`i
 | Restart level | `R` |
 | Unlock all levels (Level Select) | `U` |
 | Tuning panel | `~` (backtick) |
+| Toggle sound | `M` |
 | Erase saved progress | `R` twice on the title screen |
 
-Touch devices get on-screen controls automatically. The base game ships silent on purpose; adding sound and music is [Challenge 11](docs/CHALLENGES.md#challenge-11--give-it-a-voice).
+Touch devices get on-screen controls automatically. Short synthesized effects play for jumps, coins, damage and completion; press **M** to mute or unmute.
 
 ## Hackathon rules and judging
 
@@ -135,3 +136,7 @@ Run `npm run check` before submitting. It verifies that the `Decodify` name is i
 ## Note for organizers and judges
 
 Read [docs/Decodify_Problem_Statement.pdf](docs/Decodify_Problem_Statement.pdf) and [docs/CHALLENGES.md](docs/CHALLENGES.md) before kickoff. On Level Select, press **`U`** to unlock every level in a team's build immediately so you can reach custom levels in seconds.
+
+## Validation and remaining playtesting
+
+On this branch, `npm run check` passed level validation, TypeScript, 27 unit tests and the production build. The three Playwright smoke tests passed using the installed system Chromium via a temporary local configuration; they cover boot, first-level completion/unlock, and boarding, riding and returning on the Jowar Ferry. Browser automation also opened all four stages and triggered their goals. Those goal checks used a shortcut, so a continuous, unaided playthrough of every stage is still needed before submission. The production build reports a large-bundle warning. The optional AI client is not connected to gameplay or tested with a live service.
