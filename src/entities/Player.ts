@@ -39,6 +39,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   private jumpCutDone = true;
   private invulnUntil = 0;
   private facing = 1;
+  private streamPushX = 0;
+  private streamCap = 0;
 
   constructor(scene: Phaser.Scene, x: number, y: number, spec: PlayerSpec) {
     super(scene, x, y, spec.texture, spec.anims.idle[0] ?? 0);
@@ -63,14 +65,36 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     return time < this.invulnUntil;
   }
 
+  /** Record active environmental stream direction and speed cap for the current step. */
+  markStreamFrame(dx: number, maxSpeed: number): void {
+    if (dx !== 0) this.streamPushX += dx;
+    if (maxSpeed > 0) {
+      this.streamCap = this.streamCap > 0 ? Math.min(this.streamCap, maxSpeed) : maxSpeed;
+    }
+  }
+
+  protected clearStreamPushX(): void {
+    this.streamPushX = 0;
+    this.streamCap = 0;
+  }
+
   override update(time: number, delta: number): void {
-    if (this.dead) return;
+    if (this.dead) {
+      this.clearStreamPushX();
+      return;
+    }
 
     const dt = Math.min(delta, 40) / 1000;
     const onGround = this.body.blocked.down;
+    const streamDirX = Math.sign(this.streamPushX);
+    const activeCap = this.streamCap;
+    this.clearStreamPushX();
 
     // Terminal velocity is enforced here so the tuning panel can change it.
-    this.body.setMaxVelocity(TUNING.maxRun * 2.2, TUNING.maxFall);
+    this.body.setMaxVelocity(
+      TUNING.maxRun * 2.2,
+      activeCap > 0 ? activeCap : TUNING.maxFall,
+    );
 
     // --- coyote time + jump buffer -------------------------------------
     this.coyote = onGround ? TUNING.coyoteMs : Math.max(0, this.coyote - delta);
@@ -81,7 +105,12 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     const dir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
     const target = dir * TUNING.maxRun;
     const accel = onGround ? (dir !== 0 ? TUNING.runAccel : TUNING.runDecel) : TUNING.airAccel;
-    this.body.setVelocityX(approach(this.body.velocity.x, target, accel * dt));
+    const ridingStreamIdle = dir === 0 && streamDirX !== 0;
+    const tailwindOverspeed =
+      dir !== 0 && dir === streamDirX && this.body.velocity.x * dir > TUNING.maxRun;
+    if (!ridingStreamIdle && !tailwindOverspeed) {
+      this.body.setVelocityX(approach(this.body.velocity.x, target, accel * dt));
+    }
 
     if (dir !== 0) {
       this.facing = dir;
@@ -169,6 +198,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.jumpCutDone = true;
     this.coyote = 0;
     this.buffer = 0;
+    this.clearStreamPushX();
     this.setFlipX(this.facing < 0);
   }
 
@@ -192,6 +222,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   kill(): void {
     if (this.dead) return;
     this.dead = true;
+    this.clearStreamPushX();
     this.body.checkCollision.none = true;
     this.body.setVelocity(0, -260);
     this.body.setAllowGravity(true);

@@ -56,6 +56,7 @@ class AirDashPlayer extends Player {
   override update(time: number, delta: number): void {
     if (this.dead) {
       this.dash = cancelDash(this.dash);
+      this.clearStreamPushX();
       return;
     }
 
@@ -89,6 +90,7 @@ class AirDashPlayer extends Player {
         this.trailCooldownMs = 28;
         this.spawnAfterimage();
       }
+      this.clearStreamPushX();
       return;
     }
 

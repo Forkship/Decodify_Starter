@@ -8,6 +8,7 @@ import { MovingPlatform } from '@/entities/MovingPlatform';
 import { Npc } from '@/entities/Npc';
 import { Portal } from '@/entities/Portal';
 import { TerminalSwitch } from '@/entities/TerminalSwitch';
+import { ZoneStream } from '@/entities/ZoneStream';
 import { Glitch } from '@/entities/enemies/Glitch';
 import { Walker } from '@/entities/enemies/Walker';
 
@@ -97,6 +98,16 @@ registerEntity('portal', (scene, spec) => {
 });
 
 registerEntity('pickup.dashcrystal', (scene, spec) => new DashCrystal(scene, spec.x, spec.y));
+
+registerEntity('zone.stream', (scene, spec) => {
+  return new ZoneStream(scene, spec.x, spec.y, {
+    w: spec.w,
+    h: spec.h,
+    dx: spec.dx,
+    dy: spec.dy,
+    force: spec.force,
+  });
+});
 
 /**
  * A second NPC type. Copy this pattern for your own characters.

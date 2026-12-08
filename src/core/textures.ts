@@ -20,6 +20,7 @@ export const TEX = {
   npc: 'npc',
   coin: 'coin',
   dashCrystal: 'dash-crystal',
+  streamChevron: 'stream-chevron',
   goal: 'goal',
   portal: 'portal',
   spring: 'spring',
@@ -403,6 +404,47 @@ function drawDashCrystal(ctx: Ctx): void {
   drawFacet(24, true);
 }
 
+function drawStreamChevron(ctx: Ctx): void {
+  ctx.clearRect(0, 0, 32, 32);
+
+  const traceChevrons = () => {
+    ctx.beginPath();
+    ctx.moveTo(8, 9);
+    ctx.lineTo(15, 16);
+    ctx.lineTo(8, 23);
+    ctx.moveTo(16, 7);
+    ctx.lineTo(24, 16);
+    ctx.lineTo(16, 25);
+  };
+
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+
+  // Soft outer cyan halo
+  ctx.strokeStyle = 'rgba(56, 189, 248, 0.38)';
+  ctx.lineWidth = 5;
+  traceChevrons();
+  ctx.stroke();
+
+  // Core mint-cyan chevrons
+  ctx.strokeStyle = '#7ef2d0';
+  ctx.lineWidth = 2.5;
+  traceChevrons();
+  ctx.stroke();
+
+  // Crisp bright highlight on lead edge
+  ctx.strokeStyle = '#e0fbfc';
+  ctx.lineWidth = 1.25;
+  ctx.beginPath();
+  ctx.moveTo(16, 7);
+  ctx.lineTo(24, 16);
+  ctx.lineTo(16, 25);
+  ctx.stroke();
+
+  ctx.restore();
+}
+
 function drawGoal(ctx: Ctx): void {
   ctx.clearRect(0, 0, 32, 96);
   // pole
@@ -737,6 +779,7 @@ export function createGameTextures(scene: Phaser.Scene): void {
   makeCanvas(scene, TEX.firewall, 64, 32, drawFirewall);
   makeCanvas(scene, TEX.coin, 24, 24, drawCoin);
   makeCanvas(scene, TEX.dashCrystal, 48, 24, drawDashCrystal);
+  makeCanvas(scene, TEX.streamChevron, 32, 32, drawStreamChevron);
   makeCanvas(scene, TEX.goal, 32, 96, drawGoal);
   makeCanvas(scene, TEX.portal, 64, 48, drawPortal);
   makeCanvas(scene, TEX.npc, 32, 32, drawNpc);
