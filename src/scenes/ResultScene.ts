@@ -11,6 +11,14 @@ import type { RunResult } from '@/types';
 /** End-of-level / game-over screen. */
 export class ResultScene extends Phaser.Scene {
   private result!: RunResult;
+  private countdownEvent?: Phaser.Time.TimerEvent;
+  private exitEvent?: Phaser.Time.TimerEvent;
+  private leaving = false;
+  private countdownValue = 9;
+  private headingText?: Phaser.GameObjects.Text;
+  private countdownText?: Phaser.GameObjects.Text;
+  private creditsText?: Phaser.GameObjects.Text;
+  private hintText?: Phaser.GameObjects.Text;
 
   constructor() {
     super(SCENES.RESULT);
@@ -18,6 +26,9 @@ export class ResultScene extends Phaser.Scene {
 
   create(data: RunResult): void {
     this.result = data;
+    this.leaving = false;
+    this.countdownValue = 9;
+    this.resetTextRefs();
     const complete = data.outcome === 'complete';
     const level = getLevel(data.levelId);
     const next = nextLevel(data.levelId);
@@ -28,10 +39,12 @@ export class ResultScene extends Phaser.Scene {
       .setOrigin(0)
       .setDepth(DEPTH.background);
 
+    this.events.once('shutdown', () => this.clearTimers());
+
     if (complete) {
       this.createComplete(data, level?.name ?? data.levelId, next?.id, next?.name, best);
     } else {
-      this.createGameOver(data, level?.name ?? data.levelId);
+      this.createGameOver(data);
     }
   }
 
@@ -170,9 +183,14 @@ export class ResultScene extends Phaser.Scene {
     this.input.keyboard?.on('keydown-R', () => this.retry());
   }
 
-  private createGameOver(data: RunResult, levelName: string): void {
-    this.add
-      .text(GAME.WIDTH / 2, 118, 'GAME OVER', {
+  private createGameOver(data: RunResult): void {
+    if (gameState.credits <= 0) {
+      this.showFinalGameOver();
+      return;
+    }
+
+    this.headingText = this.add
+      .text(GAME.WIDTH / 2, 110, 'CONTINUE?', {
         fontFamily: GAME.FONT,
         fontSize: '54px',
         fontStyle: 'bold',
@@ -183,62 +201,148 @@ export class ResultScene extends Phaser.Scene {
       .setOrigin(0.5)
       .setDepth(DEPTH.overlay);
 
-    this.add
-      .text(GAME.WIDTH / 2, 172, levelName, {
+    this.countdownText = this.add
+      .text(GAME.WIDTH / 2, 240, String(this.countdownValue), {
         fontFamily: GAME.FONT,
-        fontSize: '20px',
-        color: '#eaf3ff',
+        fontSize: '120px',
+        fontStyle: 'bold',
+        color: '#ffffff',
+        stroke: '#0b1220',
+        strokeThickness: 10,
       })
       .setOrigin(0.5)
       .setDepth(DEPTH.overlay);
 
-    this.add
-      .text(
-        GAME.WIDTH / 2,
-        236,
-        [`Coins collected   ${data.coins}`, `Score             ${data.score}`].join('\n'),
-        {
-          fontFamily: GAME.MONO,
-          fontSize: '17px',
-          color: '#dbe7ff',
-          align: 'center',
-          lineSpacing: 8,
-        },
-      )
-      .setOrigin(0.5, 0)
+    this.creditsText = this.add
+      .text(GAME.WIDTH / 2, 360, `CREDITS  ${gameState.credits}`, {
+        fontFamily: GAME.MONO,
+        fontSize: '22px',
+        color: '#FFC857',
+      })
+      .setOrigin(0.5)
       .setDepth(DEPTH.overlay);
 
-    new Button(this, GAME.WIDTH / 2, 392, 'Try again', {
-      primary: true,
-      onClick: () => this.retry(),
-    });
-    new Button(this, GAME.WIDTH / 2, 452, 'Level select', { onClick: () => this.toSelect() });
-
-    this.add
-      .text(GAME.WIDTH / 2, GAME.HEIGHT - 26, 'ENTER / ESC  level select      R  retry', {
+    this.hintText = this.add
+      .text(GAME.WIDTH / 2, GAME.HEIGHT - 24, 'ENTER continue    ESC give up', {
         fontFamily: GAME.MONO,
-        fontSize: '12px',
+        fontSize: '14px',
         color: '#c9d6e8',
       })
       .setOrigin(0.5)
       .setDepth(DEPTH.overlay);
 
-    this.input.keyboard?.on('keydown-ENTER', () => this.toSelect());
-    this.input.keyboard?.on('keydown-ESC', () => this.toSelect());
-    this.input.keyboard?.on('keydown-R', () => this.retry());
+    this.countdownEvent = this.time.addEvent({
+      delay: 1000,
+      repeat: 9,
+      callback: () => this.onCountdownTick(),
+    });
+
+    this.input.keyboard?.on('keydown-ENTER', () => this.tryContinue(data.levelId));
+    this.input.keyboard?.on('keydown-R', () => this.tryContinue(data.levelId));
+    this.input.keyboard?.on('keydown-ESC', () => this.giveUp());
+  }
+
+  private onCountdownTick(): void {
+    if (this.leaving) return;
+
+    this.countdownValue -= 1;
+    if (this.countdownText) {
+      this.countdownText.setText(String(Math.max(0, this.countdownValue)));
+      this.countdownText.setScale(1.25);
+      this.tweens.add({
+        targets: this.countdownText,
+        scale: 1,
+        duration: 220,
+        ease: 'Back.easeOut',
+      });
+    }
+
+    if (this.countdownValue <= 0) {
+      this.giveUp();
+    }
+  }
+
+  private tryContinue(levelId: string): void {
+    if (this.leaving) return;
+
+    if (!gameState.useCredit()) {
+      this.giveUp();
+      return;
+    }
+
+    this.clearTimers();
+    this.leaving = true;
+    gameState.continueRun();
+    gameState.startLevel(levelId);
+    this.scene.start(SCENES.GAME, { levelId });
+  }
+
+  private giveUp(): void {
+    if (this.leaving) return;
+    this.clearCountdownOnly();
+    this.showFinalGameOver();
+  }
+
+  private showFinalGameOver(): void {
+    if (this.leaving) return;
+    this.leaving = true;
+
+    if (this.headingText) {
+      this.headingText.setText('GAME OVER').setColor('#ffb4b4');
+    } else {
+      this.headingText = this.add
+        .text(GAME.WIDTH / 2, 110, 'GAME OVER', {
+          fontFamily: GAME.FONT,
+          fontSize: '54px',
+          fontStyle: 'bold',
+          color: '#ffb4b4',
+          stroke: '#0b1220',
+          strokeThickness: 8,
+        })
+        .setOrigin(0.5)
+        .setDepth(DEPTH.overlay);
+    }
+
+    this.countdownText?.setVisible(false);
+    this.creditsText?.setVisible(false);
+    this.hintText?.setVisible(false);
+
+    this.exitEvent = this.time.delayedCall(1200, () => this.toSelect());
+  }
+
+  private resetTextRefs(): void {
+    this.headingText = undefined;
+    this.countdownText = undefined;
+    this.creditsText = undefined;
+    this.hintText = undefined;
+  }
+
+  private clearCountdownOnly(): void {
+    this.countdownEvent?.remove(false);
+    this.countdownEvent = undefined;
+  }
+
+  private clearTimers(): void {
+    this.clearCountdownOnly();
+    this.exitEvent?.remove(false);
+    this.exitEvent = undefined;
+    this.resetTextRefs();
   }
 
   private startNext(levelId: string): void {
+    this.clearTimers();
     gameState.startLevel(levelId);
     this.scene.start(SCENES.GAME, { levelId });
   }
 
   private retry(): void {
+    this.clearTimers();
     gameState.startRun(this.result.levelId);
     this.scene.start(SCENES.GAME, { levelId: this.result.levelId });
   }
 
   private toSelect(): void {
+    this.clearTimers();
     bus.emit('toast', { text: '' });
     gameState.reset();
     this.scene.start(SCENES.LEVEL_SELECT);
