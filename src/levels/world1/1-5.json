@@ -2,7 +2,7 @@
   "id": "1-5",
   "world": 1,
   "name": "Slag Run",
-  "theme": "dusk",
+  "theme": "foundry",
   "playerStart": {
     "x": 2,
     "y": 14

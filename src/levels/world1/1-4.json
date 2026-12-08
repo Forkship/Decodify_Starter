@@ -2,7 +2,7 @@
   "id": "1-4",
   "world": 1,
   "name": "Signal Tower",
-  "theme": "cave",
+  "theme": "foundry",
   "playerStart": {
     "x": 13,
     "y": 14

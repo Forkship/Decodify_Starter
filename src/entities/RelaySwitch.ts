@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { DEPTH, GAME } from '@/config/game';
+import { TEX } from '@/core/textures';
 import { normalizeChannel } from '@/entities/RelayState';
 import type { GameScene } from '@/scenes/GameScene';
 
@@ -10,11 +11,7 @@ const PLACEHOLDER_RELAY_ON = '__placeholder-relay-on';
 
 let nextSwitchId = 0;
 
-function drawPlaceholderSwitch(
-  scene: Phaser.Scene,
-  key: string,
-  lit: boolean,
-): void {
+function drawPlaceholderSwitch(scene: Phaser.Scene, key: string, lit: boolean): void {
   if (scene.textures.exists(key)) return;
   const texture = scene.textures.createCanvas(key, 32, 32);
   if (!texture) return;
@@ -61,9 +58,11 @@ export class RelaySwitch extends Phaser.Physics.Arcade.Image {
   constructor(scene: GameScene, x: number, y: number, channel: string) {
     const offKey = scene.textures.exists(FOUNDRY_RELAY_OFF)
       ? FOUNDRY_RELAY_OFF
-      : (ensurePlaceholderSwitchTextures(scene), PLACEHOLDER_RELAY_OFF);
+      : scene.textures.exists(TEX.relaySwitch)
+        ? TEX.relaySwitch
+        : (ensurePlaceholderSwitchTextures(scene), PLACEHOLDER_RELAY_OFF);
 
-    super(scene, x, y, offKey);
+    super(scene, x, y, offKey, offKey === TEX.relaySwitch ? 0 : undefined);
     this.relayScene = scene;
     this.channel = normalizeChannel(channel);
     this.switchId = `relay-switch-${++nextSwitchId}`;
@@ -101,8 +100,10 @@ export class RelaySwitch extends Phaser.Physics.Arcade.Image {
     this.activated = true;
     const onKey = this.relayScene.textures.exists(FOUNDRY_RELAY_ON)
       ? FOUNDRY_RELAY_ON
-      : (ensurePlaceholderSwitchTextures(this.relayScene), PLACEHOLDER_RELAY_ON);
-    this.setTexture(onKey);
+      : this.relayScene.textures.exists(TEX.relaySwitch)
+        ? TEX.relaySwitch
+        : (ensurePlaceholderSwitchTextures(this.relayScene), PLACEHOLDER_RELAY_ON);
+    this.setTexture(onKey, onKey === TEX.relaySwitch ? 1 : undefined);
     this.label.setColor('#96f7d6');
 
     this.relayScene.tweens.add({

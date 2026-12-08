@@ -146,6 +146,21 @@ test('judge shortcut unlocks every card and opens the final stage on a narrow sc
   expect(errors, errors.join('\n')).toEqual([]);
 });
 
+async function observeAudioPlays(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const game = (window as { __DECODIFY__?: any }).__DECODIFY__;
+    if (!game?.sound) throw new Error('Phaser sound manager is unavailable');
+
+    const browser = window as Window & { __DECODIFY_AUDIO_PLAYS__?: string[] };
+    const play = game.sound.play.bind(game.sound);
+    browser.__DECODIFY_AUDIO_PLAYS__ = [];
+    game.sound.play = (key: string, config?: unknown) => {
+      browser.__DECODIFY_AUDIO_PLAYS__?.push(key);
+      return play(key, config);
+    };
+  });
+}
+
 test('boots, starts 1-1, and survives movement input', async ({ page }) => {
   const errors = collectErrors(page);
   await bootToLevel(page);
@@ -331,5 +346,93 @@ test('a fresh save can advance through every registered stage and return to Leve
   }
 
   await expect.poll(() => activeScenes(page)).toContain('LevelSelect');
+  expect(errors, errors.join('\n')).toEqual([]);
+});
+
+test('plays the victory sound as level 1-1 unlocks level 1-2', async ({ page }) => {
+  const errors = collectErrors(page);
+  await bootToLevel(page);
+  await observeAudioPlays(page);
+
+  // Move the player onto the goal instead of playing the whole level. This
+  // tests the completion -> save -> next-level path without a long input
+  // sequence that would be brittle.
+  await page.evaluate(() => {
+    const game = (window as { __DECODIFY__?: any }).__DECODIFY__;
+    const scene = game.scene.getScene('Game');
+    scene.player.body.reset(scene.level.goal.x, scene.level.goal.y - 30);
+  });
+
+  await page.waitForFunction(
+    () => (window as { __DECODIFY__?: any }).__DECODIFY__.scene.isActive('Result'),
+    null,
+    { timeout: 8000 },
+  );
+
+  const result = await page.evaluate(() => {
+    const game = (window as { __DECODIFY__?: any }).__DECODIFY__;
+    const scene = game.scene.getScene('Result');
+    const save = JSON.parse(localStorage.getItem('decodify.save.v1') ?? 'null');
+    return {
+      outcome: scene?.result?.outcome ?? null,
+      unlocked: save?.unlocked ?? [],
+      best: save?.best ?? {},
+    };
+  });
+
+  expect(result.outcome).toBe('complete');
+  expect(result.unlocked).toContain('1-2');
+  expect(result.best['1-1']).toBeTruthy();
+  const playedAudio = await page.evaluate(
+    () =>
+      (window as Window & { __DECODIFY_AUDIO_PLAYS__?: string[] }).__DECODIFY_AUDIO_PLAYS__ ?? [],
+  );
+  expect(playedAudio).toContain('feedback-victory');
+
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(
+    () => {
+      const game = (window as { __DECODIFY__?: any }).__DECODIFY__;
+      const scene = game.scene.getScene('Game');
+      return game.scene.isActive('Game') && scene?.levelDef?.id === '1-2';
+    },
+    null,
+    { timeout: 8000 },
+  );
+
+  expect(await activeScenes(page)).toContain('Hud');
+  expect(errors, errors.join('\n')).toEqual([]);
+});
+
+test('plays life-lost and game-over sounds after repeated falls', async ({ page }) => {
+  const errors = collectErrors(page);
+  await bootToLevel(page);
+  await observeAudioPlays(page);
+
+  for (let death = 0; death < 3; death += 1) {
+    await page.evaluate(() => {
+      const game = (window as { __DECODIFY__?: any }).__DECODIFY__;
+      const scene = game.scene.getScene('Game');
+      scene.player.body.reset(scene.player.x, scene.level.heightPx + 180);
+    });
+
+    await page.waitForFunction(
+      (isFinalDeath) => {
+        const game = (window as { __DECODIFY__?: any }).__DECODIFY__;
+        if (isFinalDeath) return game.scene.isActive('Result');
+        const scene = game.scene.getScene('Game');
+        return scene?.player && !scene.player.dead && scene.player.y < scene.level.heightPx;
+      },
+      death === 2,
+      { timeout: 8000 },
+    );
+  }
+
+  const playedAudio = await page.evaluate(
+    () =>
+      (window as Window & { __DECODIFY_AUDIO_PLAYS__?: string[] }).__DECODIFY_AUDIO_PLAYS__ ?? [],
+  );
+  expect(playedAudio.filter((key) => key === 'feedback-life-lost')).toHaveLength(3);
+  expect(playedAudio).toContain('feedback-game-over');
   expect(errors, errors.join('\n')).toEqual([]);
 });

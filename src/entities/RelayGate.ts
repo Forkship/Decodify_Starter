@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { DEPTH, GAME } from '@/config/game';
+import { TEX } from '@/core/textures';
 import { normalizeChannel, normalizeRequiredCount } from '@/entities/RelayState';
 import type { GameScene } from '@/scenes/GameScene';
 
@@ -45,18 +46,14 @@ export class RelayGate extends Phaser.Physics.Arcade.Image {
   private readonly tile: number;
   private unsubscribe?: () => void;
 
-  constructor(
-    scene: GameScene,
-    x: number,
-    y: number,
-    channel: string,
-    requiredCount: number,
-  ) {
+  constructor(scene: GameScene, x: number, y: number, channel: string, requiredCount: number) {
     const textureKey = scene.textures.exists(FOUNDRY_GATE_CLOSED)
       ? FOUNDRY_GATE_CLOSED
-      : (ensurePlaceholderGateTexture(scene), PLACEHOLDER_GATE_CLOSED);
+      : scene.textures.exists(TEX.relayGate)
+        ? TEX.relayGate
+        : (ensurePlaceholderGateTexture(scene), PLACEHOLDER_GATE_CLOSED);
 
-    super(scene, x, y, textureKey);
+    super(scene, x, y, textureKey, textureKey === TEX.relayGate ? 0 : undefined);
     this.channel = normalizeChannel(channel);
     this.requiredCount = normalizeRequiredCount(requiredCount);
     this.tile = scene.level?.tileSize ?? GAME.TILE_SIZE;
@@ -113,6 +110,7 @@ export class RelayGate extends Phaser.Physics.Arcade.Image {
     this.opened = true;
     this.body.enable = false;
     this.body.checkCollision.none = true;
+    if (this.texture.key === TEX.relayGate) this.setFrame(1);
     this.label
       .setText(`${displayChannel}\n${this.requiredCount}/${this.requiredCount}\nOPEN`)
       .setColor('#96f7d6');

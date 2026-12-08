@@ -1,30 +1,17 @@
-# Put your audio here
+# Gameplay audio
 
-The base game is **silent on purpose**. Sound is
-[challenge 11](../docs/CHALLENGES.md#challenge-11--give-it-a-voice), an opt-in.
+Bundled gameplay sounds are loaded by `PreloadScene.preload()` and routed
+through `src/systems/AudioFeedback.ts`.
 
-Suggested files:
+| Key                  | File            | When                                |
+| -------------------- | --------------- | ----------------------------------- |
+| `feedback-success`   | `success.ogg`   | pickups, stomps, springs, relays    |
+| `feedback-life-lost` | `life-lost.mp3` | damage or a lost life               |
+| `feedback-game-over` | `game-over.mp3` | the run ends with no lives          |
+| `feedback-victory`   | `victory.mp3`   | level completion                    |
+| `feedback-jackpot`   | `jackpot.mp3`   | reserved for a future jackpot event |
 
-| Key     | File        | When                |
-| ------- | ----------- | ------------------- |
-| `jump`  | `jump.wav`  | player jumps        |
-| `coin`  | `coin.wav`  | coin collected      |
-| `stomp` | `stomp.wav` | enemy stomped       |
-| `music` | `music.ogg` | looping level theme |
-
-Load them in `src/scenes/BootScene.ts` → `PreloadScene.preload()`:
-
-```ts
-this.load.audio('jump', 'audio/jump.wav');
-this.load.audio('music', 'audio/music.ogg');
-```
-
-Keep files small, and guard playback so deleting this folder never breaks the
-game:
-
-```ts
-if (scene.sound.get(key)) scene.sound.play(key, { volume: 0.6 });
-```
-
-Only use audio you can license. Record the source and license in
-`docs/ASSETS.md` or a `CREDITS.md`.
+Procedural fallbacks keep the game playable if a bundled file is unavailable.
+These clips were provided for this project; confirm distribution rights with
+their respective sources before publishing. See `docs/ASSETS.md` and
+`docs/CHALLENGES.md#challenge-11--give-it-a-voice` for guidance on adding music.

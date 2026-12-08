@@ -60,6 +60,7 @@ export class Dropper extends Enemy {
       case 'falling':
         if (this.body.blocked.down) {
           this.phase = 'landed';
+          scene.playFeedbackSound('land');
           scene.cameras.main.shake(90, 0.002);
         }
         break;

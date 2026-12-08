@@ -181,25 +181,18 @@ bundle. If you add a webfont, put the `.woff2` in `public/fonts/`, load it with
 
 ---
 
-## Audio is a participant challenge
+## Audio
 
-The starter ships with no `AudioManager`, no mute key, and no audio files. That
-is deliberate: browser autoplay policies and audio licensing are common
-time-sinks, and the base game's job is to teach structure, not mixing.
+Gameplay sound clips live in `public/audio/` and are preloaded by
+`PreloadScene`. `src/systems/AudioFeedback.ts` routes pickups and other
+successful actions, lost lives, game over, and victory to those clips, while
+keeping synthesized fallbacks for missing files and other cues. Playback
+respects Phaser's global mute setting and browser audio unlock.
 
-Adding sound is **[challenge 11](CHALLENGES.md#challenge-11--give-it-a-voice)**.
-It is an opt-in, not a missing file. The seams are:
-
-1. `public/audio/` for files;
-2. `PreloadScene.preload()` for `this.load.audio(...)`;
-3. a guarded `this.sound.play('key')` at the event site (`Player` jump,
-   `Coin.collect`, `GameScene.completeLevel`);
-4. music started on the first user gesture, not in `create()`;
-5. a mute toggle persisted like the tuning overrides.
-
-Keep it optional. The game must boot, play, and complete with every audio file
-deleted. If you add a track or a pack, record its license and credit here or in
-a `CREDITS.md` — “free” is not a license.
+The bundled clips were provided for this project. Confirm their distribution
+rights with their respective sources before publishing. See
+[challenge 11](CHALLENGES.md#challenge-11--give-it-a-voice) for optional music
+and a persisted mute toggle.
 
 ---
 

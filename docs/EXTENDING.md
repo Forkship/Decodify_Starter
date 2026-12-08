@@ -350,19 +350,12 @@ new art.
 
 ## 8. Audio
 
-The base game is silent: no `AudioManager`, no mute key, no files. Adding sound
-is [challenge 11](CHALLENGES.md#challenge-11--give-it-a-voice), an opt-in rather
-than a gap. The seams:
-
-1. put files in `public/audio/`,
-2. load them in `PreloadScene`,
-3. call a guarded `this.sound.play('jump')` at the event site (e.g. `Player`
-   after a jump, or from an event-bus listener),
-4. start music on the first user gesture — browsers block audio before it,
-5. add a mute toggle and persist it, like the tuning panel persists numbers.
-
-The game must remain playable with every audio file deleted. If you ship a
-track, record its license.
+Gameplay clips in `public/audio/` are routed by
+`src/systems/AudioFeedback.ts`; other cues use its synthesized effects. Phaser
+handles browser audio unlock and global mute. Optional music or extra samples
+can follow [challenge 11](CHALLENGES.md#challenge-11--give-it-a-voice). Keep
+the procedural cues as a fallback and confirm distribution rights for audio
+you ship.
 
 ---
 

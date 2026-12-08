@@ -3,6 +3,7 @@ import { DEPTH } from '@/config/game';
 import { TUNING } from '@/config/physics';
 import { input } from '@/systems/InputManager';
 import { approach } from '@/utils/math';
+import type { GameScene } from '@/scenes/GameScene';
 import type { PlayerSpec } from '@/content/player';
 
 export const PLAYER_ANIM = {
@@ -30,6 +31,7 @@ export const PLAYER_ANIM = {
 export class Player extends Phaser.Physics.Arcade.Sprite {
   declare body: Phaser.Physics.Arcade.Body;
 
+  private readonly gameScene: GameScene;
   readonly spec: PlayerSpec;
   dead = false;
 
@@ -38,10 +40,13 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   private jumpCutDone = true;
   private invulnUntil = 0;
   private facing = 1;
+  private airborne = false;
+  private previousVerticalSpeed = 0;
 
-  constructor(scene: Phaser.Scene, x: number, y: number, spec: PlayerSpec) {
+  constructor(scene: GameScene, x: number, y: number, spec: PlayerSpec) {
     super(scene, x, y, spec.texture, spec.anims.idle[0] ?? 0);
     this.spec = spec;
+    this.gameScene = scene;
 
     scene.add.existing(this);
     scene.physics.add.existing(this);
@@ -67,6 +72,10 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
     const dt = Math.min(delta, 40) / 1000;
     const onGround = this.body.blocked.down;
+    if (onGround && this.airborne) {
+      this.gameScene.playerLanded(this.x, this.y, this.previousVerticalSpeed);
+    }
+    this.airborne = !onGround;
 
     // Terminal velocity is enforced here so the tuning panel can change it.
     this.body.setMaxVelocity(TUNING.maxRun * 2.2, TUNING.maxFall);
@@ -96,9 +105,11 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
         this.buffer = 0;
         this.coyote = 0;
         this.jumpCutDone = false;
+        this.gameScene.playFeedbackSound('jump');
       } else if (this.tryAirJump()) {
         this.buffer = 0;
         this.jumpCutDone = false;
+        this.gameScene.playFeedbackSound('jump');
       }
     }
 
@@ -120,6 +131,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
     // --- invulnerability blink -------------------------------------------
     this.setAlpha(this.isInvulnerable(time) ? 0.45 + 0.25 * Math.sin(time / 55) : 1);
+    this.previousVerticalSpeed = this.body.velocity.y;
   }
 
   /** A stomp bounce. Refills the jump so chaining feels good. */
