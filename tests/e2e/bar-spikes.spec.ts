@@ -165,8 +165,8 @@ test('level 1-4 ending spring launches clear of the elevated bar', async ({ page
   await page.evaluate(() => {
     const game = (window as { __DECODIFY__?: any }).__DECODIFY__;
     const scene = game.scene.getScene('Game');
-    // Drop directly onto the spring at (98, 16).
-    scene.player.body.reset(98 * 32 + 16, 15 * 32);
+    // Drop directly onto the spring at (91, 14).
+    scene.player.body.reset(91 * 32 + 16, 13 * 32);
   });
 
   await page.waitForTimeout(550);

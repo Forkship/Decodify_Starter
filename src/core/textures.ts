@@ -24,6 +24,7 @@ export const TEX = {
   spike: 'spike',
   spikeDown: 'spike-down',
   platform: 'platform',
+  platformCrumble: 'platform-crumble',
   particle: 'particle',
   tileGrass: 'tile-grass',
   tileDirt: 'tile-dirt',
@@ -207,6 +208,54 @@ function drawPlatform(ctx: Ctx): void {
     circle(ctx, x, 11, 2);
     ctx.fill();
   });
+}
+
+function drawPlatformCrumble(ctx: Ctx): void {
+  ctx.clearRect(0, 0, 192, 24);
+
+  const drawSlab = (ox: number, cracked: boolean) => {
+    ctx.fillStyle = cracked ? '#5a4a5e' : '#5f6c7d';
+    rounded(ctx, ox, 2, 96, 18, 4);
+    ctx.fill();
+
+    // Top sandstone/slate ledge highlight
+    ctx.fillStyle = cracked ? '#93788b' : '#8d9cb0';
+    ctx.fillRect(ox + 2, 3, 92, 4);
+
+    // Underside shadow
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
+    ctx.fillRect(ox + 2, 16, 92, 4);
+
+    // Segmented stone joints
+    ctx.fillStyle = 'rgba(18, 22, 30, 0.45)';
+    ctx.fillRect(ox + 31, 3, 2, 16);
+    ctx.fillRect(ox + 63, 3, 2, 16);
+
+    // Distinct jagged fissure cracks so it never blends into MovingPlatform
+    ctx.strokeStyle = cracked ? '#ff6b6b' : '#2b323d';
+    ctx.lineWidth = cracked ? 2 : 1.5;
+    ctx.beginPath();
+    ctx.moveTo(ox + 18, 3);
+    ctx.lineTo(ox + 22, 10);
+    ctx.lineTo(ox + 19, 18);
+    ctx.moveTo(ox + 48, 3);
+    ctx.lineTo(ox + 53, 11);
+    ctx.lineTo(ox + 47, 19);
+    ctx.moveTo(ox + 76, 4);
+    ctx.lineTo(ox + 72, 12);
+    ctx.lineTo(ox + 78, 18);
+    ctx.stroke();
+
+    if (cracked) {
+      ctx.fillStyle = '#ffd166';
+      ctx.fillRect(ox + 21, 9, 3, 2);
+      ctx.fillRect(ox + 51, 10, 3, 2);
+      ctx.fillRect(ox + 72, 11, 3, 2);
+    }
+  };
+
+  drawSlab(0, false);
+  drawSlab(96, true);
 }
 
 /* ------------------------------------------------------------------- items */
@@ -499,6 +548,7 @@ export function createGameTextures(scene: Phaser.Scene): void {
   makeCanvas(scene, TEX.spikeDown, 32, 32, drawDownSpike);
   makeCanvas(scene, TEX.spring, 32, 32, drawSpring);
   makeCanvas(scene, TEX.platform, 96, 24, drawPlatform);
+  makeCanvas(scene, TEX.platformCrumble, 192, 24, drawPlatformCrumble);
   makeCanvas(scene, TEX.coin, 24, 24, drawCoin);
   makeCanvas(scene, TEX.goal, 32, 96, drawGoal);
   makeCanvas(scene, TEX.npc, 32, 32, drawNpc);
@@ -518,12 +568,19 @@ export function createGameTextures(scene: Phaser.Scene): void {
 
   addStripFrames(scene, TEX.walker, 2, 32);
   addStripFrames(scene, TEX.glitch, 2, 32);
+  addStripFrames(scene, TEX.platformCrumble, 2, 96, 24);
 }
 
-function addStripFrames(scene: Phaser.Scene, key: string, count: number, size: number): void {
+function addStripFrames(
+  scene: Phaser.Scene,
+  key: string,
+  count: number,
+  width: number,
+  height = width,
+): void {
   const texture = scene.textures.get(key);
   if (texture.frameTotal > 1) return;
   for (let i = 0; i < count; i++) {
-    texture.add(i, 0, i * size, 0, size, size);
+    texture.add(i, 0, i * width, 0, width, height);
   }
 }

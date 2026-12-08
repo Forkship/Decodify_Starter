@@ -1,6 +1,14 @@
 import { bus } from '@/core/EventBus';
 
-export type SfxName = 'jump' | 'coin' | 'stomp' | 'hurt' | 'dash' | 'win';
+export type SfxName =
+  | 'jump'
+  | 'coin'
+  | 'stomp'
+  | 'hurt'
+  | 'dash'
+  | 'win'
+  | 'crumbleWarn'
+  | 'crumbleFall';
 
 const MUTE_KEY = 'decodify.muted.v1';
 
@@ -140,6 +148,20 @@ export function playSfx(name: SfxName): void {
         tone(audio, { type: 'triangle', fromHz: 659.25, duration: 0.09, gain: 0.16, offset: 0.075 });
         tone(audio, { type: 'triangle', fromHz: 783.99, duration: 0.09, gain: 0.16, offset: 0.15 });
         tone(audio, { type: 'triangle', fromHz: 1046.5, duration: 0.22, gain: 0.18, offset: 0.225 });
+        break;
+      case 'crumbleWarn':
+        tone(audio, { type: 'triangle', fromHz: 190, toHz: 110, duration: 0.06, gain: 0.08 });
+        tone(audio, {
+          type: 'square',
+          fromHz: 145,
+          toHz: 95,
+          duration: 0.05,
+          gain: 0.05,
+          offset: 0.055,
+        });
+        break;
+      case 'crumbleFall':
+        tone(audio, { type: 'sawtooth', fromHz: 170, toHz: 55, duration: 0.14, gain: 0.1 });
         break;
     }
   } catch {

@@ -1,5 +1,6 @@
 import { registerEntity } from '@/core/Registry';
 import { Coin } from '@/entities/Coin';
+import { CrumblePlatform } from '@/entities/CrumblePlatform';
 import { Goal } from '@/entities/Goal';
 import { MovingPlatform } from '@/entities/MovingPlatform';
 import { Npc } from '@/entities/Npc';
@@ -59,6 +60,16 @@ registerEntity('npc.keeper', (scene, spec) => {
 //   registerEntity('my.thing', (scene, spec) => new MyThing(scene, spec.x, spec.y));
 
 registerEntity('enemy.glitch', (scene, spec) => new Glitch(scene, spec.x, spec.y));
+
+registerEntity('platform.crumble', (scene, spec) => {
+  return new CrumblePlatform(scene, spec.x, spec.y, {
+    triggerMs: typeof spec.triggerMs === 'number' ? spec.triggerMs : undefined,
+    warningMs: typeof spec.warningMs === 'number' ? spec.warningMs : undefined,
+    fallMs: typeof spec.fallMs === 'number' ? spec.fallMs : undefined,
+    respawnMs: typeof spec.respawnMs === 'number' ? spec.respawnMs : undefined,
+    emergeMs: typeof spec.emergeMs === 'number' ? spec.emergeMs : undefined,
+  });
+});
 
 /**
  * A second NPC type. Copy this pattern for your own characters.
