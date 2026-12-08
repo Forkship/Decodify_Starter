@@ -6,6 +6,7 @@ import { createBackground } from '@/core/background';
 import { bus } from '@/core/EventBus';
 import { TEX } from '@/core/textures';
 import { createPlayer } from '@/content/player';
+import { AudioFeedback, type FeedbackCue } from '@/systems/AudioFeedback';
 import type { Coin } from '@/entities/Coin';
 import type { Enemy } from '@/entities/Enemy';
 import type { MovingPlatform } from '@/entities/MovingPlatform';
@@ -49,6 +50,11 @@ export class GameScene extends Phaser.Scene {
   private finished = false;
   private dying = false;
   private tuning?: TuningPanel;
+  private audioFeedback!: AudioFeedback;
+  private readonly particleEmitters = new Map<
+    number,
+    Phaser.GameObjects.Particles.ParticleEmitter
+  >();
   /** Last-seen platform positions, so we can compute their per-frame motion. */
   private platformPrev = new Map<MovingPlatform, { x: number; y: number }>();
 
@@ -68,6 +74,7 @@ export class GameScene extends Phaser.Scene {
     this.finished = false;
     this.dying = false;
     this.platformPrev.clear();
+    this.audioFeedback = new AudioFeedback(this.sound);
     gameState.startLevel(def.id);
     input.clearTransient();
 
@@ -111,6 +118,9 @@ export class GameScene extends Phaser.Scene {
 
     this.events.once('shutdown', () => {
       this.scene.stop(SCENES.HUD);
+      this.audioFeedback.destroy();
+      for (const emitter of this.particleEmitters.values()) emitter.destroy();
+      this.particleEmitters.clear();
       this.tuning?.destroy();
       this.tuning = undefined;
     });
@@ -194,6 +204,7 @@ export class GameScene extends Phaser.Scene {
   private handleCoin(coin: Coin): void {
     if (!coin.collect()) return;
     gameState.addCoin();
+    this.playFeedbackSound('collect');
     this.burst(coin.x, coin.y, 0xffd166, 6);
   }
 
@@ -207,14 +218,21 @@ export class GameScene extends Phaser.Scene {
       enemy.kill();
       player.bounce();
       gameState.addScore(enemy.points);
+      this.playFeedbackSound('stomp');
       this.burst(enemy.x, enemy.y, 0x9a6cff, 8);
       this.cameras.main.shake(70, 0.0035);
       return;
     }
 
     if (!player.hurt(enemy.x, this.time.now)) return;
+    this.playFeedbackSound('hurt');
     this.burst(player.x, player.y, 0xff6b6b, 5);
-    if (!gameState.loseLife()) this.gameOver();
+    this.cameras.main.shake(90, 0.003);
+    if (!gameState.loseLife()) {
+      this.playFeedbackSound('death');
+      this.cameras.main.shake(140, 0.009);
+      this.gameOver(650);
+    }
   }
 
   private handleSpring(spring: Spring): void {
@@ -223,7 +241,24 @@ export class GameScene extends Phaser.Scene {
     if (player.body.velocity.y < -50 || !spring.canTrigger()) return;
     spring.trigger();
     player.springBounce();
+    this.playFeedbackSound('spring');
     this.burst(spring.x, spring.y - 8, 0xff8ba5, 6);
+  }
+
+  playFeedbackSound(cue: FeedbackCue): void {
+    this.audioFeedback.play(cue);
+  }
+
+  relayActivated(x: number, y: number): void {
+    this.playFeedbackSound('relay');
+    this.burst(x, y, 0x7ef2d0, 10);
+  }
+
+  playerLanded(x: number, y: number, impactSpeed: number): void {
+    if (impactSpeed < 240) return;
+    this.playFeedbackSound('land');
+    this.burst(x, y + 12, 0xb7c6ce, Math.min(10, Math.round(impactSpeed / 65)));
+    if (impactSpeed > 520) this.cameras.main.shake(60, 0.0015);
   }
 
   /* ------------------------------------------------------------- state */
@@ -233,6 +268,8 @@ export class GameScene extends Phaser.Scene {
     this.dying = true;
 
     this.player.kill();
+    this.playFeedbackSound('death');
+    this.burst(this.player.x, this.player.y, 0xff6b6b, 12);
     const alive = gameState.loseLife();
     this.cameras.main.shake(140, 0.009);
 
@@ -242,14 +279,15 @@ export class GameScene extends Phaser.Scene {
     });
   }
 
-  private gameOver(): void {
+  private gameOver(delay = 120): void {
     if (this.finished) return;
-    this.time.delayedCall(120, () => this.finishRun('gameover'));
+    this.time.delayedCall(delay, () => this.finishRun('gameover'));
   }
 
   private completeLevel(): void {
     if (this.finished || this.dying) return;
     this.finished = true;
+    this.playFeedbackSound('complete');
 
     this.player.body.setVelocity(0, 0);
     this.player.body.enable = false;
@@ -271,8 +309,9 @@ export class GameScene extends Phaser.Scene {
 
     this.burst(this.player.x, this.player.y - 24, 0x7ef2d0, 18);
     this.cameras.main.flash(180, 255, 255, 255);
+    this.cameras.main.shake(110, 0.003);
 
-    this.time.delayedCall(550, () => this.finishRun('complete'));
+    this.time.delayedCall(950, () => this.finishRun('complete'));
   }
 
   private finishRun(outcome: RunResult['outcome']): void {
@@ -339,18 +378,26 @@ export class GameScene extends Phaser.Scene {
   /* ------------------------------------------------------------ effects */
 
   private burst(x: number, y: number, tint: number, quantity: number): void {
-    const emitter = this.add.particles(x, y, TEX.particle, {
-      speed: { min: 60, max: 190 },
-      angle: { min: 200, max: 340 },
-      lifespan: 420,
-      gravityY: 520,
-      scale: { start: 0.9, end: 0 },
-      alpha: { start: 1, end: 0 },
-      tint,
-      emitting: false,
-    });
-    emitter.setDepth(DEPTH.effects);
-    emitter.explode(quantity);
-    this.time.delayedCall(700, () => emitter.destroy());
+    const count = Math.min(24, Math.max(0, Math.floor(quantity)));
+    if (count === 0) return;
+
+    let emitter = this.particleEmitters.get(tint);
+    if (!emitter) {
+      emitter = this.add.particles(0, 0, TEX.particle, {
+        speed: { min: 60, max: 190 },
+        angle: { min: 200, max: 340 },
+        lifespan: 420,
+        gravityY: 520,
+        scale: { start: 0.9, end: 0 },
+        alpha: { start: 1, end: 0 },
+        tint,
+        maxParticles: 32,
+        emitting: false,
+      });
+      emitter.setDepth(DEPTH.effects);
+      this.particleEmitters.set(tint, emitter);
+    }
+
+    emitter.explode(count, x, y);
   }
 }

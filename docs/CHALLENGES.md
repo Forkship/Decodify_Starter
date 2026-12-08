@@ -507,18 +507,18 @@ if (wren) (wren as Npc).setLines(['You actually made it.', 'I owe someone a coin
 
 ## Challenge 11 — Give it a voice
 
-**Goal:** music, three sound effects, and a mute toggle — without breaking the
-silent baseline.
+**Goal:** optional music and a mute toggle, extending the built-in procedural
+sound effects.
 
-The starter ships **silent on purpose**. This challenge adds sound as an
-opt-in. The game must still boot, play, and complete if every audio file is
-missing.
+The game already synthesizes gameplay effects through Phaser's Web Audio
+context. This challenge adds optional audio files and music; the game must
+still boot, play, and complete if those files are missing.
 
 ### Step 1 — get license-safe audio
 
-Put files in `public/audio/`. Generate simple tones with a script, or use a
-CC0 pack (see [ASSETS.md](ASSETS.md#where-to-get-license-safe-art)). Suggested
-set:
+Put optional files in `public/audio/`. Generate simple tones with a script, or
+use a CC0 pack (see [ASSETS.md](ASSETS.md#where-to-get-license-safe-art)).
+Suggested additions:
 
 | Key     | File        | When                |
 | ------- | ----------- | ------------------- |
@@ -541,12 +541,12 @@ this.load.audio('stomp', 'audio/stomp.wav');
 this.load.audio('music', 'audio/music.ogg');
 ```
 
-If a file is missing, Phaser logs a load error. Since sound is optional, guard
-playback with `this.sound.get(key)` or wrap the play site in a small helper.
+Only preload files you include. Keep the procedural effects as the fallback
+instead of requesting a missing file.
 
 ### Step 3 — play at the event site
 
-Add a tiny helper so a missing sound never throws:
+For optional file-backed cues, guard playback so a missing sound never throws:
 
 ```ts
 // src/core/sfx.ts
@@ -558,7 +558,8 @@ export function playSfx(scene: Phaser.Scene, key: string): void {
 }
 ```
 
-Then call it where the thing happens:
+Call it where the thing happens, or use `AudioFeedback` for the generated
+effects:
 
 - `src/entities/Player.ts` — after a successful jump, `playSfx(this.scene, 'jump')`.
 - `src/scenes/GameScene.ts` → `handleCoin` — `playSfx(scene, 'coin')`.
@@ -597,9 +598,8 @@ this.input.keyboard?.on('keydown-M', () => {
 });
 ```
 
-**Done when:** jumping, collecting, and stomping all make a sound; music loops;
-`M` mutes instantly; reloading remembers the setting; deleting `public/audio/`
-still boots and plays the game (silently).
+**Done when:** music loops; `M` mutes instantly; reloading remembers the
+setting; deleting `public/audio/` still boots and plays with procedural effects.
 
 **Stretch:** randomise coin pitch with `rate`, lower music volume on pause, or
 add a separate “music volume” and “SFX volume” slider to the pause scene.

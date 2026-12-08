@@ -31,7 +31,7 @@ The game must remain named **Decodify** across the title screen, browser tab (`i
 | Tuning panel | `~` (backtick) |
 | Erase saved progress | `R` twice on the title screen |
 
-Touch devices get on-screen controls automatically. The base game ships silent on purpose; adding sound and music is [Challenge 11](docs/CHALLENGES.md#challenge-11--give-it-a-voice).
+Touch devices get on-screen controls automatically. Gameplay sound effects are synthesized at runtime with no audio downloads; adding music or custom audio assets is [Challenge 11](docs/CHALLENGES.md#challenge-11--give-it-a-voice).
 
 ## Hackathon rules and judging
 

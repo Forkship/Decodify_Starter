@@ -51,6 +51,22 @@ async function bootToLevel(page: Page): Promise<void> {
   expect(scenes).toContain('Hud');
 }
 
+async function observeProceduralSounds(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const game = (window as { __DECODIFY__?: any }).__DECODIFY__;
+    const context = game?.sound?.context as AudioContext | undefined;
+    if (!context) throw new Error('Phaser Web Audio context is unavailable');
+
+    const browser = window as Window & { __DECODIFY_SFX_COUNT__?: number };
+    const createOscillator = context.createOscillator.bind(context);
+    browser.__DECODIFY_SFX_COUNT__ = 0;
+    context.createOscillator = () => {
+      browser.__DECODIFY_SFX_COUNT__ = (browser.__DECODIFY_SFX_COUNT__ ?? 0) + 1;
+      return createOscillator();
+    };
+  });
+}
+
 test('boots, starts 1-1, and survives movement input', async ({ page }) => {
   const errors = collectErrors(page);
   await bootToLevel(page);
@@ -67,6 +83,7 @@ test('boots, starts 1-1, and survives movement input', async ({ page }) => {
 test('completing 1-1 unlocks 1-2 and Enter starts the next level', async ({ page }) => {
   const errors = collectErrors(page);
   await bootToLevel(page);
+  await observeProceduralSounds(page);
 
   // Move the player onto the goal instead of playing the whole level. This
   // tests the completion -> save -> next-level path without a long input
@@ -97,6 +114,10 @@ test('completing 1-1 unlocks 1-2 and Enter starts the next level', async ({ page
   expect(result.outcome).toBe('complete');
   expect(result.unlocked).toContain('1-2');
   expect(result.best['1-1']).toBeTruthy();
+  const soundCount = await page.evaluate(
+    () => (window as Window & { __DECODIFY_SFX_COUNT__?: number }).__DECODIFY_SFX_COUNT__ ?? 0,
+  );
+  expect(soundCount).toBeGreaterThanOrEqual(7);
 
   await page.keyboard.press('Enter');
   await page.waitForFunction(
@@ -110,5 +131,27 @@ test('completing 1-1 unlocks 1-2 and Enter starts the next level', async ({ page
   );
 
   expect(await activeScenes(page)).toContain('Hud');
+  expect(errors, errors.join('\n')).toEqual([]);
+});
+
+test('plays the death cue when the player falls out of the level', async ({ page }) => {
+  const errors = collectErrors(page);
+  await bootToLevel(page);
+  await observeProceduralSounds(page);
+
+  await page.evaluate(() => {
+    const game = (window as { __DECODIFY__?: any }).__DECODIFY__;
+    const scene = game.scene.getScene('Game');
+    scene.player.body.reset(scene.player.x, scene.level.heightPx + 180);
+  });
+
+  await page.waitForFunction(
+    () =>
+      ((window as Window & { __DECODIFY_SFX_COUNT__?: number }).__DECODIFY_SFX_COUNT__ ?? 0) > 0,
+  );
+  const soundCount = await page.evaluate(
+    () => (window as Window & { __DECODIFY_SFX_COUNT__?: number }).__DECODIFY_SFX_COUNT__ ?? 0,
+  );
+  expect(soundCount).toBeGreaterThanOrEqual(2);
   expect(errors, errors.join('\n')).toEqual([]);
 });
