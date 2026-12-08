@@ -131,7 +131,7 @@ export class ResultScene extends Phaser.Scene {
         GAME.WIDTH / 2,
         GAME.HEIGHT - 26,
         'Enter / Space  Confirm    •    R  Retry    •    Esc  Level select',
-        { fontFamily: GAME.MONO, fontSize: '15px', color: '#e9f2ff' },
+        { fontFamily: GAME.FONT, fontSize: '16px', color: '#e9f2ff' },
       )
       .setOrigin(0.5)
       .setDepth(DEPTH.overlay);

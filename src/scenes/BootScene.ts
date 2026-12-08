@@ -8,6 +8,8 @@ import { createGameTextures } from '@/core/textures';
 import { PLAYER_SPEC } from '@/content/player';
 import { save } from '@/systems/SaveManager';
 
+const RESET_HINT = 'Press R twice to reset saved progress';
+
 /**
  * Boot: build the generated art and restore tuning, then move on.
  * Nothing is drawn here — this scene exists so the rest of the game can assume
@@ -118,34 +120,41 @@ export class TitleScene extends Phaser.Scene {
     });
 
     this.add
-      .text(centerX, 392, 'Press ENTER or tap to play', {
+      .text(centerX, 378, 'Press Enter or tap to play', {
         fontFamily: GAME.FONT,
-        fontSize: '24px',
+        fontSize: '28px',
+        fontStyle: 'bold',
         color: '#ffd166',
       })
       .setOrigin(0.5)
       .setShadow(0, 3, '#00000066', 6);
 
+    const touchControls = window.matchMedia?.('(pointer: coarse)').matches;
+    const controls = touchControls
+      ? 'Use the on-screen buttons\nto move and jump'
+      : 'Move with A / D or the left and right arrows\nJump with Space   •   Pause with Esc';
     this.add
-      .text(
-        centerX,
-        444,
-        'A / D or ← →   move        SPACE   jump        ESC   pause        ~   tuning',
-        {
-          fontFamily: GAME.MONO,
-          fontSize: '13px',
-          color: '#dbe7ff',
-        },
-      )
+      .text(centerX, 448, controls, {
+        fontFamily: GAME.FONT,
+        fontSize: touchControls ? '26px' : '22px',
+        color: '#f4f7ff',
+        align: 'center',
+        lineSpacing: 5,
+        backgroundColor: '#16202e',
+        padding: { x: 22, y: 9 },
+      })
       .setOrigin(0.5);
 
     this.footer = this.add
-      .text(centerX, GAME.HEIGHT - 28, 'Workshop build 0.1   ·   R resets saved progress', {
-        fontFamily: GAME.MONO,
-        fontSize: '12px',
-        color: '#c9d6e8',
+      .text(centerX, GAME.HEIGHT - 24, touchControls ? '' : RESET_HINT, {
+        fontFamily: GAME.FONT,
+        fontSize: '16px',
+        color: '#e2ebf7',
+        backgroundColor: '#16202e',
+        padding: { x: 10, y: 3 },
       })
-      .setOrigin(0.5);
+      .setOrigin(0.5)
+      .setVisible(!touchControls);
 
     this.input.keyboard?.on('keydown-ENTER', () => this.play());
     this.input.keyboard?.on('keydown-SPACE', () => this.play());
@@ -158,12 +167,13 @@ export class TitleScene extends Phaser.Scene {
   }
 
   private resetProgress(): void {
+    this.footer.setVisible(true);
     if (!this.resetArmed) {
       this.resetArmed = true;
       this.footer.setText('Press R again to erase saved progress').setColor('#ffb4b4');
       this.time.delayedCall(2500, () => {
         this.resetArmed = false;
-        this.footer.setText('Workshop build 0.1   ·   R resets saved progress').setColor('#c9d6e8');
+        this.footer.setText(RESET_HINT).setColor('#e2ebf7');
       });
       return;
     }

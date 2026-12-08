@@ -91,7 +91,7 @@ export class LevelSelectScene extends Phaser.Scene {
         GAME.HEIGHT - 48,
         '← → Choose a level   •   Enter / Space Play\n1–9 Quick play   •   U Unlock all   •   Esc Back',
         {
-          fontFamily: GAME.MONO,
+          fontFamily: GAME.FONT,
           fontSize: '16px',
           color: '#ffffff',
           align: 'center',

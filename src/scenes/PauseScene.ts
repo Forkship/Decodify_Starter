@@ -42,8 +42,8 @@ export class PauseScene extends Phaser.Scene {
 
     this.add
       .text(GAME.WIDTH / 2, 424, 'ESC / P  resume      R  restart      Q  quit', {
-        fontFamily: GAME.MONO,
-        fontSize: '13px',
+        fontFamily: GAME.FONT,
+        fontSize: '16px',
         color: '#c9d6e8',
       })
       .setOrigin(0.5)
