@@ -8,7 +8,7 @@ Two levels, three lives, coins, stompable enemies, springs, moving platforms, NP
 
 Signal Foundry is the planned two-stage chapter for Decodify. Relay Yard (1-3) teaches players to activate a relay by touching it and to pass through the matching gate. Signal Tower (1-4) is designed around two relay routes that power a shared exit gate. The current starter build includes First Steps (1-1) and The Toolkit (1-2).
 
-The relay design uses the existing movement controls. The chapter is scoped to run offline without a runtime AI service. See the [integration and release plan](MASTERPLAN.md) for the build status, QA results, and submission handoff.
+Touch a relay to add power to gates on the same channel. Each relay counts once per attempt. A gate opens when its required count is reached, and restarting or retrying after death resets the relays and gates. The mechanic uses the existing movement controls. The chapter is scoped to run offline without a runtime AI service. See the [integration and release plan](MASTERPLAN.md) for the build status, QA results, and submission handoff.
 
 ## Prerequisites and quickstart
 

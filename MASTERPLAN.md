@@ -24,13 +24,13 @@ Integration owns submission. Named teammate assignments and starter launch repor
 | Check | Result |
 | --- | --- |
 | Starter `npm.cmd run check` | Passed at the shared baseline on Node v24.18.0. Two levels validated with zero warnings, 25 unit tests passed, and Vite built successfully with a bundle-size warning. |
-| Teammate branches | Gameplay branch received at `4dbf03e`. Levels and Art handoffs pending. |
-| Combined build | Gameplay review under way. Final chapter build pending Levels and Art. |
-| Production browser smoke | Three tests passed on the release preparation build. A separate four-card browser fixture at 390 × 700 verified the card layout, `U` unlock, and quick launch with `4`. |
+| Teammate branches | Gameplay commit `4dbf03e` integrated locally. Levels and Art handoffs pending. |
+| Combined build | Release preparation and Gameplay passed `npm.cmd run check` together in the isolated checkout. The full chapter build is pending Levels and Art. |
+| Production browser smoke | Three tests passed on the combined release preparation and Gameplay build. A separate four-card browser fixture at 390 × 700 verified the card layout, `U` unlock, and quick launch with `4`. |
 | Starter recording and retry | The local QA clip shows boot, gameplay, pause, resume, and restart without browser errors. A separate browser run also verified lethal contact and automatic retry. |
 | Final `npm.cmd run check` and `npm.cmd run test:e2e` | Pending the tested release commit. Browser smoke covers menu and progression wiring. |
 | Natural progression | Pending a fresh-save playthrough through 1-1, 1-2, Relay Yard, and Signal Tower under default physics. Record failures and retest after fixes. |
-| Relay and attempt state | Pending verification of closed and open collision, wrong channels, repeated contact, both tower orders if shipped, pause and resume, restart, hazard death and retry, and stage exit. |
+| Relay and attempt state | Passed in a fixture room for closed and open collision, channel isolation, repeat contact, both switch orders, pause and resume, restart, and hazard death with reset. Repeat these checks on the shipped routes and verify stage exit clears the attempt. |
 | Judge access and readability | Use a second fresh profile and `U` to launch the new stages individually. Check the production build for console errors and play with audio muted at a narrow viewport. |
 | Final README | Pending shipped stage and mechanic details, verified controls, and Art’s asset credits. The chapter is scoped for offline play without runtime AI. |
 | Release SHA, source URL, video URL, independent access check, receipt | Pending a combined release. Have Levels open the source and video with judging access and verify the commit and recording before hand-in. |

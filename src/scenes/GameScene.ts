@@ -11,6 +11,8 @@ import type { Enemy } from '@/entities/Enemy';
 import type { MovingPlatform } from '@/entities/MovingPlatform';
 import type { Npc } from '@/entities/Npc';
 import type { Player } from '@/entities/Player';
+import type { RelayGate } from '@/entities/RelayGate';
+import type { RelaySwitch } from '@/entities/RelaySwitch';
 import type { Spring } from '@/entities/Spring';
 import { getLevel, nextLevel } from '@/levels/worlds';
 import { gameState } from '@/systems/GameState';
@@ -27,6 +29,8 @@ export interface WorldGroups {
   springs: Phaser.Physics.Arcade.StaticGroup;
   hazards: Phaser.Physics.Arcade.StaticGroup;
   platforms: Phaser.Physics.Arcade.Group;
+  relaySwitches: Phaser.Physics.Arcade.StaticGroup;
+  relayGates: Phaser.Physics.Arcade.StaticGroup;
 }
 
 interface GameSceneData {
@@ -49,6 +53,7 @@ export class GameScene extends Phaser.Scene {
   private finished = false;
   private dying = false;
   private tuning?: TuningPanel;
+  private readonly relayPower = new Map<string, number>();
   /** Last-seen platform positions, so we can compute their per-frame motion. */
   private platformPrev = new Map<MovingPlatform, { x: number; y: number }>();
 
@@ -67,6 +72,7 @@ export class GameScene extends Phaser.Scene {
     this.levelDef = def;
     this.finished = false;
     this.dying = false;
+    this.relayPower.clear();
     this.platformPrev.clear();
     gameState.startLevel(def.id);
     input.clearTransient();
@@ -83,6 +89,8 @@ export class GameScene extends Phaser.Scene {
       springs: this.physics.add.staticGroup(),
       hazards: this.physics.add.staticGroup(),
       platforms: this.physics.add.group({ allowGravity: false }),
+      relaySwitches: this.physics.add.staticGroup(),
+      relayGates: this.physics.add.staticGroup(),
     };
 
     this.level = new LevelManager(this, def);
@@ -110,6 +118,7 @@ export class GameScene extends Phaser.Scene {
     this.bindKeys();
 
     this.events.once('shutdown', () => {
+      this.relayPower.clear();
       this.scene.stop(SCENES.HUD);
       this.tuning?.destroy();
       this.tuning = undefined;
@@ -144,6 +153,7 @@ export class GameScene extends Phaser.Scene {
     this.physics.add.collider(this.player, this.level.solids);
     this.physics.add.collider(this.player, this.level.oneways);
     this.physics.add.collider(this.player, this.groups.platforms);
+    this.physics.add.collider(this.player, this.groups.relayGates);
 
     this.physics.add.collider(this.groups.enemies, this.level.solids);
     this.physics.add.collider(this.groups.enemies, this.level.oneways);
@@ -170,6 +180,10 @@ export class GameScene extends Phaser.Scene {
       (object as Npc).talk(this.time.now);
     });
 
+    this.physics.add.overlap(this.player, this.groups.relaySwitches, (_p, object) => {
+      this.handleRelay(object as RelaySwitch);
+    });
+
     if (this.level.goal) {
       this.physics.add.overlap(this.player, this.level.goal, () => {
         this.completeLevel();
@@ -190,6 +204,18 @@ export class GameScene extends Phaser.Scene {
   }
 
   /* ------------------------------------------------------- interaction */
+
+  private handleRelay(relay: RelaySwitch): void {
+    if (this.finished || this.dying || !relay.activate()) return;
+
+    const count = (this.relayPower.get(relay.channel) ?? 0) + 1;
+    this.relayPower.set(relay.channel, count);
+    for (const child of this.groups.relayGates.getChildren()) {
+      const gate = child as RelayGate;
+      if (gate.channel === relay.channel) gate.applyPower(count);
+    }
+    this.burst(relay.x, relay.y - 8, 0x96f7d6, 8);
+  }
 
   private handleCoin(coin: Coin): void {
     if (!coin.collect()) return;
