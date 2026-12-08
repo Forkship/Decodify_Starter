@@ -61,7 +61,13 @@ export class HudScene extends Phaser.Scene {
     this.levelId = data.levelId ?? gameState.currentLevelId;
     this.level = getLevel(this.levelId);
     this.season = this.level?.season ?? 'spring';
-    this.meter = { kind: 'none', label: '', value: 0 };
+    // Show the level's meter immediately; the season system takes over on the
+    // next frame, but this avoids a one-frame flash of "no meter".
+    this.meter = {
+      kind: this.season === 'summer' ? 'water' : this.season === 'winter' ? 'freeze' : 'none',
+      label: this.season === 'summer' ? 'WATER' : this.season === 'winter' ? 'FREEZE' : '',
+      value: this.season === 'summer' ? 1 : 0,
+    };
     this.powerUps = [];
     this.boss = undefined;
 

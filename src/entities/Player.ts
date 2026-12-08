@@ -91,19 +91,15 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
     // --- horizontal movement -------------------------------------------
     const dir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
-    const target = dir * maxRun;
+    // Wind is a velocity offset on the movement target. Adding it to the
+    // velocity instead would be cancelled by ground friction every frame.
+    const target = dir * maxRun + this.windForce;
 
     // Rainy ground is slippery: slow to speed up, slower to stop.
     const groundAccel = this.slippery ? SEASON_TUNING.rainy.groundAccel : TUNING.runAccel;
     const groundDecel = this.slippery ? SEASON_TUNING.rainy.groundDecel : TUNING.runDecel;
     const accel = onGround ? (dir !== 0 ? groundAccel : groundDecel) : TUNING.airAccel;
     this.body.setVelocityX(approach(this.body.velocity.x, target, accel * dt));
-
-    // Wind adds momentum instead of replacing control; the player can still
-    // steer against it, just not instantly.
-    if (this.windForce !== 0) {
-      this.body.velocity.x += this.windForce * dt;
-    }
 
     if (dir !== 0) {
       this.facing = dir;
