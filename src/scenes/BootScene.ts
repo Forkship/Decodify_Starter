@@ -74,6 +74,7 @@ export class PreloadScene extends Phaser.Scene {
 
 export class TitleScene extends Phaser.Scene {
   private resetArmed = false;
+  private resetTimer?: Phaser.Time.TimerEvent;
   private footer!: Phaser.GameObjects.Text;
 
   constructor() {
@@ -81,6 +82,8 @@ export class TitleScene extends Phaser.Scene {
   }
 
   create(): void {
+    this.resetArmed = false;
+    this.resetTimer = undefined;
     const theme = resolveTheme('meadow');
     createBackground(this, theme, GAME.WIDTH);
 
@@ -161,13 +164,17 @@ export class TitleScene extends Phaser.Scene {
     if (!this.resetArmed) {
       this.resetArmed = true;
       this.footer.setText('Press R again to erase saved progress').setColor('#ffb4b4');
-      this.time.delayedCall(2500, () => {
+      this.resetTimer?.remove(false);
+      this.resetTimer = this.time.delayedCall(2500, () => {
         this.resetArmed = false;
+        this.resetTimer = undefined;
         this.footer.setText('Workshop build 0.1   ·   R resets saved progress').setColor('#c9d6e8');
       });
       return;
     }
 
+    this.resetTimer?.remove(false);
+    this.resetTimer = undefined;
     save.reset();
     this.resetArmed = false;
     this.footer.setText('Progress erased.').setColor('#b7f0c8');

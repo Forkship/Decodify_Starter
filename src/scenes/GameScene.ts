@@ -69,7 +69,8 @@ export class GameScene extends Phaser.Scene {
     this.finished = false;
     this.dying = false;
     this.platformPrev.clear();
-    gameState.startLevel(def.id);
+    if (gameState.lives <= 0) gameState.startRun(def.id);
+    else gameState.startLevel(def.id);
     input.clearTransient();
 
     this.physics.world.gravity.y = TUNING.gravity;
@@ -182,7 +183,7 @@ export class GameScene extends Phaser.Scene {
     this.input.keyboard?.on('keydown-ESC', () => this.pauseGame());
     this.input.keyboard?.on('keydown-P', () => this.pauseGame());
     this.input.keyboard?.on('keydown-R', () => {
-      if (!this.finished) this.scene.restart({ levelId: this.levelDef.id });
+      if (!this.finished && !this.dying) this.scene.restart({ levelId: this.levelDef.id });
     });
     this.input.keyboard?.on('keydown-BACKTICK', () => {
       if (!this.tuning) this.tuning = new TuningPanel(this);
@@ -250,6 +251,8 @@ export class GameScene extends Phaser.Scene {
 
   private gameOver(): void {
     if (this.finished) return;
+    this.dying = true;
+    this.player.kill();
     this.time.delayedCall(120, () => this.finishRun('gameover'));
   }
 
@@ -298,10 +301,13 @@ export class GameScene extends Phaser.Scene {
     this.scene.start(SCENES.RESULT, result);
   }
 
-  private pauseGame(): void {
-    if (this.finished || this.dying) return;
+  pauseGame(): void {
+    if (this.finished || this.dying || this.scene.isPaused()) return;
+    if (this.tuning?.isOpen) this.tuning.toggle();
     this.scene.pause();
+    if (this.scene.isActive(SCENES.HUD)) this.scene.pause(SCENES.HUD);
     this.scene.launch(SCENES.PAUSE, { levelId: this.levelDef.id });
+    this.scene.bringToTop(SCENES.PAUSE);
   }
 
   /* -------------------------------------------------------- platform ride */

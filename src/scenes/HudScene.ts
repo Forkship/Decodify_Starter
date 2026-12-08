@@ -5,6 +5,7 @@ import { TEX } from '@/core/textures';
 import { getLevel } from '@/levels/worlds';
 import { gameState } from '@/systems/GameState';
 import { TouchControls } from '@/ui/TouchControls';
+import type { GameScene } from './GameScene';
 
 /**
  * Heads-up display, running as a parallel scene above the game.
@@ -17,6 +18,7 @@ export class HudScene extends Phaser.Scene {
   private scoreText!: Phaser.GameObjects.Text;
   private livesText!: Phaser.GameObjects.Text;
   private toast!: Phaser.GameObjects.Text;
+  private toastTimer?: Phaser.Time.TimerEvent;
   private touch?: TouchControls;
   private unsubscribers: Array<() => void> = [];
   private levelId = '';
@@ -104,7 +106,15 @@ export class HudScene extends Phaser.Scene {
       this.touch = new TouchControls(this);
     }
 
+    const onPause = () => {
+      this.touch?.release();
+    };
+    this.events.on('pause', onPause);
+
     this.events.once('shutdown', () => {
+      this.events.off('pause', onPause);
+      this.toastTimer?.remove(false);
+      this.toastTimer = undefined;
       this.unsubscribers.forEach((off) => off());
       this.unsubscribers = [];
       this.touch?.destroy();
@@ -122,6 +132,8 @@ export class HudScene extends Phaser.Scene {
 
   private showToast(text: string): void {
     this.tweens.killTweensOf(this.toast);
+    this.toastTimer?.remove(false);
+    this.toastTimer = undefined;
     this.toast.setText(text).setAlpha(0);
 
     this.tweens.add({
@@ -129,7 +141,8 @@ export class HudScene extends Phaser.Scene {
       alpha: 1,
       duration: 180,
       onComplete: () => {
-        this.time.delayedCall(4200, () => {
+        this.toastTimer = this.time.delayedCall(4200, () => {
+          this.toastTimer = undefined;
           this.tweens.add({ targets: this.toast, alpha: 0, duration: 400 });
         });
       },
@@ -138,7 +151,14 @@ export class HudScene extends Phaser.Scene {
 
   private pauseGame(): void {
     if (this.scene.isPaused(SCENES.GAME)) return;
+    const game = this.scene.get(SCENES.GAME) as GameScene | undefined;
+    if (game?.pauseGame) {
+      game.pauseGame();
+      return;
+    }
     this.scene.pause(SCENES.GAME);
+    this.scene.pause(SCENES.HUD);
     this.scene.launch(SCENES.PAUSE, { levelId: this.levelId });
+    this.scene.bringToTop(SCENES.PAUSE);
   }
 }
