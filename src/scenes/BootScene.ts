@@ -7,6 +7,7 @@ import { createBackground } from '@/core/background';
 import { createGameTextures } from '@/core/textures';
 import { PLAYER_SPEC } from '@/content/player';
 import { save } from '@/systems/SaveManager';
+import { addCrtOverlay } from '@/ui/crt';
 
 /**
  * Boot: build the generated art and restore tuning, then move on.
@@ -98,13 +99,24 @@ export class TitleScene extends Phaser.Scene {
       .setOrigin(0.5)
       .setShadow(0, 6, '#00000055', 12);
 
-    this.add
-      .text(centerX, 214, 'a platformer starter kit', {
+    const subtitle = this.add
+      .text(centerX, 214, 'SIGNAL LOST', {
         fontFamily: GAME.FONT,
-        fontSize: '20px',
-        color: '#eaf3ff',
+        fontSize: '26px',
+        color: '#19E3D0',
+        letterSpacing: 8,
       })
-      .setOrigin(0.5);
+      .setOrigin(0.5)
+      .setShadow(0, 4, '#00000066', 10)
+      .setAlpha(0.7);
+    this.tweens.add({
+      targets: subtitle,
+      alpha: 1,
+      duration: 1200,
+      yoyo: true,
+      repeat: -1,
+      ease: 'Sine.easeInOut',
+    });
 
     const hero = this.add.sprite(centerX, 300, PLAYER_SPEC.texture, 0).setScale(3);
     hero.play('player-run');
@@ -117,20 +129,28 @@ export class TitleScene extends Phaser.Scene {
       ease: 'Sine.easeInOut',
     });
 
-    this.add
-      .text(centerX, 392, 'Press ENTER or tap to play', {
+    const pressEnter = this.add
+      .text(centerX, 392, 'PRESS ENTER  ·  INSERT COIN', {
         fontFamily: GAME.FONT,
         fontSize: '24px',
         color: '#ffd166',
       })
       .setOrigin(0.5)
       .setShadow(0, 3, '#00000066', 6);
+    this.tweens.add({
+      targets: pressEnter,
+      alpha: 0.2,
+      duration: 500,
+      yoyo: true,
+      repeat: -1,
+      ease: 'Sine.easeInOut',
+    });
 
     this.add
       .text(
         centerX,
         444,
-        'A / D or ← →   move        SPACE   jump        ESC   pause        ~   tuning',
+        'A/D ←→ move    SPACE jump    C flip channel    M mute    F Signal FM    ESC pause',
         {
           fontFamily: GAME.MONO,
           fontSize: '13px',
@@ -140,12 +160,14 @@ export class TitleScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     this.footer = this.add
-      .text(centerX, GAME.HEIGHT - 28, 'Workshop build 0.1   ·   R resets saved progress', {
+      .text(centerX, GAME.HEIGHT - 28, 'Broadcast build · R R resets progress', {
         fontFamily: GAME.MONO,
         fontSize: '12px',
         color: '#c9d6e8',
       })
       .setOrigin(0.5);
+
+    addCrtOverlay(this);
 
     this.input.keyboard?.on('keydown-ENTER', () => this.play());
     this.input.keyboard?.on('keydown-SPACE', () => this.play());
@@ -163,7 +185,7 @@ export class TitleScene extends Phaser.Scene {
       this.footer.setText('Press R again to erase saved progress').setColor('#ffb4b4');
       this.time.delayedCall(2500, () => {
         this.resetArmed = false;
-        this.footer.setText('Workshop build 0.1   ·   R resets saved progress').setColor('#c9d6e8');
+        this.footer.setText('Broadcast build · R R resets progress').setColor('#c9d6e8');
       });
       return;
     }
