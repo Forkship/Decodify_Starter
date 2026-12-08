@@ -10,6 +10,7 @@ import { HudScene } from '@/scenes/HudScene';
 import { LevelSelectScene } from '@/scenes/LevelSelectScene';
 import { PauseScene } from '@/scenes/PauseScene';
 import { ResultScene } from '@/scenes/ResultScene';
+import { input } from '@/systems/InputManager';
 
 const config: Phaser.Types.Core.GameConfig = {
   type: Phaser.AUTO,
@@ -29,6 +30,13 @@ const config: Phaser.Types.Core.GameConfig = {
       gravity: { x: 0, y: TUNING.gravity },
       // Flip this to true to see every collision body. Very useful.
       debug: false,
+    },
+  },
+  callbacks: {
+    postBoot: (game) => {
+      // Phaser must see menu keys before gameplay input prevents browser scrolling.
+      input.start();
+      game.events.once(Phaser.Core.Events.DESTROY, () => input.destroy());
     },
   },
   scene: [

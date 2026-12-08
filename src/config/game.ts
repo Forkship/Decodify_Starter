@@ -8,8 +8,8 @@ export const GAME = {
   TILE_SIZE: 32,
   /** Physics steps per second. */
   FPS: 60,
-  FONT: '"Trebuchet MS", system-ui, sans-serif',
-  MONO: 'ui-monospace, "Cascadia Mono", Menlo, monospace',
+  FONT: 'system-ui, "Segoe UI", Arial, sans-serif',
+  MONO: 'ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace',
 } as const;
 
 /** Draw order. Higher numbers render on top. */

@@ -49,10 +49,13 @@ export interface LevelDef {
   hint?: string;
 }
 
-export type ThemeName = 'meadow' | 'cave' | 'dusk';
+export type FoundryEnvironment = 'snow' | 'storm' | 'embers' | 'reactor';
+export type ThemeName = 'meadow' | 'cave' | 'dusk' | 'foundry' | FoundryEnvironment;
 
 /** Theme colours + which tile textures to draw. */
 export interface Theme {
+  style: 'landscape' | 'foundry';
+  environment?: FoundryEnvironment;
   sky: number;
   hillFar: number;
   hillNear: number;

@@ -6,6 +6,8 @@ import { getLevel } from '@/levels/worlds';
 import { gameState } from '@/systems/GameState';
 import { TouchControls } from '@/ui/TouchControls';
 
+const HUD_BAR_HEIGHT = 54;
+
 /**
  * Heads-up display, running as a parallel scene above the game.
  *
@@ -17,6 +19,7 @@ export class HudScene extends Phaser.Scene {
   private scoreText!: Phaser.GameObjects.Text;
   private livesText!: Phaser.GameObjects.Text;
   private toast!: Phaser.GameObjects.Text;
+  private hideToast?: Phaser.Time.TimerEvent;
   private touch?: TouchControls;
   private unsubscribers: Array<() => void> = [];
   private levelId = '';
@@ -30,7 +33,7 @@ export class HudScene extends Phaser.Scene {
     const level = getLevel(this.levelId);
 
     this.add
-      .rectangle(0, 0, GAME.WIDTH, 54, 0x0b1220, 0.5)
+      .rectangle(0, 0, GAME.WIDTH, HUD_BAR_HEIGHT, 0x0b1220, 0.5)
       .setOrigin(0)
       .setScrollFactor(0)
       .setDepth(DEPTH.hud - 1);
@@ -74,16 +77,16 @@ export class HudScene extends Phaser.Scene {
       .on('pointerdown', () => this.pauseGame());
 
     this.toast = this.add
-      .text(GAME.WIDTH / 2, GAME.HEIGHT - 74, '', {
+      .text(GAME.WIDTH / 2, HUD_BAR_HEIGHT + 8, '', {
         fontFamily: GAME.FONT,
         fontSize: '16px',
         color: '#ffffff',
-        backgroundColor: '#0b1220cc',
+        backgroundColor: '#0b1220ed',
         padding: { x: 14, y: 8 },
         align: 'center',
         wordWrap: { width: 620 },
       })
-      .setOrigin(0.5)
+      .setOrigin(0.5, 0)
       .setDepth(DEPTH.hud)
       .setAlpha(0);
 
@@ -96,9 +99,7 @@ export class HudScene extends Phaser.Scene {
       bus.on('toast', ({ text }) => this.showToast(text)),
     );
 
-    if (level?.hint) {
-      this.time.delayedCall(400, () => this.showToast(level.hint ?? ''));
-    }
+    if (level?.hint) this.showToast(level.hint);
 
     if (typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches) {
       this.touch = new TouchControls(this);
@@ -107,6 +108,8 @@ export class HudScene extends Phaser.Scene {
     this.events.once('shutdown', () => {
       this.unsubscribers.forEach((off) => off());
       this.unsubscribers = [];
+      this.hideToast?.remove();
+      this.hideToast = undefined;
       this.touch?.destroy();
       this.touch = undefined;
     });
@@ -121,18 +124,16 @@ export class HudScene extends Phaser.Scene {
   }
 
   private showToast(text: string): void {
+    this.hideToast?.remove();
+    this.hideToast = undefined;
     this.tweens.killTweensOf(this.toast);
     this.toast.setText(text).setAlpha(0);
+    if (!text) return;
 
-    this.tweens.add({
-      targets: this.toast,
-      alpha: 1,
-      duration: 180,
-      onComplete: () => {
-        this.time.delayedCall(4200, () => {
-          this.tweens.add({ targets: this.toast, alpha: 0, duration: 400 });
-        });
-      },
+    this.tweens.add({ targets: this.toast, alpha: 1, duration: 180 });
+    this.hideToast = this.time.delayedCall(4380, () => {
+      this.hideToast = undefined;
+      this.tweens.add({ targets: this.toast, alpha: 0, duration: 400 });
     });
   }
 

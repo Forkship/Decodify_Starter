@@ -18,7 +18,7 @@ class InputManager {
   private jumpQueued = false;
   private touch = { left: false, right: false, jump: false };
 
-  constructor() {
+  start(): void {
     if (typeof window === 'undefined') return;
     window.addEventListener('keydown', this.onKeyDown, { passive: false });
     window.addEventListener('keyup', this.onKeyUp);

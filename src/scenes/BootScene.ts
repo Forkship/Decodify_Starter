@@ -8,6 +8,8 @@ import { createGameTextures } from '@/core/textures';
 import { PLAYER_SPEC } from '@/content/player';
 import { save } from '@/systems/SaveManager';
 
+const RESET_HINT = 'Press R twice to reset saved progress';
+
 /**
  * Boot: build the generated art and restore tuning, then move on.
  * Nothing is drawn here — this scene exists so the rest of the game can assume
@@ -29,9 +31,7 @@ export class BootScene extends Phaser.Scene {
 /**
  * Preload: the place to load external files.
  *
- * The starter has none, so this scene is instant. It is still here because
- * every workshop participant eventually adds a sprite, and this is where it
- * goes. See docs/CHARACTERS.md for the full draw → export → load walkthrough.
+ * See docs/CHARACTERS.md for the full draw → export → load walkthrough.
  */
 export class PreloadScene extends Phaser.Scene {
   constructor() {
@@ -39,6 +39,12 @@ export class PreloadScene extends Phaser.Scene {
   }
 
   preload(): void {
+    this.load.audio('feedback-success', 'audio/success.ogg');
+    this.load.audio('feedback-life-lost', 'audio/life-lost.mp3');
+    this.load.audio('feedback-game-over', 'audio/game-over.mp3');
+    this.load.audio('feedback-victory', 'audio/victory.mp3');
+    this.load.audio('feedback-jackpot', 'audio/jackpot.mp3');
+
     // Ready-made examples live in public/assets/demo-*.png. Uncomment to try
     // them before drawing your own (see docs/CHARACTERS.md).
     // this.load.spritesheet('demo-hero', 'assets/demo-hero.png', {
@@ -118,34 +124,43 @@ export class TitleScene extends Phaser.Scene {
     });
 
     this.add
-      .text(centerX, 392, 'Press ENTER or tap to play', {
+      .text(centerX, 378, 'Press Enter or tap to play', {
         fontFamily: GAME.FONT,
-        fontSize: '24px',
+        fontSize: '28px',
+        fontStyle: 'bold',
         color: '#ffd166',
       })
       .setOrigin(0.5)
       .setShadow(0, 3, '#00000066', 6);
 
+    const touchControls = window.matchMedia?.('(pointer: coarse)').matches;
+    const controls = touchControls
+      ? 'Use the on-screen buttons to move and jump'
+      : 'A / D or ← / → to move\nSpace to jump   ·   Esc to pause';
     this.add
-      .text(
-        centerX,
-        444,
-        'A / D or ← →   move        SPACE   jump        ESC   pause        ~   tuning',
-        {
-          fontFamily: GAME.MONO,
-          fontSize: '13px',
-          color: '#dbe7ff',
-        },
-      )
+      .text(centerX, touchControls ? 446 : 442, controls, {
+        fontFamily: GAME.FONT,
+        fontSize: touchControls ? '24px' : '21px',
+        fontStyle: 'bold',
+        color: '#ffffff',
+        stroke: '#1b2430',
+        strokeThickness: 3,
+        align: 'center',
+        lineSpacing: 6,
+        wordWrap: { width: 420 },
+      })
       .setOrigin(0.5);
 
     this.footer = this.add
-      .text(centerX, GAME.HEIGHT - 28, 'Workshop build 0.1   ·   R resets saved progress', {
-        fontFamily: GAME.MONO,
-        fontSize: '12px',
-        color: '#c9d6e8',
+      .text(centerX, GAME.HEIGHT - 30, touchControls ? '' : RESET_HINT, {
+        fontFamily: GAME.FONT,
+        fontSize: '16px',
+        color: '#f1f6ee',
+        stroke: '#1a3323',
+        strokeThickness: 1.5,
       })
-      .setOrigin(0.5);
+      .setOrigin(0.5)
+      .setVisible(!touchControls);
 
     this.input.keyboard?.on('keydown-ENTER', () => this.play());
     this.input.keyboard?.on('keydown-SPACE', () => this.play());
@@ -158,12 +173,13 @@ export class TitleScene extends Phaser.Scene {
   }
 
   private resetProgress(): void {
+    this.footer.setVisible(true);
     if (!this.resetArmed) {
       this.resetArmed = true;
       this.footer.setText('Press R again to erase saved progress').setColor('#ffb4b4');
       this.time.delayedCall(2500, () => {
         this.resetArmed = false;
-        this.footer.setText('Workshop build 0.1   ·   R resets saved progress').setColor('#c9d6e8');
+        this.footer.setText(RESET_HINT).setColor('#f1f6ee');
       });
       return;
     }

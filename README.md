@@ -4,6 +4,19 @@ Decodify is a 2D Phaser 3 + TypeScript platformer starter kit for the **Decode D
 
 Two levels, three lives, coins, stompable enemies, springs, moving platforms, NPCs with dialogue, a level validator, and a live physics tuning panel already work out of the box. Every feature is either JSON data or a small module you can extend.
 
+## Signal Foundry
+
+Signal Foundry adds four stages after First Steps (1-1) and The Toolkit (1-2).
+
+| Stage | Environment | Route |
+| --- | --- | --- |
+| 1-3 · Relay Yard | Falling snow, mountain ridges, and snow-capped platforms | Restart the yard circuits to light the route to relay B and the raised exit. |
+| 1-4 · Signal Tower | Driving rain, storm clouds, and distant lightning | Switch on both sweeping beacons, then cross by shuttle or follow the service ledge lights. |
+| 1-5 · Slag Run | Glowing slag and rising embers | The first S relay releases coolant and raises a shortcut across the slag basin. The second opens the gate. |
+| 1-6 · Core Vault | A violet underground chamber with crystal walls and drifting motes | Send power from both decks to the reactor to light the extraction climb. |
+
+Touch a relay to add power to gates on the same channel. Each relay counts once per attempt. A gate opens when its required count is reached, and restarting or retrying after death resets the relays and gates. The mechanic uses the existing movement controls. The chapter is scoped to run offline without a runtime AI service. See the [integration and release plan](MASTERPLAN.md) for the build status, QA results, and submission handoff.
+
 ## Prerequisites and quickstart
 
 Install **Node 22.12+ LTS** before the hackathon starts (`node -v` to verify).
@@ -26,12 +39,20 @@ The game must remain named **Decodify** across the title screen, browser tab (`i
 | Move | `A` / `D` or Left / Right |
 | Jump | `Space`, `W`, `Z`, or Up |
 | Pause | `Esc` or `P` |
+| Choose a stage | `←` / `→`, then `Enter` or `Space`. Use `1`–`9` to open an unlocked card directly. |
+| Confirm the Result action | `Enter` or `Space` for Next, Retry, or Level Select after the last stage |
 | Restart level | `R` |
 | Unlock all levels (Level Select) | `U` |
 | Tuning panel | `~` (backtick) |
 | Erase saved progress | `R` twice on the title screen |
 
-Touch devices get on-screen controls automatically. The base game ships silent on purpose; adding sound and music is [Challenge 11](docs/CHALLENGES.md#challenge-11--give-it-a-voice).
+Touch devices get on-screen controls automatically. Gameplay uses bundled sound effects with synthesized fallbacks; adding music or a mute toggle is [Challenge 11](docs/CHALLENGES.md#challenge-11--give-it-a-voice).
+
+Level Select fits all six cards in two rows, marks the focused card with a gold outline and an arrow, and names locked cards explicitly. Stage hints appear directly below the score and lives bar, leaving the bottom of the playfield clear.
+
+## Asset credits
+
+Signal Foundry uses procedural foundry backgrounds, tiles, and relay sprites from the team's Art branch alongside the starter's original art. The supplied gameplay clips and their uses are listed in the audio inventory. [Audio inventory](public/audio/README.md)
 
 ## Hackathon rules and judging
 
