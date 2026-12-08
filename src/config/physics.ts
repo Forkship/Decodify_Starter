@@ -40,6 +40,11 @@ export const TUNING = {
   /** Upward speed from a spring, px/s. */
   springVelocity: 1000,
 
+  /** Horizontal dash speed, px/s. */
+  dashSpeed: 520,
+  /** Air dash duration, ms. */
+  dashMs: 160,
+
   /** Invulnerability window after taking a hit, ms. */
   invulnMs: 1200,
   /** Horizontal knockback away from the thing that hit you, px/s. */
@@ -79,6 +84,8 @@ export const TUNING_META: Record<TuningKey, TuningMeta> = {
   jumpBufferMs: { label: 'jump buffer (ms)', step: 10, min: 0, max: 300 },
   stompBounce: { label: 'stomp bounce', step: 10, min: 0, max: 900 },
   springVelocity: { label: 'spring power', step: 20, min: 0, max: 1800 },
+  dashSpeed: { label: 'dash speed', step: 20, min: 100, max: 1200 },
+  dashMs: { label: 'dash time (ms)', step: 10, min: 40, max: 400 },
   invulnMs: { label: 'invuln time (ms)', step: 100, min: 0, max: 4000 },
   knockbackX: { label: 'knockback x', step: 10, min: 0, max: 800 },
   knockbackY: { label: 'knockback y', step: 10, min: 0, max: 800 },
