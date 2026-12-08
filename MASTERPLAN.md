@@ -7,11 +7,11 @@ Use `0e229a9dbaaa4a8a0d7021e1f8db94deb4582ab0` as the shared starter baseline. I
 | Role | Branch | Handoff to Integration |
 | --- | --- | --- |
 | Gameplay | `feat/relay-gameplay` | PR or commit, accepted switch and gate JSON, gate footprint, and browser verification |
-| Levels | `feat/foundry-levels` | PR or commit with 1-3 and 1-4 registered, plus the intended routes and difficult jumps |
+| Levels | `feat/foundry-levels`, `feat/foundry-finale` | Stage data and routes for 1-3 through 1-6 |
 | Art and polish | `feat/foundry-art` | PR or commit, theme and texture keys, muted readability evidence, asset sources and licenses |
-| UI and Integration | `chore/foundry-release` | Four-card navigation, HUD and Result flow, combined QA results, release commit, source and demo links, and submission receipt |
+| UI and Integration | `chore/foundry-release`, `chore/foundry-track-d` | Six-card navigation, HUD and Result flow, combined QA results, release commit, source and demo links, and submission receipt |
 
-Oywon owns Track D and release coordination. The Track D scope covers `LevelSelectScene.ts`, `HudScene.ts`, `ResultScene.ts`, `PauseScene.ts`, menu input in `src/main.ts` and `src/systems/InputManager.ts`, the README, this plan, and targeted regression tests. Art owns `BootScene.ts`. Gameplay owns relay interactions and feedback wiring. Levels owns the two new level JSON files and `src/levels/worlds.ts`.
+Oywon owns Track D and release coordination. The Track D scope covers `LevelSelectScene.ts`, `HudScene.ts`, `ResultScene.ts`, `PauseScene.ts`, menu input in `src/main.ts` and `src/systems/InputManager.ts`, the README, this plan, and targeted regression tests. Art owns `BootScene.ts`. Gameplay owns relay interactions and feedback wiring. Levels owns the new level JSON files and `src/levels/worlds.ts`.
 
 The Track D follow-up branch is `chore/foundry-track-d`, based on the existing release integration commit `1df8295`. For production checks on Windows use `npm.cmd run check`, then `npm.cmd run test:e2e`. Use a fresh browser profile and default physics for route checks.
 
@@ -24,6 +24,8 @@ Integration owns submission. Named teammate assignments and starter launch repor
 3. Freeze features at 4:15 elapsed and record the tested commit SHA. Keep both complete new stages, visible relay feedback, and the `U` judge shortcut. Aim to hand in at 4:50 elapsed once the organizer confirms the round's timing.
 
 ## QA and release evidence
+
+The Track A finale merge brings Relay Yard, Signal Tower, Slag Run, and Core Vault into the Track D branch. `npm run check` passed with six valid levels and 25 passing unit tests. All four Chromium smoke tests passed, including the two-row menu with a saved score, judge unlock, and six-stage save and Result progression with simulated goal contact. The four-stage results below record the earlier candidate. Use the merged build for the next playthrough and demo.
 
 | Check | Result |
 | --- | --- |

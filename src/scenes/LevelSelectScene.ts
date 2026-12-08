@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { GAME, SCENES } from '@/config/game';
 import { resolveTheme } from '@/config/theme';
 import { createBackground } from '@/core/background';
-import { WORLDS, type World } from '@/levels/worlds';
+import { WORLDS } from '@/levels/worlds';
 import { save } from '@/systems/SaveManager';
 import { gameState } from '@/systems/GameState';
 import type { LevelDef } from '@/types';
@@ -53,10 +53,22 @@ export class LevelSelectScene extends Phaser.Scene {
       })
       .setOrigin(0.5);
 
-    let worldIndex = 0;
+    let worldY = 168;
     for (const world of WORLDS) {
+      const count = world.levels.length;
+      if (count === 0) continue;
+
+      const compact = count > 4;
+      const columns = compact ? Math.ceil(count / 2) : count;
+      const rows = Math.ceil(count / columns);
+      const gap = compact ? 24 : 34;
+      const width = Math.min(230, (GAME.WIDTH - 48 - (columns - 1) * gap) / columns);
+      const height = compact ? 124 : 168;
+      const rowStep = height + 14;
+      const firstY = worldY + 24 + height / 2;
+
       this.add
-        .text(GAME.WIDTH / 2, 168 + worldIndex * 210, world.name, {
+        .text(GAME.WIDTH / 2, worldY, world.name, {
           fontFamily: GAME.MONO,
           fontSize: '14px',
           color: '#ffe9a8',
@@ -64,9 +76,13 @@ export class LevelSelectScene extends Phaser.Scene {
         .setOrigin(0.5);
 
       world.levels.forEach((level, localIndex) => {
-        this.createCard(world, level, localIndex, 168 + worldIndex * 210 + 108);
+        const row = Math.floor(localIndex / columns);
+        const column = localIndex % columns;
+        const inRow = Math.min(columns, count - row * columns);
+        const x = GAME.WIDTH / 2 + (column - (inRow - 1) / 2) * (width + gap);
+        this.createCard(level, x, firstY + row * rowStep, width, height);
       });
-      worldIndex += 1;
+      worldY += 28 + rows * rowStep;
     }
 
     this.add
@@ -108,17 +124,8 @@ export class LevelSelectScene extends Phaser.Scene {
     });
   }
 
-  private createCard(world: World, level: LevelDef, localIndex: number, y: number): void {
+  private createCard(level: LevelDef, x: number, y: number, width: number, height: number): void {
     const unlocked = save.isUnlocked(level.id);
-    const height = 168;
-    const gap = 34;
-    const sideMargin = 24;
-    const width = Math.min(
-      230,
-      (GAME.WIDTH - sideMargin * 2 - gap * (world.levels.length - 1)) / world.levels.length,
-    );
-    const total = world.levels.length * width + (world.levels.length - 1) * gap;
-    const x = GAME.WIDTH / 2 - total / 2 + width / 2 + localIndex * (width + gap);
 
     const frame = this.add.rectangle(0, 0, width, height, 0x16202e, 0.92).setOrigin(0.5);
     frame.setStrokeStyle(2, 0xffffff, 0.2);
@@ -143,12 +150,18 @@ export class LevelSelectScene extends Phaser.Scene {
 
     const best = save.bestFor(level.id);
     const stats = this.add
-      .text(0, 34, best ? `best  ${best.coins} coins  ·  ${best.score} pts` : 'not played yet', {
-        fontFamily: GAME.MONO,
-        fontSize: '12px',
-        color: '#b9c9dd',
-        align: 'center',
-      })
+      .text(
+        0,
+        height / 2 - 50,
+        best ? `best  ${best.coins} coins  ·  ${best.score} pts` : 'not played yet',
+        {
+          fontFamily: GAME.MONO,
+          fontSize: '12px',
+          color: '#b9c9dd',
+          align: 'center',
+          wordWrap: { width: width - 20 },
+        },
+      )
       .setOrigin(0.5);
 
     const badge = this.add

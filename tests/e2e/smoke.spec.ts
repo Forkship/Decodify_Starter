@@ -65,12 +65,18 @@ async function levelCards(page: Page) {
       }[];
     };
     return scene.cards.map(({ level, locked, frame, focusMarker }) => {
-      const { left, right } = frame.getBounds();
+      const { left, right, top, bottom } = frame.getBounds();
+      const savedScore = frame.parentContainer.list.find(
+        (child): child is Phaser.GameObjects.Text =>
+          child.type === 'Text' && (child as Phaser.GameObjects.Text).text.startsWith('best'),
+      );
       return {
         id: level.id,
         locked,
         focused: focusMarker.visible,
-        insideCanvas: left >= 0 && right <= scene.scale.width,
+        top,
+        insideCanvas: left >= 0 && right <= scene.scale.width && top >= 0 && bottom <= 460,
+        savedScoreFits: savedScore ? savedScore.width <= frame.width : null,
       };
     });
   });
@@ -80,6 +86,12 @@ test('judge shortcut unlocks every card and opens the final stage on a narrow sc
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 700 });
+  await page.addInitScript(() => {
+    localStorage.setItem(
+      'decodify.save.v1',
+      JSON.stringify({ version: 1, unlocked: ['1-1'], best: { '1-1': { coins: 16, score: 290 } } }),
+    );
+  });
   const errors = collectErrors(page);
   await bootToTitle(page);
   await page.keyboard.press('Enter');
@@ -87,7 +99,9 @@ test('judge shortcut unlocks every card and opens the final stage on a narrow sc
 
   const cards = await levelCards(page);
   expect(cards.map(({ locked }) => locked)).toEqual([false, ...cards.slice(1).map(() => true)]);
-  expect(cards.length).toBeGreaterThan(1);
+  expect(cards.map(({ id }) => id)).toEqual(['1-1', '1-2', '1-3', '1-4', '1-5', '1-6']);
+  expect(new Set(cards.map(({ top }) => top)).size).toBe(2);
+  expect(cards[0].savedScoreFits).toBe(true);
   expect(cards.every(({ insideCanvas }) => insideCanvas)).toBe(true);
   expect(cards.filter(({ focused }) => focused).map(({ id }) => id)).toEqual([cards[0].id]);
 
