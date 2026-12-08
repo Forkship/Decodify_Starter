@@ -5,6 +5,7 @@ import { FirewallGate } from '@/entities/FirewallGate';
 import { Goal } from '@/entities/Goal';
 import { MovingPlatform } from '@/entities/MovingPlatform';
 import { Npc } from '@/entities/Npc';
+import { Portal } from '@/entities/Portal';
 import { TerminalSwitch } from '@/entities/TerminalSwitch';
 import { Glitch } from '@/entities/enemies/Glitch';
 import { Walker } from '@/entities/enemies/Walker';
@@ -84,6 +85,13 @@ registerEntity('gate.firewall', (scene, spec) => {
   return new FirewallGate(scene, spec.x, spec.y, {
     id: typeof spec.id === 'string' ? spec.id : undefined,
     h: typeof spec.h === 'number' ? spec.h : undefined,
+  });
+});
+
+registerEntity('portal', (scene, spec) => {
+  return new Portal(scene, spec.x, spec.y, {
+    id: typeof spec.id === 'string' ? spec.id : undefined,
+    target: typeof spec.target === 'string' ? spec.target : undefined,
   });
 });
 

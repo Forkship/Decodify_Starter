@@ -8,6 +8,7 @@ export type SfxName =
   | 'dash'
   | 'win'
   | 'unlock'
+  | 'portal'
   | 'crumbleWarn'
   | 'crumbleFall';
 
@@ -154,6 +155,17 @@ export function playSfx(name: SfxName): void {
         tone(audio, { type: 'triangle', fromHz: 587.33, duration: 0.06, gain: 0.12, offset: 0 });
         tone(audio, { type: 'triangle', fromHz: 783.99, duration: 0.07, gain: 0.12, offset: 0.055 });
         tone(audio, { type: 'triangle', fromHz: 1174.66, duration: 0.14, gain: 0.13, offset: 0.115 });
+        break;
+      case 'portal':
+        tone(audio, { type: 'sine', fromHz: 330, toHz: 880, duration: 0.18, gain: 0.14 });
+        tone(audio, {
+          type: 'triangle',
+          fromHz: 660,
+          toHz: 1320,
+          duration: 0.16,
+          gain: 0.09,
+          offset: 0.035,
+        });
         break;
       case 'crumbleWarn':
         tone(audio, { type: 'triangle', fromHz: 190, toHz: 110, duration: 0.06, gain: 0.08 });

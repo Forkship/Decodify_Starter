@@ -125,6 +125,14 @@ class AirDashPlayer extends Player {
     return hit;
   }
 
+  override teleportTo(x: number, y: number): void {
+    if (this.dash.remainingMs > 0) {
+      this.dash = cancelDash(this.dash);
+    }
+    this.trailCooldownMs = 0;
+    super.teleportTo(x, y);
+  }
+
   private spawnAfterimage(): void {
     const ghost = this.scene.add
       .sprite(this.x, this.y, this.texture.key, this.frame.name)

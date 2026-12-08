@@ -148,6 +148,26 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   }
 
   /**
+   * Relocate safely during portal teleportation: zeroes velocity, restores
+   * normal gravity/bounds, and preserves facing and sprite orientation.
+   */
+  teleportTo(x: number, y: number): void {
+    this.body.reset(x, y);
+    this.body.position.x += this.body.offset.x;
+    this.body.position.y += this.body.offset.y;
+    this.body.prev.copy(this.body.position);
+    this.body.prevFrame.copy(this.body.position);
+    this.body.updateBounds();
+    this.body.updateCenter();
+    this.body.setAllowGravity(true);
+    this.body.setMaxVelocity(TUNING.maxRun * 2.2, TUNING.maxFall);
+    this.jumpCutDone = true;
+    this.coyote = 0;
+    this.buffer = 0;
+    this.setFlipX(this.facing < 0);
+  }
+
+  /**
    * Take a hit. Returns false when still invulnerable (nothing happened).
    */
   hurt(fromX: number, time: number): boolean {

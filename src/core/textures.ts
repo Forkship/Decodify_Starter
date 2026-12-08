@@ -20,6 +20,7 @@ export const TEX = {
   npc: 'npc',
   coin: 'coin',
   goal: 'goal',
+  portal: 'portal',
   spring: 'spring',
   spike: 'spike',
   spikeDown: 'spike-down',
@@ -373,6 +374,68 @@ function drawGoal(ctx: Ctx): void {
   ctx.fill();
 }
 
+function drawPortal(ctx: Ctx): void {
+  ctx.clearRect(0, 0, 64, 48);
+
+  const drawSwirl = (ox: number, phase: number) => {
+    const cx = ox + 16;
+    const cy = 24;
+
+    // Outer arcane glow halo
+    ctx.fillStyle = 'rgba(126, 242, 208, 0.16)';
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, 14, 22, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Base oval void
+    ctx.fillStyle = '#24143d';
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, 11, 18, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Outer purple rim
+    ctx.strokeStyle = '#9d4edd';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, 11, 18, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Swirling energy arcs (phase shifts cleanly between frames 0 and 1)
+    ctx.strokeStyle = '#7ef2d0';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, 7.5, 13, 0, phase * Math.PI * 0.5, phase * Math.PI * 0.5 + Math.PI * 1.2);
+    ctx.stroke();
+
+    ctx.strokeStyle = '#c77dff';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(
+      cx,
+      cy,
+      5,
+      8.5,
+      0,
+      phase * Math.PI * 0.5 + Math.PI,
+      phase * Math.PI * 0.5 + Math.PI * 2.1,
+    );
+    ctx.stroke();
+
+    // Bright core & sparkles
+    circle(ctx, cx, cy, 2.5);
+    ctx.fillStyle = '#7ef2d0';
+    ctx.fill();
+    circle(ctx, cx + (phase === 0 ? -5 : 5), cy - 9, 1.5);
+    ctx.fillStyle = '#ffd166';
+    ctx.fill();
+    circle(ctx, cx + (phase === 0 ? 5 : -5), cy + 9, 1.5);
+    ctx.fill();
+  };
+
+  drawSwirl(0, 0);
+  drawSwirl(32, 1);
+}
+
 function drawNpc(ctx: Ctx): void {
   ctx.clearRect(0, 0, 32, 32);
   // antenna
@@ -617,6 +680,7 @@ export function createGameTextures(scene: Phaser.Scene): void {
   makeCanvas(scene, TEX.firewall, 64, 32, drawFirewall);
   makeCanvas(scene, TEX.coin, 24, 24, drawCoin);
   makeCanvas(scene, TEX.goal, 32, 96, drawGoal);
+  makeCanvas(scene, TEX.portal, 64, 48, drawPortal);
   makeCanvas(scene, TEX.npc, 32, 32, drawNpc);
   makeCanvas(scene, TEX.walker, 64, 32, drawWalker);
   makeCanvas(scene, TEX.glitch, 64, 32, drawGlitch);
@@ -637,6 +701,7 @@ export function createGameTextures(scene: Phaser.Scene): void {
   addStripFrames(scene, TEX.platformCrumble, 2, 96, 24);
   addStripFrames(scene, TEX.terminal, 2, 32);
   addStripFrames(scene, TEX.firewall, 2, 32);
+  addStripFrames(scene, TEX.portal, 2, 32, 48);
 }
 
 function addStripFrames(
