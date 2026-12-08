@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { DEPTH, GAME, SCENES } from '@/config/game';
+import { DEPTH, GAME, SCENES, UI } from '@/config/game';
 import { Button } from '@/ui/Button';
 import { input } from '@/systems/InputManager';
 
@@ -16,21 +16,20 @@ export class PauseScene extends Phaser.Scene {
     input.clearTransient();
 
     this.add
-      .rectangle(0, 0, GAME.WIDTH, GAME.HEIGHT, 0x05080d, 0.72)
+      .rectangle(0, 0, GAME.WIDTH, GAME.HEIGHT, 0x04060f, 0.78)
       .setOrigin(0)
       .setScrollFactor(0)
       .setDepth(DEPTH.overlay - 1);
 
     this.add
-      .text(GAME.WIDTH / 2, 132, 'PAUSED', {
+      .text(GAME.WIDTH / 2, 132, 'SIGNAL PAUSED', {
         fontFamily: GAME.FONT,
-        fontSize: '52px',
+        fontSize: '48px',
         fontStyle: 'bold',
         color: '#ffffff',
-        stroke: '#0b1220',
-        strokeThickness: 8,
       })
       .setOrigin(0.5)
+      .setShadow(0, 0, UI.cyan, 14, false, true)
       .setDepth(DEPTH.overlay);
 
     new Button(this, GAME.WIDTH / 2, 232, 'Resume', {
@@ -41,12 +40,24 @@ export class PauseScene extends Phaser.Scene {
     new Button(this, GAME.WIDTH / 2, 352, 'Quit to level select', { onClick: () => this.quit() });
 
     this.add
-      .text(GAME.WIDTH / 2, 424, 'ESC / P  resume      R  restart      Q  quit', {
-        fontFamily: GAME.MONO,
-        fontSize: '13px',
-        color: '#c9d6e8',
-      })
-      .setOrigin(0.5)
+      .text(
+        GAME.WIDTH / 2,
+        402,
+        [
+          'MOVE  A D / ←→     JUMP  SPACE Z W ↑ (hold = higher)',
+          'DASH  SHIFT / X / K     MUTE  M',
+          '',
+          'ESC / P  resume      R  restart      Q  quit',
+        ].join('\n'),
+        {
+          fontFamily: GAME.MONO,
+          fontSize: '13px',
+          color: UI.dim,
+          align: 'center',
+          lineSpacing: 4,
+        },
+      )
+      .setOrigin(0.5, 0)
       .setDepth(DEPTH.overlay);
 
     this.input.keyboard?.on('keydown-ESC', () => this.resume());

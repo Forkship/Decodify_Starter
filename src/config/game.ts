@@ -41,5 +41,20 @@ export const SCENES = {
   RESULT: 'Result',
 } as const;
 
+/** Shared UI colours, so every screen uses the same neon palette. */
+export const UI = {
+  cyan: '#5cf2ff',
+  magenta: '#ff3d8b',
+  amber: '#ffb347',
+  lime: '#b6ff5c',
+  text: '#e9f1ff',
+  dim: '#8ea3c8',
+  danger: '#ff4d6d',
+  panel: 0x0b1226,
+  panelLight: 0x14204a,
+  cyanNum: 0x5cf2ff,
+  magentaNum: 0xff3d8b,
+} as const;
+
 export const SAVE_KEY = 'decodify.save.v1';
 export const TUNING_KEY = 'decodify.tuning.v1';
