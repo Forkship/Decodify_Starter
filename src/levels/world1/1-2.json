@@ -1,7 +1,7 @@
 {
   "id": "1-2",
   "world": 1,
-  "name": "The Toolkit",
+  "name": "The King's Trouble",
   "theme": "dusk",
   "playerStart": {
     "x": 2,
@@ -38,11 +38,12 @@
       "type": "npc.keeper",
       "x": 5,
       "y": 14,
-      "name": "Keeper",
+      "name": "Montri",
+      "texture": "montri",
       "lines": [
-        "Welcome to the workshop!",
-        "Open src/content/index.ts to add your own rules.",
-        "The spring over there is very proud of itself."
+        "Well, well. The king's favourite fool, wandering my palace.",
+        "Enjoy the guards. I chose their patrol routes myself.",
+        "Reach the throne if you must. I will be watching."
       ]
     },
     {

@@ -33,16 +33,19 @@ export interface PlayerSpec {
 
 export const PLAYER_SPEC: PlayerSpec = {
   // TODO(workshop): change this to your own spritesheet key (challenge 4).
+  // public/assets/gopal.png: 16 frames of 48×48 — idle 0-3, run 4-7,
+  // jump 8-12, fall 13-14, hurt 15. Body size matches the original 32px hero
+  // so collisions and level fit are unchanged; it sits at the sprite's feet.
   texture: 'hero',
-  body: { width: 16, height: 24, offsetX: 8, offsetY: 5 },
+  body: { width: 16, height: 24, offsetX: 16, offsetY: 23 },
   anims: {
-    idle: [0],
-    run: [1, 2, 3, 4],
-    jump: [5],
-    fall: [6],
-    hurt: [7],
+    idle: [0, 1, 2, 3],
+    run: [4, 5, 6, 7],
+    jump: [9],
+    fall: [13, 14],
+    hurt: [15],
   },
-  runFrameRate: 12,
+  runFrameRate: 10,
 };
 
 /** Swap this for your own subclass to change how the hero moves. */

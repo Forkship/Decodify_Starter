@@ -31,11 +31,15 @@ export class Npc extends Phaser.Physics.Arcade.Sprite {
     this.npcName = options.name;
     this.lines = options.lines.length > 0 ? options.lines : ['...'];
 
+    // Stand on the floor of the tile, whatever the sprite's height.
+    this.setOrigin(0.5, 1);
+    this.y = y + GAME.TILE_SIZE / 2;
+
     scene.add.existing(this);
     scene.physics.add.existing(this, true);
     this.setDepth(DEPTH.npcs);
     this.body.setSize(26, 28);
-    this.body.setOffset(3, 4);
+    this.body.setOffset((this.width - 26) / 2, this.height - 28);
     scene.groups.npcs.add(this);
 
     this.label = scene.add
@@ -79,7 +83,7 @@ export class Npc extends Phaser.Physics.Arcade.Sprite {
     this.bubble?.destroy();
 
     const bubble = this.scene.add
-      .text(this.x, this.y - 24, line, {
+      .text(this.x, this.y - this.height - 8, line, {
         fontFamily: GAME.FONT,
         fontSize: '12px',
         color: '#0d1117',

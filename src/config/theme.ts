@@ -5,29 +5,34 @@ import type { Theme, ThemeName } from '@/types';
  *
  * Colours are plain numbers so you can pass them straight to Phaser.
  * Add a theme here and it is instantly usable in any level JSON.
+ *
+ * Decodify: Gopal Bhar — The Royal Trouble. Palette: terracotta, maroon,
+ * mustard-gold, cream (see PROJECT_RULES.md).
  */
 export const THEMES: Record<ThemeName, Theme> = {
-  // TODO(workshop): add your own theme here (challenge 7).
+  /** Royal Court — warm courtyard daylight. Used by 1-1. */
   meadow: {
-    sky: 0x7dc4e8,
-    hillFar: 0x9fd39a,
-    hillNear: 0x6fb56a,
-    cloud: 0xf6fbff,
-    accent: 0x3f8f4a,
+    sky: 0xf3cf86,
+    hillFar: 0xd98a4a,
+    hillNear: 0xb5522e,
+    cloud: 0xfff3d6,
+    accent: 0xe8b33d,
   },
-  cave: {
-    sky: 0x191a2b,
-    hillFar: 0x2b2d46,
-    hillNear: 0x3a3d5c,
-    cloud: 0x4b4e73,
-    accent: 0x8f7bd8,
-  },
+  /** Palace Interior — deep maroon halls lit by gold. Used by 1-2. */
   dusk: {
-    sky: 0x3b2b57,
-    hillFar: 0x5b3f74,
-    hillNear: 0x7c4f7e,
-    cloud: 0xf0b8a8,
-    accent: 0xe38f5c,
+    sky: 0x3a1620,
+    hillFar: 0x5c1a26,
+    hillNear: 0x7a2130,
+    cloud: 0xe8b33d,
+    accent: 0xf4c94f,
+  },
+  /** Reserved for the Fish Market (1-3) once that level is built. */
+  cave: {
+    sky: 0xf0d9a0,
+    hillFar: 0xd4a537,
+    hillNear: 0xb5522e,
+    cloud: 0xfff3d6,
+    accent: 0x2ec4c6,
   },
 };
 

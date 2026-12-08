@@ -22,7 +22,7 @@ export interface World {
 export const WORLDS: World[] = [
   {
     id: 1,
-    name: 'Meadow World',
+    name: 'Royal Court',
     levels: [
       level11 as unknown as LevelDef,
       level12 as unknown as LevelDef,

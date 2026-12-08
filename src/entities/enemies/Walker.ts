@@ -12,9 +12,11 @@ export class Walker extends Enemy {
   private dir = -1;
 
   constructor(scene: GameScene, x: number, y: number) {
-    super(scene, x, y, TEX.walker, 0);
+    // The 48px guard frame is taller than a tile: lift it so the body's
+    // bottom starts on the floor line instead of inside it.
+    super(scene, x, y - 8, TEX.walker, 0);
     this.body.setSize(24, 26);
-    this.body.setOffset(4, 6);
+    this.body.setOffset(12, 21);
     this.speed = 62;
     this.play('walker-walk');
     scene.groups.enemies.add(this);
@@ -33,6 +35,6 @@ export class Walker extends Enemy {
     }
 
     this.setVelocityX(this.dir * this.speed);
-    this.setFlipX(this.dir > 0);
+    this.setFlipX(this.dir < 0);
   }
 }

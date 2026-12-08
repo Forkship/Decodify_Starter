@@ -3,13 +3,14 @@ import { DEPTH, GAME } from '@/config/game';
 import type { Theme } from '@/types';
 
 /**
- * Cheap parallax backdrop: three layers of shapes at different scroll factors.
- * No textures, no assets. Swap in tile sprites if you want a richer look.
+ * Cheap parallax backdrop: three layers of palace-dome silhouettes at
+ * different scroll factors. No textures, no assets — the Bengali skyline
+ * reads from shape alone, recoloured per theme.
  */
 export function createBackground(scene: Phaser.Scene, theme: Theme, widthPx: number): void {
   scene.cameras.main.setBackgroundColor(theme.sky);
 
-  // Sun / moon, pinned to the camera.
+  // Sun, pinned to the camera.
   const sun = scene.add
     .graphics()
     .setScrollFactor(0)
@@ -22,8 +23,8 @@ export function createBackground(scene: Phaser.Scene, theme: Theme, widthPx: num
   const farWidth = widthPx * 0.25 + GAME.WIDTH;
   const far = scene.add.graphics().setScrollFactor(0.25).setDepth(DEPTH.hills);
   far.fillStyle(theme.hillFar, 1);
-  for (let x = -80; x < farWidth + 200; x += 180) {
-    far.fillEllipse(x, GAME.HEIGHT - 6, 340, 220);
+  for (let x = -60; x < farWidth + 220; x += 210) {
+    drawDomeSilhouette(far, x, GAME.HEIGHT - 4, 150, 150);
   }
 
   const nearWidth = widthPx * 0.45 + GAME.WIDTH;
@@ -32,8 +33,8 @@ export function createBackground(scene: Phaser.Scene, theme: Theme, widthPx: num
     .setScrollFactor(0.45)
     .setDepth(DEPTH.hills + 1);
   near.fillStyle(theme.hillNear, 1);
-  for (let x = 40; x < nearWidth + 200; x += 240) {
-    near.fillEllipse(x, GAME.HEIGHT + 18, 420, 210);
+  for (let x = 20; x < nearWidth + 260; x += 260) {
+    drawDomeSilhouette(near, x, GAME.HEIGHT + 6, 190, 180);
   }
 
   const cloudWidth = widthPx * 0.1 + GAME.WIDTH;
@@ -45,4 +46,19 @@ export function createBackground(scene: Phaser.Scene, theme: Theme, widthPx: num
     clouds.fillEllipse(x, y, 150, 34);
     clouds.fillEllipse(x + 50, y - 12, 100, 30);
   }
+}
+
+/** A palace-dome silhouette: a base block, a dome, and a small finial. */
+function drawDomeSilhouette(
+  g: Phaser.GameObjects.Graphics,
+  cx: number,
+  baseY: number,
+  width: number,
+  height: number,
+): void {
+  const domeR = width * 0.4;
+  const bodyH = height * 0.6;
+  g.fillRect(cx - width / 2, baseY - bodyH, width, bodyH);
+  g.fillCircle(cx, baseY - bodyH, domeR);
+  g.fillRect(cx - domeR * 0.15, baseY - bodyH - domeR - height * 0.14, domeR * 0.3, height * 0.14);
 }

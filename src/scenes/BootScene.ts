@@ -1,12 +1,13 @@
 import Phaser from 'phaser';
-import { GAME, SCENES } from '@/config/game';
+import { DEPTH, GAME, SCENES } from '@/config/game';
 import { loadTuningOverrides } from '@/config/physics';
 import { resolveTheme } from '@/config/theme';
 import { registerAnimations } from '@/core/animations';
 import { createBackground } from '@/core/background';
-import { createGameTextures } from '@/core/textures';
+import { TEX, createGameTextures } from '@/core/textures';
 import { PLAYER_SPEC } from '@/content/player';
 import { save } from '@/systems/SaveManager';
+import { Button } from '@/ui/Button';
 
 /**
  * Boot: build the generated art and restore tuning, then move on.
@@ -39,6 +40,13 @@ export class PreloadScene extends Phaser.Scene {
   }
 
   preload(): void {
+    // Cast and coin, cut from the team's reference sheet. 48×48 frames.
+    this.load.spritesheet(TEX.hero, 'assets/gopal.png', { frameWidth: 48, frameHeight: 48 });
+    this.load.spritesheet(TEX.walker, 'assets/guard.png', { frameWidth: 48, frameHeight: 48 });
+    this.load.image(TEX.raja, 'assets/raja.png');
+    this.load.image(TEX.montri, 'assets/montri.png');
+    this.load.image(TEX.coin, 'assets/coin.png');
+
     // Ready-made examples live in public/assets/demo-*.png. Uncomment to try
     // them before drawing your own (see docs/CHARACTERS.md).
     // this.load.spritesheet('demo-hero', 'assets/demo-hero.png', {
@@ -72,9 +80,12 @@ export class PreloadScene extends Phaser.Scene {
   }
 }
 
+const FOOTER_DEFAULT = 'Decodify   ·   R resets saved progress';
+
 export class TitleScene extends Phaser.Scene {
   private resetArmed = false;
   private footer!: Phaser.GameObjects.Text;
+  private settingsPanel?: Phaser.GameObjects.Container;
 
   constructor() {
     super(SCENES.TITLE);
@@ -87,74 +98,124 @@ export class TitleScene extends Phaser.Scene {
     const centerX = GAME.WIDTH / 2;
 
     this.add
-      .text(centerX, 150, 'DECODIFY', {
+      .text(centerX, 86, 'DECODIFY', {
         fontFamily: GAME.FONT,
-        fontSize: '72px',
+        fontSize: '64px',
         fontStyle: 'bold',
         color: '#ffffff',
-        stroke: '#1b2430',
+        stroke: '#5c1a26',
         strokeThickness: 10,
       })
       .setOrigin(0.5)
       .setShadow(0, 6, '#00000055', 12);
 
     this.add
-      .text(centerX, 214, 'a platformer starter kit', {
+      .text(centerX, 142, "Gopal Bhar: The Royal Trouble", {
         fontFamily: GAME.FONT,
         fontSize: '20px',
-        color: '#eaf3ff',
+        color: '#f4c94f',
       })
       .setOrigin(0.5);
 
-    const hero = this.add.sprite(centerX, 300, PLAYER_SPEC.texture, 0).setScale(3);
+    const hero = this.add.sprite(centerX, 228, PLAYER_SPEC.texture, 0).setScale(2);
     hero.play('player-run');
     this.tweens.add({
       targets: hero,
-      y: 284,
+      y: 218,
       duration: 420,
       yoyo: true,
       repeat: -1,
       ease: 'Sine.easeInOut',
     });
 
-    this.add
-      .text(centerX, 392, 'Press ENTER or tap to play', {
-        fontFamily: GAME.FONT,
-        fontSize: '24px',
-        color: '#ffd166',
-      })
-      .setOrigin(0.5)
-      .setShadow(0, 3, '#00000066', 6);
+    new Button(this, centerX, 328, 'Play', { primary: true, onClick: () => this.play() });
+    new Button(this, centerX, 384, 'Levels', { onClick: () => this.play() });
+    new Button(this, centerX, 440, 'Settings', { onClick: () => this.openSettings() });
 
     this.add
       .text(
         centerX,
-        444,
+        486,
         'A / D or ← →   move        SPACE   jump        ESC   pause        ~   tuning',
         {
           fontFamily: GAME.MONO,
-          fontSize: '13px',
-          color: '#dbe7ff',
+          fontSize: '12px',
+          color: '#f6e9cf',
         },
       )
       .setOrigin(0.5);
 
     this.footer = this.add
-      .text(centerX, GAME.HEIGHT - 28, 'Workshop build 0.1   ·   R resets saved progress', {
+      .text(centerX, GAME.HEIGHT - 20, FOOTER_DEFAULT, {
         fontFamily: GAME.MONO,
         fontSize: '12px',
-        color: '#c9d6e8',
+        color: '#e6d3b3',
       })
       .setOrigin(0.5);
 
+    this.buildSettingsPanel(centerX);
+
     this.input.keyboard?.on('keydown-ENTER', () => this.play());
     this.input.keyboard?.on('keydown-SPACE', () => this.play());
-    this.input.once('pointerdown', () => this.play());
     this.input.keyboard?.on('keydown-R', () => this.resetProgress());
   }
 
   private play(): void {
     this.scene.start(SCENES.LEVEL_SELECT);
+  }
+
+  private buildSettingsPanel(centerX: number): void {
+    const width = 420;
+    const height = 260;
+    const bg = this.add
+      .rectangle(0, 0, width, height, 0x2a1810, 0.97)
+      .setStrokeStyle(2, 0xf4c94f, 0.6);
+
+    const title = this.add
+      .text(0, -height / 2 + 28, 'Settings', {
+        fontFamily: GAME.FONT,
+        fontSize: '24px',
+        fontStyle: 'bold',
+        color: '#f4c94f',
+      })
+      .setOrigin(0.5);
+
+    const body = this.add
+      .text(
+        0,
+        -16,
+        [
+          'Move        A / D or ← →',
+          'Jump        Space / W / Z / ↑',
+          'Pause       Esc or P',
+          'Restart     R',
+          'Tuning      ~',
+          '',
+          'Sound and level-select options arrive with 1-3.',
+        ].join('\n'),
+        {
+          fontFamily: GAME.MONO,
+          fontSize: '13px',
+          color: '#f6e9cf',
+          align: 'center',
+          lineSpacing: 6,
+        },
+      )
+      .setOrigin(0.5, 0);
+
+    const back = new Button(this, 0, height / 2 - 34, 'Back', {
+      primary: true,
+      onClick: () => this.settingsPanel?.setVisible(false),
+    });
+
+    this.settingsPanel = this.add
+      .container(centerX, GAME.HEIGHT / 2, [bg, title, body, back])
+      .setDepth(DEPTH.overlay)
+      .setVisible(false);
+  }
+
+  private openSettings(): void {
+    this.settingsPanel?.setVisible(true);
   }
 
   private resetProgress(): void {
@@ -163,7 +224,7 @@ export class TitleScene extends Phaser.Scene {
       this.footer.setText('Press R again to erase saved progress').setColor('#ffb4b4');
       this.time.delayedCall(2500, () => {
         this.resetArmed = false;
-        this.footer.setText('Workshop build 0.1   ·   R resets saved progress').setColor('#c9d6e8');
+        this.footer.setText(FOOTER_DEFAULT).setColor('#e6d3b3');
       });
       return;
     }

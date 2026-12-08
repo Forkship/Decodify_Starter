@@ -23,17 +23,17 @@ export class Button extends Phaser.GameObjects.Container {
 
     const width = options.width ?? 240;
     const height = options.height ?? 46;
-    this.normal = options.primary ? 0x2f9e6b : 0x2b3442;
-    this.hover = options.primary ? 0x37bf80 : 0x3a465a;
+    this.normal = options.primary ? 0xd4a537 : 0x7a2130;
+    this.hover = options.primary ? 0xf0c15c : 0x9c3a3a;
 
     this.bg = scene.add.rectangle(0, 0, width, height, this.normal, 1).setOrigin(0.5);
-    this.bg.setStrokeStyle(2, 0x000000, 0.18);
+    this.bg.setStrokeStyle(2, 0xf4c94f, 0.5);
 
     this.labelText = scene.add
       .text(0, 0, label, {
         fontFamily: GAME.FONT,
         fontSize: '18px',
-        color: '#f4f8ff',
+        color: options.primary ? '#3a1620' : '#fff3dc',
       })
       .setOrigin(0.5);
 

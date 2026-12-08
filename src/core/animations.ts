@@ -18,11 +18,8 @@ export function registerAnimations(scene: Phaser.Scene, spec: PlayerSpec): void 
   create(
     scene,
     'walker-walk',
-    [
-      { key: TEX.walker, frame: 0 },
-      { key: TEX.walker, frame: 1 },
-    ],
-    6,
+    [0, 1, 2, 3].map((frame) => ({ key: TEX.walker, frame })),
+    8,
     -1,
   );
 }

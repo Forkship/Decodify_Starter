@@ -1,7 +1,7 @@
 {
   "id": "1-1",
   "world": 1,
-  "name": "First Steps",
+  "name": "Gopal Enters the Court",
   "theme": "meadow",
   "playerStart": {
     "x": 2,
@@ -34,6 +34,18 @@
     "####################....################....####################"
   ],
   "objects": [
+    {
+      "type": "npc.keeper",
+      "x": 16,
+      "y": 14,
+      "name": "Raja Krishnachandra",
+      "texture": "raja",
+      "lines": [
+        "Ah, Gopal! Back to make mischief in my court again?",
+        "Collect what you can, just do not trip over my guards.",
+        "Reach the end before Montri invents a new scheme."
+      ]
+    },
     {
       "type": "coin",
       "x": 4,
