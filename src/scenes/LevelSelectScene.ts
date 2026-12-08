@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { GAME, SCENES } from '@/config/game';
 import { resolveTheme } from '@/config/theme';
+import { audio } from '@/core/audio';
 import { createBackground } from '@/core/background';
 import { WORLDS, type World } from '@/levels/worlds';
 import { save } from '@/systems/SaveManager';
@@ -21,14 +22,22 @@ interface Card {
 export class LevelSelectScene extends Phaser.Scene {
   private cards: Card[] = [];
   private selected = 0;
+  private backdrop: Phaser.GameObjects.GameObject[] = [];
+  private shownTheme: string | null = null;
 
   constructor() {
     super(SCENES.LEVEL_SELECT);
   }
 
   create(): void {
-    const theme = resolveTheme('meadow');
-    createBackground(this, theme, GAME.WIDTH);
+    // The scene instance is reused between visits: start each visit clean,
+    // otherwise stale (possibly locked) cards from the last visit get selected.
+    this.cards = [];
+    this.selected = 0;
+    audio.music('menu');
+
+    this.backdrop = [];
+    this.shownTheme = null;
 
     this.add
       .text(GAME.WIDTH / 2, 64, 'Choose a Level', {
@@ -46,6 +55,8 @@ export class LevelSelectScene extends Phaser.Scene {
         fontFamily: GAME.FONT,
         fontSize: '16px',
         color: '#e6f0ff',
+        stroke: '#1b2430',
+        strokeThickness: 4,
       })
       .setOrigin(0.5);
 
@@ -56,6 +67,8 @@ export class LevelSelectScene extends Phaser.Scene {
           fontFamily: GAME.MONO,
           fontSize: '14px',
           color: '#ffe9a8',
+          stroke: '#1b2430',
+          strokeThickness: 4,
         })
         .setOrigin(0.5);
 
@@ -70,7 +83,7 @@ export class LevelSelectScene extends Phaser.Scene {
         GAME.WIDTH / 2,
         GAME.HEIGHT - 34,
         '← →  select        ENTER  play        1-9  quick play        U  unlock all        ESC  back',
-        { fontFamily: GAME.MONO, fontSize: '13px', color: '#dbe7ff' },
+        { fontFamily: GAME.MONO, fontSize: '13px', color: '#dbe7ff', stroke: '#1b2430', strokeThickness: 4 },
       )
       .setOrigin(0.5);
 
@@ -98,9 +111,11 @@ export class LevelSelectScene extends Phaser.Scene {
 
   private createCard(world: World, level: LevelDef, localIndex: number, y: number): void {
     const unlocked = save.isUnlocked(level.id);
-    const width = 230;
+    // Shrink the cards so a whole world fits on one row (5 levels and counting).
+    const count = world.levels.length;
+    const gap = count > 3 ? 14 : 34;
+    const width = Math.min(230, Math.floor((GAME.WIDTH - 60 - gap * (count - 1)) / count));
     const height = 168;
-    const gap = 34;
     const total = world.levels.length * width + (world.levels.length - 1) * gap;
     const x = GAME.WIDTH / 2 - total / 2 + width / 2 + localIndex * (width + gap);
 
@@ -118,7 +133,7 @@ export class LevelSelectScene extends Phaser.Scene {
     const name = this.add
       .text(0, -22, level.name, {
         fontFamily: GAME.FONT,
-        fontSize: '22px',
+        fontSize: count > 3 ? '17px' : '22px',
         color: unlocked ? '#ffffff' : '#7d8ea6',
         align: 'center',
         wordWrap: { width: width - 30 },
@@ -127,9 +142,9 @@ export class LevelSelectScene extends Phaser.Scene {
 
     const best = save.bestFor(level.id);
     const stats = this.add
-      .text(0, 34, best ? `best  ${best.coins} coins  ·  ${best.score} pts` : 'not played yet', {
+      .text(0, 26, best ? `best  ${best.coins} coins\n${best.score} pts` : 'not played yet', {
         fontFamily: GAME.MONO,
-        fontSize: '12px',
+        fontSize: count > 3 ? '11px' : '12px',
         color: '#b9c9dd',
         align: 'center',
       })
@@ -161,11 +176,24 @@ export class LevelSelectScene extends Phaser.Scene {
   private select(index: number): void {
     if (this.cards.length === 0) return;
     this.selected = (index + this.cards.length) % this.cards.length;
+    this.showTheme(this.cards[this.selected].level.theme ?? 'meadow');
     this.cards.forEach((card, i) => {
       const active = i === this.selected;
       card.frame.setStrokeStyle(active ? 3 : 2, active ? 0xffd166 : 0xffffff, active ? 0.95 : 0.2);
       card.frame.setFillStyle(active ? 0x1f2d40 : 0x16202e, 0.94);
     });
+  }
+
+  /** Repaint the backdrop in the highlighted level's own theme. */
+  private showTheme(name: string): void {
+    if (name === this.shownTheme) return;
+    this.shownTheme = name;
+    this.tweens.killTweensOf(this.backdrop);
+    this.backdrop.forEach((o) => o.destroy());
+    const before = new Set(this.children.list);
+    createBackground(this, resolveTheme(name), GAME.WIDTH);
+    this.backdrop = this.children.list.filter((o) => !before.has(o));
+    this.tweens.add({ targets: this.backdrop, alpha: { from: 0, to: 1 }, duration: 260 });
   }
 
   private move(delta: number): void {

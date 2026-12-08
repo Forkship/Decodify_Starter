@@ -41,7 +41,7 @@ export const TUNING = {
   springVelocity: 1000,
 
   /** Invulnerability window after taking a hit, ms. */
-  invulnMs: 1200,
+  invulnMs: 1600,
   /** Horizontal knockback away from the thing that hit you, px/s. */
   knockbackX: 210,
   /** Vertical knockback when hit, px/s. */

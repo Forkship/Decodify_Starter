@@ -3,8 +3,12 @@ import { GAME, SCENES } from '@/config/game';
 import { loadTuningOverrides } from '@/config/physics';
 import { resolveTheme } from '@/config/theme';
 import { registerAnimations } from '@/core/animations';
+import { audio } from '@/core/audio';
 import { createBackground } from '@/core/background';
 import { createGameTextures } from '@/core/textures';
+import { createKingdomTextures } from '@/core/kingdomTextures';
+import { NTEX, createKnightTextures } from '@/core/knightTextures';
+import { TEX } from '@/core/textures';
 import { PLAYER_SPEC } from '@/content/player';
 import { save } from '@/systems/SaveManager';
 
@@ -22,6 +26,8 @@ export class BootScene extends Phaser.Scene {
   create(): void {
     loadTuningOverrides();
     createGameTextures(this);
+    createKingdomTextures(this);
+    createKnightTextures(this);
     this.scene.start(SCENES.PRELOAD);
   }
 }
@@ -72,6 +78,8 @@ export class PreloadScene extends Phaser.Scene {
   }
 }
 
+const FOOTER = 'Decodify   ·   R resets saved progress   ·   controls are shown in game (H hides them)';
+
 export class TitleScene extends Phaser.Scene {
   private resetArmed = false;
   private footer!: Phaser.GameObjects.Text;
@@ -81,71 +89,113 @@ export class TitleScene extends Phaser.Scene {
   }
 
   create(): void {
-    const theme = resolveTheme('meadow');
-    createBackground(this, theme, GAME.WIDTH);
+    audio.music('menu');
+    // The menu wears the game's own clothes: the Enchanted Garden sky, the two
+    // regions underfoot, the Knight Cat between the two guardians.
+    createBackground(this, resolveTheme('garden'), GAME.WIDTH);
 
-    const centerX = GAME.WIDTH / 2;
+    const cx = GAME.WIDTH / 2;
+    const floorY = GAME.HEIGHT - 64;
 
+    // Ground: garden tiles on the left, mushroom tiles on the right.
+    for (let x = 0; x < GAME.WIDTH; x += 32) {
+      const garden = x < cx;
+      this.add.image(x, floorY, garden ? NTEX.gardenTop : NTEX.mushTop).setOrigin(0);
+      this.add.image(x, floorY + 32, garden ? NTEX.gardenFill : NTEX.mushFill).setOrigin(0);
+    }
+
+    // Drifting Souls and coins: the two currencies.
+    for (let i = 0; i < 14; i++) {
+      const soul = i % 2 === 0;
+      const mote = this.add
+        .image(Phaser.Math.Between(20, GAME.WIDTH - 20), Phaser.Math.Between(60, floorY - 20), soul ? NTEX.soul : TEX.coin)
+        .setScale(soul ? 0.9 : 0.55)
+        .setAlpha(0.55);
+      this.tweens.add({
+        targets: mote,
+        y: mote.y - Phaser.Math.Between(30, 70),
+        alpha: { from: 0.15, to: 0.7 },
+        duration: Phaser.Math.Between(1800, 3200),
+        delay: Phaser.Math.Between(0, 1500),
+        yoyo: true,
+        repeat: -1,
+        ease: 'Sine.easeInOut',
+      });
+    }
+
+    // The two guardians, looming in shadow at either side.
+    const bloom = this.add.sprite(150, floorY, NTEX.bossBloom, 0).setOrigin(0.5, 1).setScale(1.7).setTint(0xc9a3d9);
+    const king = this.add.sprite(GAME.WIDTH - 150, floorY, NTEX.bossKing, 0).setOrigin(0.5, 1).setScale(1.7).setTint(0x9fb6e6);
+    king.setFlipX(true);
+    for (const boss of [bloom, king]) {
+      this.tweens.add({ targets: boss, scaleY: 1.76, duration: 1400, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    }
     this.add
-      .text(centerX, 150, 'DECODIFY', {
+      .text(150, floorY + 20, 'The Blooming Abomination', { fontFamily: GAME.FONT, fontSize: '12px', fontStyle: 'bold', color: '#ffd9ec' })
+      .setOrigin(0.5, 0)
+      .setStroke('#3a1048', 4);
+    this.add
+      .text(GAME.WIDTH - 150, floorY + 20, 'The Mycelium King', { fontFamily: GAME.FONT, fontSize: '12px', fontStyle: 'bold', color: '#c9f3ff' })
+      .setOrigin(0.5, 0)
+      .setStroke('#0b2440', 4);
+
+    // The hero, with the merchant close by.
+    const hero = this.add.sprite(cx - 20, floorY, PLAYER_SPEC.texture, 0).setOrigin(0.5, 1).setScale(2.6);
+    hero.play('player-idle', true);
+    this.add.image(cx + 70, floorY, NTEX.merchant).setOrigin(0.5, 1).setScale(2);
+
+    // Title block.
+    this.add
+      .text(cx, 78, 'DECODIFY', {
         fontFamily: GAME.FONT,
-        fontSize: '72px',
+        fontSize: '76px',
         fontStyle: 'bold',
         color: '#ffffff',
-        stroke: '#1b2430',
-        strokeThickness: 10,
+        stroke: '#5a1d5e',
+        strokeThickness: 12,
       })
       .setOrigin(0.5)
-      .setShadow(0, 6, '#00000055', 12);
-
+      .setShadow(0, 6, '#00000066', 12);
     this.add
-      .text(centerX, 214, 'a platformer starter kit', {
+      .text(cx, 138, 'A Cute Soulslike Adventure', {
         fontFamily: GAME.FONT,
-        fontSize: '20px',
-        color: '#eaf3ff',
+        fontSize: '22px',
+        fontStyle: 'bold',
+        color: '#ffe9f4',
+        stroke: '#5a1d5e',
+        strokeThickness: 5,
+      })
+      .setOrigin(0.5);
+    this.add
+      .text(cx, 176, 'Two corrupted regions  ·  two guardians  ·  shrines, Souls and coins', {
+        fontFamily: GAME.FONT,
+        fontSize: '15px',
+        color: '#ffffff',
+        backgroundColor: '#2a1640cc',
+        padding: { x: 12, y: 5 },
       })
       .setOrigin(0.5);
 
-    const hero = this.add.sprite(centerX, 300, PLAYER_SPEC.texture, 0).setScale(3);
-    hero.play('player-run');
-    this.tweens.add({
-      targets: hero,
-      y: 284,
-      duration: 420,
-      yoyo: true,
-      repeat: -1,
-      ease: 'Sine.easeInOut',
-    });
-
-    this.add
-      .text(centerX, 392, 'Press ENTER or tap to play', {
+    const prompt = this.add
+      .text(cx, 232, 'Press ENTER or tap to begin', {
         fontFamily: GAME.FONT,
-        fontSize: '24px',
+        fontSize: '26px',
+        fontStyle: 'bold',
         color: '#ffd166',
+        stroke: '#3a1048',
+        strokeThickness: 6,
       })
-      .setOrigin(0.5)
-      .setShadow(0, 3, '#00000066', 6);
-
-    this.add
-      .text(
-        centerX,
-        444,
-        'A / D or ← →   move        SPACE   jump        ESC   pause        ~   tuning',
-        {
-          fontFamily: GAME.MONO,
-          fontSize: '13px',
-          color: '#dbe7ff',
-        },
-      )
       .setOrigin(0.5);
+    this.tweens.add({ targets: prompt, scale: 1.06, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
 
     this.footer = this.add
-      .text(centerX, GAME.HEIGHT - 28, 'Workshop build 0.1   ·   R resets saved progress', {
+      .text(cx, GAME.HEIGHT - 14, FOOTER, {
         fontFamily: GAME.MONO,
-        fontSize: '12px',
-        color: '#c9d6e8',
+        fontSize: '11px',
+        color: '#ffffff',
       })
-      .setOrigin(0.5);
+      .setOrigin(0.5)
+      .setStroke('#000000', 3);
 
     this.input.keyboard?.on('keydown-ENTER', () => this.play());
     this.input.keyboard?.on('keydown-SPACE', () => this.play());
@@ -163,7 +213,7 @@ export class TitleScene extends Phaser.Scene {
       this.footer.setText('Press R again to erase saved progress').setColor('#ffb4b4');
       this.time.delayedCall(2500, () => {
         this.resetArmed = false;
-        this.footer.setText('Workshop build 0.1   ·   R resets saved progress').setColor('#c9d6e8');
+        this.footer.setText(FOOTER).setColor('#ffffff');
       });
       return;
     }

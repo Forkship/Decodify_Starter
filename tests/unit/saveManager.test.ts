@@ -77,3 +77,43 @@ describe('SaveManager', () => {
     expect(second.isUnlocked('1-3')).toBe(true);
   });
 });
+
+describe('SaveManager progression (souls, upgrades, abilities, bosses)', () => {
+  it('starts empty and persists purchases and unlocks', () => {
+    const storage = memoryStorage();
+    const first = new SaveManager(storage);
+    expect(first.souls).toBe(0);
+    expect(first.hasAbility('flame')).toBe(false);
+
+    first.setSouls(180);
+    first.setUpgradeLevel('blade', 2);
+    first.unlockAbility('flame');
+    first.markBossDefeated('bloom');
+
+    const second = new SaveManager(storage);
+    expect(second.souls).toBe(180);
+    expect(second.upgradeLevel('blade')).toBe(2);
+    expect(second.hasAbility('flame')).toBe(true);
+    expect(second.hasDefeated('bloom')).toBe(true);
+  });
+
+  it('survives a save file written before these fields existed', () => {
+    const storage = memoryStorage();
+    storage.setItem('decodify.save.v1', JSON.stringify({ version: 1, unlocked: ['1-1', '1-2'], best: {} }));
+    const loaded = new SaveManager(storage);
+    expect(loaded.isUnlocked('1-2')).toBe(true);
+    expect(loaded.souls).toBe(0);
+    expect(loaded.hasAbility('flame')).toBe(false);
+  });
+
+  it('ignores corrupt progression data instead of crashing', () => {
+    const storage = memoryStorage();
+    storage.setItem(
+      'decodify.save.v1',
+      JSON.stringify({ version: 1, unlocked: ['1-1'], best: {}, meta: { souls: 'lots', upgrades: { blade: 'x' }, abilities: 7, bosses: null } }),
+    );
+    const loaded = new SaveManager(storage);
+    expect(loaded.souls).toBe(0);
+    expect(loaded.upgradeLevel('blade')).toBe(0);
+  });
+});

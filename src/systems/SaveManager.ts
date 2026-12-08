@@ -10,6 +10,18 @@ export interface StorageLike {
 export interface BestEntry {
   coins: number;
   score: number;
+  /** Fastest clear, ms (missing in older saves). */
+  timeMs?: number;
+}
+
+/** Permanent progression: survives deaths, restarts and new runs. */
+export interface MetaData {
+  souls: number;
+  /** Coin wallet: the second currency, spent on the merchant's supplies. */
+  coins: number;
+  upgrades: Record<string, number>;
+  abilities: string[];
+  bosses: string[];
 }
 
 export interface SaveData {
@@ -18,12 +30,35 @@ export interface SaveData {
   unlocked: string[];
   /** Personal bests per level id. */
   best: Record<string, BestEntry>;
+  /** Souls, upgrades, abilities and defeated bosses. */
+  meta: MetaData;
 }
 
 const DEFAULT_UNLOCKED = ['1-1'];
 
+function defaultMeta(): MetaData {
+  return { souls: 0, coins: 0, upgrades: {}, abilities: [], bosses: [] };
+}
+
 function defaultSave(): SaveData {
-  return { version: 1, unlocked: [...DEFAULT_UNLOCKED], best: {} };
+  return { version: 1, unlocked: [...DEFAULT_UNLOCKED], best: {}, meta: defaultMeta() };
+}
+
+/** Accept whatever is stored, keep only well-formed fields. */
+function cleanMeta(raw: unknown): MetaData {
+  const meta = defaultMeta();
+  if (typeof raw !== 'object' || raw === null) return meta;
+  const r = raw as Partial<MetaData>;
+  if (typeof r.souls === 'number' && Number.isFinite(r.souls)) meta.souls = Math.max(0, r.souls);
+  if (typeof r.coins === 'number' && Number.isFinite(r.coins)) meta.coins = Math.max(0, r.coins);
+  if (r.upgrades && typeof r.upgrades === 'object') {
+    for (const [key, value] of Object.entries(r.upgrades)) {
+      if (typeof value === 'number' && Number.isFinite(value)) meta.upgrades[key] = value;
+    }
+  }
+  if (Array.isArray(r.abilities)) meta.abilities = r.abilities.filter((a) => typeof a === 'string');
+  if (Array.isArray(r.bosses)) meta.bosses = r.bosses.filter((b) => typeof b === 'string');
+  return meta;
 }
 
 function detectStorage(): StorageLike | null {
@@ -69,6 +104,7 @@ export class SaveManager {
           ? [...new Set([...DEFAULT_UNLOCKED, ...raw.unlocked])]
           : [...DEFAULT_UNLOCKED],
       best: raw.best && typeof raw.best === 'object' ? raw.best : {},
+      meta: cleanMeta(raw.meta),
     };
   }
 
@@ -86,7 +122,63 @@ export class SaveManager {
       version: this.data.version,
       unlocked: [...this.data.unlocked],
       best: { ...this.data.best },
+      meta: {
+        souls: this.data.meta.souls,
+        coins: this.data.meta.coins,
+        upgrades: { ...this.data.meta.upgrades },
+        abilities: [...this.data.meta.abilities],
+        bosses: [...this.data.meta.bosses],
+      },
     };
+  }
+
+  /* ----------------------------------------------------- permanent progress */
+
+  get souls(): number {
+    return this.data.meta.souls;
+  }
+
+  setSouls(value: number): void {
+    this.data.meta.souls = Math.max(0, Math.floor(value));
+    this.persist();
+  }
+
+  get coins(): number {
+    return this.data.meta.coins;
+  }
+
+  setCoins(value: number): void {
+    this.data.meta.coins = Math.max(0, Math.floor(value));
+    this.persist();
+  }
+
+  upgradeLevel(id: string): number {
+    return this.data.meta.upgrades[id] ?? 0;
+  }
+
+  setUpgradeLevel(id: string, level: number): void {
+    this.data.meta.upgrades[id] = level;
+    this.persist();
+  }
+
+  hasAbility(id: string): boolean {
+    return this.data.meta.abilities.includes(id);
+  }
+
+  unlockAbility(id: string): void {
+    if (this.hasAbility(id)) return;
+    this.data.meta.abilities.push(id);
+    this.persist();
+  }
+
+  hasDefeated(bossId: string): boolean {
+    return this.data.meta.bosses.includes(bossId);
+  }
+
+  markBossDefeated(bossId: string): void {
+    if (this.hasDefeated(bossId)) return;
+    this.data.meta.bosses.push(bossId);
+    this.persist();
   }
 
   isUnlocked(levelId: string): boolean {
@@ -117,7 +209,9 @@ export class SaveManager {
 
   recordBest(levelId: string, entry: BestEntry): void {
     const previous = this.data.best[levelId];
+    const times = [previous?.timeMs, entry.timeMs].filter((t): t is number => typeof t === 'number');
     this.data.best[levelId] = {
+      ...(times.length > 0 ? { timeMs: Math.min(...times) } : {}),
       coins: Math.max(previous?.coins ?? 0, entry.coins),
       score: Math.max(previous?.score ?? 0, entry.score),
     };
