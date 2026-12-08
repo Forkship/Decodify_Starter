@@ -2,7 +2,7 @@ import { TUNING } from '@/config/physics';
 import { playSfx } from '@/core/sfx';
 import { PLAYER_ANIM, Player } from '@/entities/Player';
 import { input } from '@/systems/InputManager';
-import { cancelDash, createDashState, refillDash, stepDash } from '@/utils/dash';
+import { cancelDash, createDashState, refillDash as grantDashCharge, stepDash } from '@/utils/dash';
 import type { GameScene } from '@/scenes/GameScene';
 
 /**
@@ -105,7 +105,13 @@ class AirDashPlayer extends Player {
       this.body.setAllowGravity(true);
     }
     super.bounce(strength);
-    this.dash = refillDash(this.dash);
+    this.dash = grantDashCharge(this.dash);
+  }
+
+  override refillDash(): boolean {
+    if (this.dash.charges >= 1) return false;
+    this.dash = grantDashCharge(this.dash);
+    return true;
   }
 
   override springBounce(): void {

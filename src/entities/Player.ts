@@ -142,6 +142,11 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     return false;
   }
 
+  /** Restore a spent air-dash charge. Base player has no dash ability. */
+  refillDash(): boolean {
+    return false;
+  }
+
   springBounce(): void {
     this.body.setVelocityY(-TUNING.springVelocity);
     this.jumpCutDone = true;
