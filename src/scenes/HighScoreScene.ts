@@ -2,12 +2,12 @@ import Phaser from 'phaser';
 import { SCENES } from '@/config/game';
 import { WORLDS, getLevel } from '@/levels/worlds';
 import { save } from '@/systems/SaveManager';
-import { addCreamPanel } from '@/ui/CreamPanel';
+import { addCreamPanel, creamPanelSlice } from '@/ui/CreamPanel';
 import { MenuBackdrop } from '@/ui/menuBackdrop';
 import { MenuButton } from '@/ui/MenuButton';
 import {
   addDivider,
-  addHeading,
+  addTitleBar,
   groundHeight,
   MENU,
   MENU_FONT,
@@ -48,38 +48,48 @@ export class HighScoreScene extends Phaser.Scene {
     const groundY = h - groundHeight(h);
     const headingY = Phaser.Math.Clamp(h * 0.1, 48 * u, 92 * u);
     const cx = w / 2;
-    const leftX = cx - 724 * u * 0.41;
 
-    addHeading(this, cx, headingY, 'HIGH SCORE', u);
+    const titleBar = addTitleBar(this, w, u, headingY, 'HIGH SCORE');
 
-    const menu = new MenuButton(this, 126 * u, headingY, '<  Menu', {
-      width: 174 * u,
-      height: 52 * u,
+    const menu = new MenuButton(this, titleBar.backX, titleBar.backY, '<  Menu', {
+      width: titleBar.backW,
+      height: titleBar.backH,
       fontSize: Math.round(16 * u),
       onClick: () => this.scene.start(SCENES.TITLE),
     });
     menu.setDepth(30);
 
-    const panelTop = headingY + 82 * u;
+    const panelTop = titleBar.panelTop;
     const panelBottom = groundY - 46 * u;
     const panelW = Math.min(724 * u, w - 70 * u);
     const panelH = Math.min(474 * u, panelBottom - panelTop);
     const panelY = panelTop + panelH / 2;
     addCreamPanel(this, cx, panelY, panelW, panelH, 10);
 
-    const world1X = leftX + panelW * 0.58;
-    const world2X = leftX + panelW * 0.84;
+    const rim = creamPanelSlice(panelW, panelH);
+    const innerTop = panelTop + rim;
+    const innerBottom = panelTop + panelH - rim;
 
-    const headerY = panelTop + 50 * u;
+    const worldLeft = cx - panelW / 2 + rim + 10 * u;
+    const worldRight = cx + panelW / 2 - rim - 10 * u;
+    const leftX = worldLeft;
+    const worldSpan = worldRight - worldLeft;
+    const world1X = worldLeft + worldSpan * 0.66;
+    const world2X = worldLeft + worldSpan * 0.88;
+
+    const headerY = innerTop + 18 * u;
+    // Very narrow panels can't fit "WORLD 1" and "WORLD 2" side by side.
+    const worldHeaders: [string, string] = worldSpan < 300 ? ['W1', 'W2'] : ['WORLD 1', 'WORLD 2'];
     this.header('LEVEL', leftX, headerY, u, 0);
-    this.header('WORLD 1', world1X, headerY, u, 0.5);
-    this.header('WORLD 2', world2X, headerY, u, 0.5);
+    this.header(worldHeaders[0], world1X, headerY, u, 0.5);
+    this.header(worldHeaders[1], world2X, headerY, u, 0.5);
 
     addDivider(this, cx, headerY + 27 * u, panelW * 0.82, u, 13);
 
+    const footerY = innerBottom - 18 * u;
     const worldOne = WORLDS.find((world) => world.id === 1)?.levels ?? [];
-    const rowStart = headerY + 60 * u;
-    const rowGap = Math.min(58 * u, (panelH - 180 * u) / 5);
+    const rowStart = headerY + 56 * u;
+    const rowGap = Math.min(52 * u, (footerY - 22 * u - rowStart) / 4);
 
     worldOne.slice(0, 5).forEach((level, index) => {
       const y = rowStart + index * rowGap;
@@ -108,7 +118,7 @@ export class HighScoreScene extends Phaser.Scene {
     });
 
     this.add
-      .text(cx, panelTop + panelH - 40 * u, 'Play a level to set a score.', {
+      .text(cx, footerY, 'Play a level to set a score.', {
         fontFamily: MENU_FONT,
         fontSize: `${Math.max(7, Math.round(10 * u))}px`,
         color: MENU.inkSoft,

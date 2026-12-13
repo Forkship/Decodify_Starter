@@ -48,6 +48,8 @@ export interface WorldGroups {
 interface GameSceneData {
   levelId?: string;
   seed?: number;
+  /** Skip the level-tip overlay (used when restarting after death/retry). */
+  skipHint?: boolean;
 }
 
 /**
@@ -154,16 +156,16 @@ export class GameScene extends Phaser.Scene {
     this.scene.launch(SCENES.HUD, { levelId: def.id });
     this.scene.bringToTop(SCENES.HUD);
 
+    const hint = !data.skipHint && !hardcore.active ? def.hint : undefined;
     bus.emit('level:started', {
       levelId: def.id,
       name: def.name,
-      hint: hardcore.active ? undefined : def.hint,
+      hint,
       lives: gameState.lives,
       coins: gameState.coins,
       score: gameState.score,
     });
 
-    const hint = !hardcore.active ? def.hint : undefined;
     if (hint) {
       this.scene.launch(SCENES.HINT, { levelId: def.id, levelName: def.name, hint });
     }
@@ -319,7 +321,9 @@ export class GameScene extends Phaser.Scene {
     this.input.keyboard?.on('keydown-ESC', () => this.pauseGame());
     this.input.keyboard?.on('keydown-P', () => this.pauseGame());
     this.input.keyboard?.on('keydown-R', () => {
-      if (!this.finished) this.scene.restart({ levelId: this.levelDef.id, seed: this.runSeed });
+      if (!this.finished) {
+        this.scene.restart({ levelId: this.levelDef.id, seed: this.runSeed, skipHint: true });
+      }
     });
     this.input.keyboard?.on('keydown-H', () => {
       if (hardcore.active || !this.levelDef.hint || this.finished) return;
@@ -510,7 +514,7 @@ export class GameScene extends Phaser.Scene {
     this.cameras.main.shake(140, 0.009);
 
     this.time.delayedCall(780, () => {
-      if (alive) this.scene.restart({ levelId: this.levelDef.id, seed: this.runSeed });
+      if (alive) this.scene.restart({ levelId: this.levelDef.id, seed: this.runSeed, skipHint: true });
       else this.gameOver();
     });
   }

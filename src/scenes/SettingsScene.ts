@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { SCENES } from '@/config/game';
 import { save } from '@/systems/SaveManager';
-import { addCreamPanel, addHintBar } from '@/ui/CreamPanel';
+import { addCreamPanel, addHintBar, creamPanelSlice } from '@/ui/CreamPanel';
 import { ConfirmDialog } from '@/ui/ConfirmDialog';
 import { MenuBackdrop } from '@/ui/menuBackdrop';
 import { MenuButton } from '@/ui/MenuButton';
@@ -9,7 +9,7 @@ import { ToggleSwitch } from '@/ui/ToggleSwitch';
 import { applyMusicSetting, MUSIC, playMusic, unlockAudio } from '@/core/audio';
 import {
   addDivider,
-  addHeading,
+  addTitleBar,
   groundHeight,
   MENU,
   MENU_FONT,
@@ -62,28 +62,45 @@ export class SettingsScene extends Phaser.Scene {
     const headingY = Phaser.Math.Clamp(h * 0.1, 48 * u, 92 * u);
     const cx = w / 2;
 
-    addHeading(this, cx, headingY, 'SETTINGS', u);
+    const titleBar = addTitleBar(this, w, u, headingY, 'SETTINGS');
 
-    const menu = new MenuButton(this, 126 * u, headingY, '<  Menu', {
-      width: 174 * u,
-      height: 52 * u,
+    const menu = new MenuButton(this, titleBar.backX, titleBar.backY, '<  Menu', {
+      width: titleBar.backW,
+      height: titleBar.backH,
       fontSize: Math.round(16 * u),
       onClick: () => this.scene.start(SCENES.TITLE),
     });
     menu.setDepth(30);
 
-    const panelTop = headingY + 82 * u;
+    const panelTop = titleBar.panelTop;
     const panelBottom = groundY - 46 * u;
     const panelW = Math.min(724 * u, w - 70 * u);
     const panelH = Math.min(474 * u, panelBottom - panelTop);
     const panelY = panelTop + panelH / 2;
     addCreamPanel(this, cx, panelY, panelW, panelH, 10);
 
+    const rim = creamPanelSlice(panelW, panelH);
+    const innerTop = panelTop + rim;
+    const innerBottom = panelTop + panelH - rim;
+    const hintY = innerBottom - 16 * u;
+    const statusY = hintY - 26 * u;
+
+    // Spread the four rows over the cream space the panel actually got, so the
+    // first row never rides the gold rim and the last never hits the hints.
+    const rowTop = innerTop + 18 * u;
+    const rowBottom = statusY - 26 * u;
+    const rowStep = Math.max(24, (rowBottom - rowTop) / 4.2);
+    const musicY = rowTop + rowStep * 0.5;
+    const sfxY = musicY + rowStep;
+    const dividerY = sfxY + rowStep * 0.65;
+    const highScoreY = dividerY + rowStep * 0.65;
+    const savedDataY = highScoreY + rowStep;
+
     const leftX = cx - panelW * 0.41;
     const controlX = cx + panelW * 0.33;
     const buttonX = cx + panelW * 0.29;
 
-    const music = new ToggleSwitch(this, controlX, panelTop + 70 * u, {
+    const music = new ToggleSwitch(this, controlX, musicY, {
       width: 132 * u,
       height: 42 * u,
       on: save.settings.music,
@@ -96,13 +113,13 @@ export class SettingsScene extends Phaser.Scene {
       },
     });
     music.setDepth(14);
-    this.row('Music', leftX, panelTop + 70 * u, u);
+    this.row('Music', leftX, musicY, u);
     this.focusables.push({
       focus: (on) => music.setFocused(on),
       activate: () => music.toggle(),
     });
 
-    const sfx = new ToggleSwitch(this, controlX, panelTop + 140 * u, {
+    const sfx = new ToggleSwitch(this, controlX, sfxY, {
       width: 132 * u,
       height: 42 * u,
       on: save.settings.sfx,
@@ -112,16 +129,16 @@ export class SettingsScene extends Phaser.Scene {
       },
     });
     sfx.setDepth(14);
-    this.row('SFX', leftX, panelTop + 140 * u, u);
+    this.row('SFX', leftX, sfxY, u);
     this.focusables.push({
       focus: (on) => sfx.setFocused(on),
       activate: () => sfx.toggle(),
     });
 
-    addDivider(this, cx, panelTop + 198 * u, panelW * 0.82, u, 13);
+    addDivider(this, cx, dividerY, panelW * 0.82, u, 13);
 
-    this.row('High scores', leftX, panelTop + 255 * u, u);
-    const reset = new MenuButton(this, buttonX, panelTop + 255 * u, 'Reset score', {
+    this.row('High scores', leftX, highScoreY, u);
+    const reset = new MenuButton(this, buttonX, highScoreY, 'Reset score', {
       width: 206 * u,
       height: 46 * u,
       fontSize: Math.round(13 * u),
@@ -133,8 +150,8 @@ export class SettingsScene extends Phaser.Scene {
       activate: () => reset.trigger(),
     });
 
-    this.row('Saved data', leftX, panelTop + 325 * u, u);
-    const deleteButton = new MenuButton(this, buttonX, panelTop + 325 * u, 'Delete data', {
+    this.row('Saved data', leftX, savedDataY, u);
+    const deleteButton = new MenuButton(this, buttonX, savedDataY, 'Delete data', {
       width: 206 * u,
       height: 46 * u,
       fontSize: Math.round(13 * u),
@@ -148,7 +165,7 @@ export class SettingsScene extends Phaser.Scene {
     });
 
     this.statusText = this.add
-      .text(cx, panelTop + panelH - 28 * u, '', {
+      .text(cx, statusY, '', {
         fontFamily: MENU_FONT,
         fontSize: `${Math.max(7, Math.round(10 * u))}px`,
         color: MENU.inkSoft,
@@ -156,11 +173,11 @@ export class SettingsScene extends Phaser.Scene {
       .setOrigin(0.5)
       .setDepth(14);
 
-    addHintBar(this, cx, groundY - 20 * u, [
+    addHintBar(this, cx, hintY, [
       { key: 'UP / DOWN', text: 'Select' },
       { key: 'ENTER', text: 'Change' },
       { key: 'ESC', text: 'Back' },
-    ], u, { depth: 14, color: MENU.inkSoft });
+    ], u, { depth: 14, color: MENU.inkSoft, maxWidth: panelW - rim * 2 - 24 * u });
 
     this.setFocus(0);
 

@@ -53,6 +53,13 @@ export class MenuButton extends Phaser.GameObjects.Container {
 
     this.add([this.shadow, this.bg, this.labelText]);
     this.setSize(this.btnWidth, this.btnHeight);
+
+    // Long labels shrink to fit instead of spilling out of the cream button.
+    const textRoom = this.btnWidth - Math.max(10, this.btnHeight * 0.3);
+    if (this.labelText.width > textRoom) {
+      this.labelText.setScale(textRoom / this.labelText.width);
+    }
+
     this.setInteractive({ useHandCursor: true });
 
     this.on('pointerover', () => {

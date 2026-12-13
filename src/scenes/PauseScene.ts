@@ -3,7 +3,7 @@ import { DEPTH, SCENES } from '@/config/game';
 import { gameState } from '@/systems/GameState';
 import { input } from '@/systems/InputManager';
 import { save } from '@/systems/SaveManager';
-import { addCreamPanel } from '@/ui/CreamPanel';
+import { addCreamPanel, creamPanelSlice } from '@/ui/CreamPanel';
 import { MenuButton } from '@/ui/MenuButton';
 import { ToggleSwitch } from '@/ui/ToggleSwitch';
 import { MENU, MENU_FONT, uiScale } from '@/ui/menuTheme';
@@ -61,14 +61,17 @@ export class PauseScene extends Phaser.Scene {
     const cx = w / 2;
     const cy = h / 2;
     const panelTop = cy - panelH / 2;
+    const rim = creamPanelSlice(panelW, panelH);
+    const innerTop = panelTop + rim;
+    const innerBottom = panelTop + panelH - rim;
     const panelLeft = cx - panelW / 2;
-    const innerPad = panelW * 0.075;
+    const innerPad = Math.max(panelW * 0.075, rim);
     const innerW = panelW - innerPad * 2;
 
     addCreamPanel(this, cx, cy, panelW, panelH, DEPTH.overlay);
 
     this.add
-      .text(cx, panelTop + panelH * 0.14, 'PAUSED', {
+      .text(cx, innerTop + 30 * u, 'PAUSED', {
         fontFamily: MENU_FONT,
         fontSize: `${Math.max(18, Math.round(42 * u))}px`,
         color: MENU.ink,
@@ -78,10 +81,15 @@ export class PauseScene extends Phaser.Scene {
       .setOrigin(0.5)
       .setDepth(DEPTH.overlay + 2);
 
+    // Lay the footer out from the bottom so the audio row never rides the rim.
     const buttonW = innerW;
-    const buttonH = Math.max(44, Math.round(62 * u));
-    const buttonGap = Math.max(10, Math.round(14 * u));
-    const firstButtonY = panelTop + panelH * 0.31;
+    const buttonH = Math.max(40, Math.round(52 * u));
+    const buttonGap = Math.max(8, Math.round(12 * u));
+    const toggleH = Math.max(34, Math.round(42 * u));
+    const audioY = innerBottom - 22 * u - toggleH / 2;
+    const dividerY = audioY - toggleH / 2 - 22 * u;
+    const thirdButtonY = dividerY - 20 * u - buttonH / 2;
+    const firstButtonY = thirdButtonY - (buttonH + buttonGap) * 2;
 
     const resume = this.makeButton(cx, firstButtonY, buttonW, buttonH, u, 'Resume', 'green', () => this.resume());
     const restart = this.makeButton(
@@ -111,12 +119,10 @@ export class PauseScene extends Phaser.Scene {
       { focus: (on) => quit.setFocused(on), activate: () => quit.trigger() },
     );
 
-    const dividerY = firstButtonY + (buttonH + buttonGap) * 2 + buttonH / 2 + Math.max(18, panelH * 0.07);
     const divider = this.add.graphics().setDepth(DEPTH.overlay + 2);
     divider.fillStyle(MENU.divider, 1);
     divider.fillRect(panelLeft + innerPad, dividerY, innerW, Math.max(2, Math.round(2 * u)));
 
-    const audioY = dividerY + Math.max(36, panelH * 0.11);
     const colW = (innerW - 44 * u) / 2;
     const leftX = panelLeft + innerPad;
     const rightX = leftX + colW + 44 * u;
@@ -234,7 +240,7 @@ export class PauseScene extends Phaser.Scene {
     manager.stop(SCENES.HINT);
     manager.stop(SCENES.HUD);
     manager.stop(SCENES.GAME);
-    manager.start(SCENES.GAME, { levelId });
+    manager.start(SCENES.GAME, { levelId, skipHint: true });
   }
 
   private quit(): void {

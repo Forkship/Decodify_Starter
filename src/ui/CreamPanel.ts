@@ -9,6 +9,11 @@ export interface CreamPanelOptions {
   depth?: number;
 }
 
+/** Rim thickness of the nine-sliced cream panel, in pixels. */
+export function creamPanelSlice(width: number, height: number): number {
+  return Math.max(24, Math.min(64, Math.round(Math.min(width, height) * 0.12)));
+}
+
 /**
  * The cream/gold rounded frame used by every Figma sub-screen. The source art
  * is a 855x546 PNG, rendered as a nine-slice so the gold rim keeps its radius
@@ -22,7 +27,7 @@ export function addCreamPanel(
   height: number,
   depth = 10,
 ): Phaser.GameObjects.NineSlice {
-  const slice = Math.max(24, Math.min(64, Math.round(Math.min(width, height) * 0.12)));
+  const slice = creamPanelSlice(width, height);
   return scene.add
     .nineslice(x, y, 'ui-panel', undefined, width, height, slice, slice, slice, slice)
     .setDepth(depth);
@@ -95,7 +100,16 @@ export function addHintBar(
   y: number,
   segments: HintSegment[],
   u: number,
-  options: { depth?: number; gap?: number; color?: string; maxWidth?: number } = {},
+  options: {
+    depth?: number;
+    gap?: number;
+    color?: string;
+    maxWidth?: number;
+    /** Draw a cream pill behind the row (for screens without a cream panel). */
+    background?: boolean;
+    /** Horizontal inset used when background is enabled. */
+    backgroundPad?: number;
+  } = {},
 ): Phaser.GameObjects.GameObject[] {
   const depth = options.depth ?? 18;
   const textSize = Math.max(8, Math.round(11 * u));
@@ -121,6 +135,19 @@ export function addHintBar(
   const scale = total > maxWidth && total > 0 ? maxWidth / total : 1;
   let x = cx - (total * scale) / 2;
   const objects: Phaser.GameObjects.GameObject[] = [];
+
+  if (options.background && entries.length > 0) {
+    const padX = options.backgroundPad ?? 14 * u;
+    const barH = Math.max(24, Math.round(28 * u)) * scale;
+    const boxW = total * scale + padX * 2;
+    const boxH = barH + 12 * u;
+    const bg = scene.add.graphics().setDepth(depth - 1);
+    bg.fillStyle(0xfff2ce, 0.92);
+    bg.lineStyle(Math.max(2, Math.round(2 * u)), 0xc88428, 1);
+    bg.fillRoundedRect(cx - boxW / 2, y - boxH / 2, boxW, boxH, Math.min(12 * u, boxH / 2));
+    bg.strokeRoundedRect(cx - boxW / 2, y - boxH / 2, boxW, boxH, Math.min(12 * u, boxH / 2));
+    objects.push(bg);
+  }
 
   entries.forEach((entry, index) => {
     const chip = entry.chip;

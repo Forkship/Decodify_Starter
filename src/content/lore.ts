@@ -14,7 +14,7 @@ export const LORE: Record<string, LoreEntry> = {
     tint: 0x7ef2d0,
     lines: [
       'The world compiled fine for years. Then patch v2.0 hit prod on a Friday.',
-      'Spring is the only season that still works. Enjoy it â€” it is load-bearing.',
+      'Spring is the only season that still works. Enjoy it - it is load-bearing.',
       'Something in Core.dll is still calling functions that do not exist.',
     ],
   },

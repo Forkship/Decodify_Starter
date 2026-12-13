@@ -255,8 +255,10 @@ export class HudScene extends Phaser.Scene {
       .on('pointerdown', () => this.pauseGame());
 
     this.toastBg = this.add.graphics().setDepth(DEPTH.hud).setAlpha(0);
+    // Keep announcements near the top (below season/boss HUD) so they don't cover gameplay.
+    const toastY = Math.min(162, h - 64);
     this.toastText = this.add
-      .text(w / 2, h - 64, '', {
+      .text(w / 2, toastY, '', {
         fontFamily: GAME.FONT,
         fontSize: '14px',
         color: '#6b3d16',

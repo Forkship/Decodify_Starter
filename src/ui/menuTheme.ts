@@ -134,6 +134,50 @@ export function addHeading(
     .setShadow(0, Math.round(4 * u), 'rgba(56, 38, 18, 0.55)', 0);
 }
 
+export interface TitleBarLayout {
+  /** Centre of the back button. */
+  backX: number;
+  backY: number;
+  /** Back button size, so callers can build it without guessing. */
+  backW: number;
+  backH: number;
+  /** Top edge of the screen's cream panel. */
+  panelTop: number;
+}
+
+/**
+ * Title bar shared by Levels, Tutorial, High Score and Settings.
+ *
+ * The title sits in the middle when it clears the back button. On narrow
+ * viewports it slides right (and shrinks if needed) instead of running into
+ * the button or off the screen.
+ */
+export function addTitleBar(
+  scene: Phaser.Scene,
+  w: number,
+  u: number,
+  headingY: number,
+  title: string,
+): TitleBarLayout {
+  const heading = addHeading(scene, w / 2, headingY, title, u);
+  const backW = 174 * u;
+  const backH = 52 * u;
+  const backX = 126 * u;
+  const backRight = backX + backW / 2;
+  const gap = 14 * u;
+  const width = heading.displayWidth;
+
+  if (heading.x - width / 2 < backRight + gap) {
+    const left = backRight + gap;
+    const room = Math.max(10, w - left - 12 * u);
+    const scale = Math.min(1, room / width);
+    heading.setScale(scale);
+    heading.setX(left + (width * scale) / 2);
+  }
+
+  return { backX, backY: headingY, backW, backH, panelTop: headingY + 82 * u };
+}
+
 export function addDivider(
   scene: Phaser.Scene,
   x: number,

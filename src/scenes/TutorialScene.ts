@@ -1,12 +1,12 @@
 import Phaser from 'phaser';
 import { SCENES } from '@/config/game';
-import { addCreamPanel, addHintBar } from '@/ui/CreamPanel';
+import { addCreamPanel, addHintBar, creamPanelSlice } from '@/ui/CreamPanel';
 import { MenuBackdrop } from '@/ui/menuBackdrop';
 import { MenuButton } from '@/ui/MenuButton';
 import {
   addDivider,
-  addHeading,
   addKeyCap,
+  addTitleBar,
   groundHeight,
   MENU,
   MENU_FONT,
@@ -53,26 +53,32 @@ export class TutorialScene extends Phaser.Scene {
     const headingY = Phaser.Math.Clamp(h * 0.1, 48 * u, 92 * u);
     const cx = w / 2;
 
-    addHeading(this, cx, headingY, 'TUTORIAL', u);
+    const titleBar = addTitleBar(this, w, u, headingY, 'TUTORIAL');
 
-    const menu = new MenuButton(this, 126 * u, headingY, '<  Menu', {
-      width: 174 * u,
-      height: 52 * u,
+    const menu = new MenuButton(this, titleBar.backX, titleBar.backY, '<  Menu', {
+      width: titleBar.backW,
+      height: titleBar.backH,
       fontSize: Math.round(16 * u),
       onClick: () => this.scene.start(SCENES.TITLE),
     });
     menu.setDepth(30);
 
-    const panelTop = headingY + 82 * u;
+    const panelTop = titleBar.panelTop;
     const panelBottom = groundY - 46 * u;
     const panelW = Math.min(724 * u, w - 70 * u);
     const panelH = Math.min(474 * u, panelBottom - panelTop);
     const panelY = panelTop + panelH / 2;
     addCreamPanel(this, cx, panelY, panelW, panelH, 10);
 
-    const leftX = cx - panelW * 0.41;
-    const rightX = cx + panelW * 0.41;
-    const headerY = panelTop + 48 * u;
+    // Everything below lives inside the cream area so nothing is painted over
+    // (or clipped by) the gold rim.
+    const rim = creamPanelSlice(panelW, panelH);
+    const innerTop = panelTop + rim;
+    const innerBottom = panelTop + panelH - rim;
+
+    const leftX = cx - panelW / 2 + rim + 10 * u;
+    const rightX = cx + panelW / 2 - rim - 10 * u;
+    const headerY = innerTop + 22 * u;
 
     this.add
       .text(leftX, headerY, 'ACTION', {
@@ -101,8 +107,9 @@ export class TutorialScene extends Phaser.Scene {
       { action: 'Pause', keys: [{ label: 'ESC' }] },
     ];
 
-    const firstRowY = headerY + 62 * u;
-    const rowGap = Math.min(72 * u, (panelH - 190 * u) / 3);
+    const hintY = innerBottom - 16 * u;
+    const firstRowY = headerY + 56 * u;
+    const rowGap = Math.min(64 * u, (hintY - 22 * u - firstRowY) / 3);
 
     rows.forEach((row, index) => {
       const y = firstRowY + index * rowGap;
@@ -119,9 +126,9 @@ export class TutorialScene extends Phaser.Scene {
       this.drawKeys(row, rightX, y, u);
     });
 
-    addHintBar(this, cx, groundY - 20 * u, [
+    addHintBar(this, cx, hintY, [
       { key: 'ESC', text: 'Back' },
-    ], u, { depth: 14, color: MENU.inkSoft });
+    ], u, { depth: 14, color: MENU.inkSoft, maxWidth: panelW - rim * 2 - 24 * u });
 
     this.input.keyboard?.on('keydown-ESC', () => this.scene.start(SCENES.TITLE));
     this.input.keyboard?.on('keydown-ENTER', () => this.scene.start(SCENES.TITLE));

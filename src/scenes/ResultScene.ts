@@ -6,7 +6,7 @@ import { TEX } from '@/core/textures';
 import { getLevel, nextSelectableLevel } from '@/levels/worlds';
 import { gameState } from '@/systems/GameState';
 import { save } from '@/systems/SaveManager';
-import { addCreamPanel, addHintBar } from '@/ui/CreamPanel';
+import { addCreamPanel, addHintBar, creamPanelSlice } from '@/ui/CreamPanel';
 import { MenuBackdrop } from '@/ui/menuBackdrop';
 import { MenuButton } from '@/ui/MenuButton';
 import { addDivider, addHeading, groundHeight, MENU, MENU_FONT, uiScale } from '@/ui/menuTheme';
@@ -61,7 +61,8 @@ export class ResultScene extends Phaser.Scene {
         return;
       }
       if (this.complete && this.nextLevel) this.startNext(this.nextLevel.id);
-      else this.toSelect();
+      else if (this.complete) this.toSelect();
+      else this.retry();
     });
     this.input.keyboard?.on('keydown-SPACE', () => {
       if (this.loreActive) this.advanceLore();
@@ -135,17 +136,30 @@ export class ResultScene extends Phaser.Scene {
 
     const subtitleY = headingY + 42 * u;
     const panelTop = subtitleY + 40 * u;
-    const footerY = groundY - 22 * u;
-    const panelBottom = footerY - 48 * u;
+    // Footer hints now live *inside* the panel, so the card can use the space
+    // that used to be reserved below it.
+    const panelBottom = groundY - 26 * u;
     const panelW = Math.min(760 * u, w - 70 * u);
-    const panelH = Math.min(430 * u, panelBottom - panelTop);
+    const panelH = Math.min(460 * u, panelBottom - panelTop);
     const panelY = panelTop + panelH / 2;
     addCreamPanel(this, cx, panelY, panelW, panelH, 10);
 
-    const left = cx - panelW / 2 + 48 * u;
-    const right = cx + panelW / 2 - 48 * u;
+    const rim = creamPanelSlice(panelW, panelH);
+    const contentInset = Math.max(48 * u, rim + 16 * u);
+    const left = cx - panelW / 2 + contentInset;
+    const right = cx + panelW / 2 - contentInset;
 
-    const scoreY = panelTop + 50 * u;
+    // Footer/buttons anchor to the bottom of the cream area; the stat rows use
+    // whatever vertical space is left so nothing sits on the gold rim.
+    const keycapHalf = Math.max(24, Math.round(28 * u)) / 2;
+    const footerY = panelTop + panelH - rim - 16 * u;
+    const buttonH = 50 * u;
+    const buttonY = footerY - keycapHalf - 14 * u - buttonH / 2;
+    const contentTop = panelTop + rim + 14 * u;
+    const contentBottom = buttonY - buttonH / 2 - 20 * u;
+    const contentSpan = Math.max(0, contentBottom - contentTop);
+
+    const scoreY = contentTop + contentSpan * 0.07;
     this.label('Score', left, scoreY, u, 18);
     this.add
       .text(right, scoreY, String(this.result.score), {
@@ -156,20 +170,20 @@ export class ResultScene extends Phaser.Scene {
       .setOrigin(1, 0.5)
       .setDepth(14);
 
-    addDivider(this, cx, panelTop + 94 * u, panelW * 0.82, u, 13);
+    addDivider(this, cx, contentTop + contentSpan * 0.2, panelW * 0.82, u, 13);
 
-    const coinsY = panelTop + 140 * u;
+    const coinsY = contentTop + contentSpan * 0.37;
     this.label('Coins collected', left, coinsY, u, 17);
     this.value(String(this.result.coins), right, coinsY, u, 20);
 
-    const livesY = panelTop + 188 * u;
+    const livesY = contentTop + contentSpan * 0.56;
     this.label('Lives remaining', left, livesY, u, 17);
     this.value(String(this.result.lives), right, livesY, u, 20);
 
     const best = save.bestFor(this.result.levelId);
     if (this.complete && best) {
-      const stripY = panelTop + 248 * u;
-      const stripW = panelW - 84 * u;
+      const stripY = contentTop + contentSpan * 0.84;
+      const stripW = panelW - contentInset * 2 + 24 * u;
       this.add
         .rectangle(cx, stripY, stripW, 44 * u, 0xf8e6ba, 1)
         .setStrokeStyle(Math.max(1, Math.round(1.5 * u)), 0xe0be80, 0.9)
@@ -192,44 +206,46 @@ export class ResultScene extends Phaser.Scene {
         .setDepth(14);
     }
 
-    this.buildButtons(cx, panelTop + panelH - 42 * u, panelW, u);
-    this.buildFooter(cx, footerY, u);
+    const inner = panelW - Math.max(84 * u, rim * 2 + 24 * u);
+    this.buildButtons(cx, buttonY, inner, u);
+    this.buildFooter(cx, footerY, panelW - rim * 2 - 24 * u, u);
   }
 
-  private buildButtons(cx: number, y: number, panelW: number, u: number): void {
+  private buildButtons(cx: number, y: number, inner: number, u: number): void {
     const gap = 16 * u;
     const height = 50 * u;
-    const inner = panelW - 84 * u;
 
     if (this.complete && this.nextLevel) {
       const width = Math.min(210 * u, (inner - gap * 2) / 3);
       const start = cx - (width * 3 + gap * 2) / 2 + width / 2;
 
-      this.addButton(start, y, width, height, u, 'Next', 'primary', () => {
-        if (this.nextLevel) this.startNext(this.nextLevel.id);
-      });
-      this.addButton(start + width + gap, y, width, height, u, 'Retry', 'normal', () => this.retry());
-      this.addButton(start + (width + gap) * 2, y, width, height, u, 'Level select', 'normal', () =>
+      this.addButton(start, y, width, height, u, 'Level select', 'normal', () =>
         this.toSelect(),
       );
+      this.addButton(start + width + gap, y, width, height, u, 'Retry', 'normal', () => this.retry());
+      this.addButton(start + (width + gap) * 2, y, width, height, u, 'Next', 'primary', () => {
+        if (this.nextLevel) this.startNext(this.nextLevel.id);
+      });
       return;
     }
 
     if (this.complete) {
       const width = Math.min(220 * u, (inner - gap) / 2);
       const start = cx - (width * 2 + gap) / 2 + width / 2;
-      this.addButton(start, y, width, height, u, 'Retry', 'primary', () => this.retry());
-      this.addButton(start + width + gap, y, width, height, u, 'Level select', 'normal', () =>
+      this.addButton(start, y, width, height, u, 'Level select', 'normal', () =>
         this.toSelect(),
       );
+      this.addButton(start + width + gap, y, width, height, u, 'Retry', 'primary', () => this.retry());
       return;
     }
 
     const width = Math.min(220 * u, (inner - gap) / 2);
     const start = cx - (width * 2 + gap) / 2 + width / 2;
-    this.addButton(start, y, width, height, u, 'Try again', 'primary', () => this.retry());
-    this.addButton(start + width + gap, y, width, height, u, 'Level select', 'normal', () =>
+    this.addButton(start, y, width, height, u, 'Level select', 'normal', () =>
       this.toSelect(),
+    );
+    this.addButton(start + width + gap, y, width, height, u, 'Try again', 'primary', () =>
+      this.retry(),
     );
   }
 
@@ -254,16 +270,25 @@ export class ResultScene extends Phaser.Scene {
     this.mainButtons.push(button);
   }
 
-  private buildFooter(cx: number, y: number, u: number): void {
+  private buildFooter(cx: number, y: number, maxWidth: number, u: number): void {
     const segments: Array<{ key: string; text: string }> = [];
-    if (this.complete && this.nextLevel) segments.push({ key: 'ENTER', text: 'Next' });
-    else segments.push({ key: 'ENTER', text: 'Level select' });
-    segments.push({ key: 'ESC', text: 'Level select' });
-    segments.push({ key: 'R', text: 'Retry' });
+    if (this.complete && this.nextLevel) {
+      segments.push({ key: 'ENTER', text: 'Next' });
+      segments.push({ key: 'ESC', text: 'Level select' });
+      segments.push({ key: 'R', text: 'Retry' });
+    } else if (this.complete) {
+      // Final level: ENTER and ESC both open level select, so only list it once.
+      segments.push({ key: 'ESC', text: 'Level select' });
+      segments.push({ key: 'R', text: 'Retry' });
+    } else {
+      segments.push({ key: 'ENTER', text: 'Try again' });
+      segments.push({ key: 'ESC', text: 'Level select' });
+    }
 
     this.footerObjects = addHintBar(this, cx, y, segments, u, {
       depth: 18,
       color: MENU.inkSoft,
+      maxWidth,
     }) as Array<Phaser.GameObjects.GameObject & Phaser.GameObjects.Components.Visible>;
   }
 
@@ -342,12 +367,18 @@ export class ResultScene extends Phaser.Scene {
       })
       .setDepth(203);
 
+    const loreRim = creamPanelSlice(panelW, panelH);
     const prompt = this.add
-      .text(cx + panelW / 2 - 32 * u, cy + panelH / 2 - 30 * u, 'ENTER / TAP  >', {
-        fontFamily: MENU_FONT,
-        fontSize: `${Math.max(7, Math.round(9 * u))}px`,
-        color: MENU.inkSoft,
-      })
+      .text(
+        cx + panelW / 2 - loreRim - 16 * u,
+        cy + panelH / 2 - loreRim - 16 * u,
+        'ENTER / TAP  >',
+        {
+          fontFamily: MENU_FONT,
+          fontSize: `${Math.max(7, Math.round(9 * u))}px`,
+          color: MENU.inkSoft,
+        },
+      )
       .setOrigin(1, 0.5)
       .setDepth(203);
 

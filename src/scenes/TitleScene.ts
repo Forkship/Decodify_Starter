@@ -5,7 +5,7 @@ import { selectableLevels } from '@/levels/worlds';
 import { gameState } from '@/systems/GameState';
 import { addHintBar } from '@/ui/CreamPanel';
 import { MenuButton } from '@/ui/MenuButton';
-import { uiScale } from '@/ui/menuTheme';
+import { MENU, uiScale } from '@/ui/menuTheme';
 import { MUSIC, playMusic, unlockAudio } from '@/core/audio';
 
 interface Cloud {
@@ -423,11 +423,17 @@ export class TitleScene extends Phaser.Scene {
   private createMenu(w: number, h: number): void {
     // Keep the Figma-like left alignment but clamp so it stays on screen.
     const panelX = Phaser.Math.Clamp(Math.floor(w * 0.08), 40, 160);
+    const menuOffsetX = 60; // tweak this — how far right to shift the whole menu
 
     const btnW = w < 700 ? 210 : 240;
     const btnH = w < 700 ? 42 : 46;
     const gap = w < 700 ? 52 : 56;
-    const startX = panelX + btnW / 2 + 60;
+    // On phones the column is centred; on wider screens keep the Figma-like
+    // left alignment (with the user's offset) but never let it leave the screen.
+    const startX =
+      w < 700
+        ? w / 2
+        : Math.min(panelX + btnW / 2 + 100 + menuOffsetX, w - btnW / 2 - 20);
 
     const buttons: { label: string; onClick: () => void }[] = [
       { label: 'New Game', onClick: () => this.startNewGame() },
@@ -438,15 +444,20 @@ export class TitleScene extends Phaser.Scene {
       { label: 'Exit', onClick: () => this.exitGame() },
     ];
 
-    // Vertically center the whole block (title + buttons)
-    const titleFontSize = w < 700 ? '64px' : '96px';
-    const titleBlockH = w < 700 ? 72 : 96;
+    // Vertically center the whole block (title + buttons). Short landscape
+    // windows get a compact title so the last button never hides behind the
+    // footer hints.
+    const compact = h < 520;
+    const titleFontSize = w < 700 ? '48px' : compact ? '44px' : '72px';
+    const titleBlockH = w < 700 ? 72 : compact ? 60 : 96;
     const totalMenuH = titleBlockH + 24 + gap * (buttons.length - 1) + btnH;
-    const topY = Math.max(40, Math.floor((h - totalMenuH) / 2) - 60);
+    const topY = compact
+      ? Math.max(12, Math.floor((h - totalMenuH) / 2))
+      : Math.max(40, Math.floor((h - totalMenuH) / 2) - 60);
     const titleY = topY + titleBlockH / 2;
 
-    this.add
-      .text(startX, titleY, 'DECODIFY', {
+    const title = this.add
+      .text(startX, titleY, 'DECODING SEASON', {
         fontFamily: '"Jersey20", "Arial Black", Impact, sans-serif',
         fontSize: titleFontSize,
         color: '#fffcee',
@@ -457,12 +468,18 @@ export class TitleScene extends Phaser.Scene {
       .setDepth(20)
       .setShadow(0, 6, 'rgba(31,46,48,0.55)', 0);
 
+    // Shrink the wordmark on narrow phones instead of letting it run off-screen.
+    const titleRoom = w - 32;
+    if (title.displayWidth > titleRoom) title.setScale(titleRoom / title.displayWidth);
+
     let y = topY + titleBlockH + 24 + btnH / 2;
 
-    // Make sure menu doesn't overflow bottom; shrink gap if needed
-    const maxBottom = h - 70;
-    const needed = y + gap * (buttons.length - 1) + btnH / 2;
-    const useGap = needed > maxBottom ? Math.max(44, gap - Math.ceil((needed - maxBottom) / (buttons.length - 1))) : gap;
+    // Compress the row gap as much as needed so the last button stays above
+    // the footer hint pill.
+    const maxBottom = h - 46;
+    const fitGap =
+      buttons.length > 1 ? (maxBottom - btnH / 2 - y) / (buttons.length - 1) : gap;
+    const useGap = Math.max(10, Math.min(gap, fitGap));
 
     buttons.forEach((b, index) => {
       const btn = new MenuButton(this, startX, y, b.label, {
@@ -480,10 +497,11 @@ export class TitleScene extends Phaser.Scene {
     this.setupMenuKeyboardControls();
 
     const u = uiScale(w, h);
-    addHintBar(this, w / 2, h - 22 * u, [
+    // Keep the prompt off the brown dirt strip; the cream pill keeps it readable.
+    addHintBar(this, w / 2, h - 14 - 8 * u, [
       { key: 'UP / DOWN', text: 'Select' },
       { key: 'ENTER', text: 'Confirm' },
-    ], u, { depth: 20, color: '#6b3d16' });
+    ], u, { depth: 20, color: MENU.ink, background: true, maxWidth: w - 48 * u });
   }
 
   private setMenuSelection(index: number): void {
@@ -529,7 +547,7 @@ export class TitleScene extends Phaser.Scene {
       this.children.removeAll();
       this.cameras.main.setBackgroundColor('#0d1117');
       this.add
-        .text(w / 2, h / 2, 'Thanks for playing DECODIFY!\n\nYou can close this tab.', {
+        .text(w / 2, h / 2, 'Thanks for playing DECODING SEASON!\n\nYou can close this tab.', {
           fontFamily: GAME.FONT,
           fontSize: '28px',
           color: '#fffcee',

@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { DEPTH, SCENES } from '@/config/game';
-import { addCreamPanel, addHintBar } from '@/ui/CreamPanel';
+import { addCreamPanel, addHintBar, creamPanelSlice } from '@/ui/CreamPanel';
 import { MenuButton } from '@/ui/MenuButton';
 import { MENU, MENU_FONT, uiScale } from '@/ui/menuTheme';
 
@@ -69,8 +69,12 @@ export class HintScene extends Phaser.Scene {
 
     addCreamPanel(this, cx, cy, panelW, panelH, DEPTH.overlay);
 
+    // Keep the heading inside the cream area, not on the gold rim.
+    const rim = creamPanelSlice(panelW, panelH);
+    const titleY = panelTop + rim + 20 * u;
+
     this.add
-      .text(cx, panelTop + 44 * u, 'LEVEL TIP', {
+      .text(cx, titleY, 'LEVEL TIP', {
         fontFamily: MENU_FONT,
         fontSize: `${Math.max(16, Math.round(28 * u))}px`,
         color: MENU.ink,
@@ -83,7 +87,7 @@ export class HintScene extends Phaser.Scene {
     const levelName = this.hintData.levelName ?? '';
     if (levelName) {
       this.add
-        .text(cx, panelTop + 80 * u, levelName.toUpperCase(), {
+        .text(cx, titleY + 30 * u, levelName.toUpperCase(), {
           fontFamily: MENU_FONT,
           fontSize: `${Math.max(8, Math.round(11 * u))}px`,
           color: MENU.inkSoft,
@@ -94,7 +98,7 @@ export class HintScene extends Phaser.Scene {
 
     const page = this.pages[this.pageIndex] ?? '';
     this.add
-      .text(cx, cy - 10 * u, page, {
+      .text(cx, cy - 22 * u, page, {
         fontFamily: MENU_FONT,
         fontSize: `${Math.max(10, Math.round(16 * u))}px`,
         color: MENU.ink,
@@ -105,20 +109,22 @@ export class HintScene extends Phaser.Scene {
       .setOrigin(0.5)
       .setDepth(DEPTH.overlay + 2);
 
+    const isLast = this.pageIndex >= this.pages.length - 1;
+    const keycapHalf = Math.max(24, Math.round(28 * u)) / 2;
+    const hintY = panelTop + panelH - rim - 16 * u;
+    const buttonW = Math.min(210 * u, panelW * 0.32);
+    const buttonH = Math.max(40, Math.round(46 * u));
+    const buttonY = hintY - keycapHalf - 12 * u - buttonH / 2;
+    const gap = 18 * u;
+
     this.add
-      .text(cx, panelTop + panelH - 108 * u, `${this.pageIndex + 1} / ${this.pages.length}`, {
+      .text(cx, buttonY - buttonH / 2 - 16 * u, `${this.pageIndex + 1} / ${this.pages.length}`, {
         fontFamily: MENU_FONT,
         fontSize: `${Math.max(8, Math.round(10 * u))}px`,
         color: MENU.inkSoft,
       })
       .setOrigin(0.5)
       .setDepth(DEPTH.overlay + 2);
-
-    const isLast = this.pageIndex >= this.pages.length - 1;
-    const buttonY = panelTop + panelH - 62 * u;
-    const buttonW = Math.min(210 * u, panelW * 0.32);
-    const buttonH = Math.max(42, Math.round(52 * u));
-    const gap = 18 * u;
 
     const next = new MenuButton(this, cx - buttonW / 2 - gap / 2, buttonY, isLast ? 'Start' : 'Next', {
       width: buttonW,
@@ -138,10 +144,14 @@ export class HintScene extends Phaser.Scene {
     });
     skip.setDepth(DEPTH.overlay + 2);
 
-    addHintBar(this, cx, Math.min(panelTop + panelH + 20 * u, h - 14 * u), [
+    addHintBar(this, cx, hintY, [
       { key: 'ENTER', text: isLast ? 'Start' : 'Next' },
       { key: 'ESC', text: 'Skip' },
-    ], u, { depth: DEPTH.overlay + 2, color: '#f6edd7' });
+    ], u, {
+      depth: DEPTH.overlay + 2,
+      color: MENU.inkSoft,
+      maxWidth: panelW - rim * 2 - 24 * u,
+    });
 
     this.input.keyboard?.on('keydown-ENTER', () => this.next());
     this.input.keyboard?.on('keydown-SPACE', () => this.next());

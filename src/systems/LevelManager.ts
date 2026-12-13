@@ -130,18 +130,25 @@ export class LevelManager {
       const count = endExclusive - runStart;
       const width = count * this.tileSize;
       const cx = runStart * this.tileSize + width / 2;
-      const cy = y * this.tileSize + this.tileSize / 2;
 
-      const rect = this.scene.add.rectangle(cx, cy, width, this.tileSize, 0x000000, 0);
-      this.scene.physics.add.existing(rect, true);
-      const body = rect.body as Phaser.Physics.Arcade.StaticBody;
       if (oneWay) {
+        // Match the visible plank (drawOneway draws it at y=6..14 in a 32px tile).
+        // A full-tile body would make the player hover above the visible plank.
+        const plankTop = 6;
+        const plankH = 8;
+        const cy = y * this.tileSize + plankTop + plankH / 2;
+        const rect = this.scene.add.rectangle(cx, cy, width, plankH, 0x000000, 0);
+        this.scene.physics.add.existing(rect, true);
+        const body = rect.body as Phaser.Physics.Arcade.StaticBody;
         // Only the top face collides: jump up through it, stand on top.
         body.checkCollision.down = false;
         body.checkCollision.left = false;
         body.checkCollision.right = false;
         this.oneways.add(rect);
       } else {
+        const cy = y * this.tileSize + this.tileSize / 2;
+        const rect = this.scene.add.rectangle(cx, cy, width, this.tileSize, 0x000000, 0);
+        this.scene.physics.add.existing(rect, true);
         this.solids.add(rect);
       }
       runStart = -1;

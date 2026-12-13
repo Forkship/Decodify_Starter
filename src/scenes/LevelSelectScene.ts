@@ -12,7 +12,7 @@ import {
 import { MUSIC, playMusic, unlockAudio } from '@/core/audio';
 import { MenuBackdrop } from '@/ui/menuBackdrop';
 import { MenuButton } from '@/ui/MenuButton';
-import { addHeading, groundHeight, MENU, MENU_FONT, uiScale } from '@/ui/menuTheme';
+import { addTitleBar, groundHeight, MENU, MENU_FONT, uiScale } from '@/ui/menuTheme';
 import type { LevelDef, Season } from '@/types';
 
 type WorldId = 1 | 2;
@@ -105,11 +105,11 @@ export class LevelSelectScene extends Phaser.Scene {
     const groundY = h - groundHeight(h);
     const headingY = Phaser.Math.Clamp(h * 0.1, 48 * u, 92 * u);
 
-    addHeading(this, w / 2, headingY, 'LEVELS', u);
+    const titleBar = addTitleBar(this, w, u, headingY, 'LEVELS');
 
-    const menu = new MenuButton(this, 126 * u, headingY, '<  Menu', {
-      width: 174 * u,
-      height: 52 * u,
+    const menu = new MenuButton(this, titleBar.backX, titleBar.backY, '<  Menu', {
+      width: titleBar.backW,
+      height: titleBar.backH,
       fontSize: Math.round(16 * u),
       onClick: () => this.scene.start(SCENES.TITLE),
     });
