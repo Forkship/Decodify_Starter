@@ -1,10 +1,10 @@
 /**
- * One global input abstraction: keyboard today, touch (and whatever you add)
- * behind the same four intents.
- *
- * Game code never asks "is Space down?" — it asks for the *intent*:
+ * One global input abstraction: keyboard and on-screen touch share the same
+ * intents. Game code never asks "is Space down?" — it asks for the *intent*:
  * `input.left`, `input.right`, `input.jumpHeld`, `input.consumeJump()`.
  */
+
+export type TouchAction = 'left' | 'right' | 'jump';
 
 const LEFT_KEYS = ['ArrowLeft', 'KeyA'];
 const RIGHT_KEYS = ['ArrowRight', 'KeyD'];
@@ -13,16 +13,23 @@ const JUMP_KEYS = ['Space', 'KeyZ', 'KeyW', 'ArrowUp'];
 
 const CAPTURED = new Set([...LEFT_KEYS, ...RIGHT_KEYS, ...DOWN_KEYS, ...JUMP_KEYS]);
 
-class InputManager {
+export class InputManager {
   private held = new Set<string>();
   private jumpQueued = false;
-  private touch = { left: false, right: false, jump: false };
+  /**
+   * Pointer ownership for on-screen controls. Each active Phaser pointer id
+   * maps to at most one action, so two thumbs can hold right + jump without
+   * releasing one another.
+   */
+  private touchByPointer = new Map<number, TouchAction>();
 
   constructor() {
     if (typeof window === 'undefined') return;
     window.addEventListener('keydown', this.onKeyDown, { passive: false });
     window.addEventListener('keyup', this.onKeyUp);
     window.addEventListener('blur', this.onBlur);
+    window.addEventListener('pagehide', this.onBlur);
+    document.addEventListener('visibilitychange', this.onVisibilityChange);
   }
 
   private onKeyDown = (event: KeyboardEvent): void => {
@@ -43,17 +50,27 @@ class InputManager {
     }
   };
 
-  private onBlur = (): void => {
-    this.held.clear();
-    this.touch.left = this.touch.right = this.touch.jump = false;
+  private onVisibilityChange = (): void => {
+    if (document.hidden) this.clearAll();
   };
 
+  private onBlur = (): void => {
+    this.clearAll();
+  };
+
+  private hasTouch(action: TouchAction): boolean {
+    for (const heldAction of this.touchByPointer.values()) {
+      if (heldAction === action) return true;
+    }
+    return false;
+  }
+
   get left(): boolean {
-    return this.touch.left || LEFT_KEYS.some((k) => this.held.has(k));
+    return this.hasTouch('left') || LEFT_KEYS.some((k) => this.held.has(k));
   }
 
   get right(): boolean {
-    return this.touch.right || RIGHT_KEYS.some((k) => this.held.has(k));
+    return this.hasTouch('right') || RIGHT_KEYS.some((k) => this.held.has(k));
   }
 
   get down(): boolean {
@@ -62,7 +79,12 @@ class InputManager {
 
   /** True while a jump button is held — used for variable jump height. */
   get jumpHeld(): boolean {
-    return this.touch.jump || JUMP_KEYS.some((k) => this.held.has(k));
+    return this.hasTouch('jump') || JUMP_KEYS.some((k) => this.held.has(k));
+  }
+
+  /** True while the given pointer currently owns a touch action. */
+  ownsPointer(pointerId: number): boolean {
+    return this.touchByPointer.has(pointerId);
   }
 
   /**
@@ -75,14 +97,43 @@ class InputManager {
     return true;
   }
 
-  /** Called by on-screen touch buttons. */
-  setTouch(action: 'left' | 'right' | 'jump', down: boolean): void {
-    this.touch[action] = down;
-    if (action === 'jump' && down) this.jumpQueued = true;
+  /**
+   * Called by on-screen touch buttons. The pointer id makes each touch
+   * independently releasable.
+   */
+  setTouch(action: TouchAction, pointerId: number, down: boolean): void {
+    if (down) {
+      const previous = this.touchByPointer.get(pointerId);
+      this.touchByPointer.set(pointerId, action);
+      if (action === 'jump' && previous !== 'jump') this.jumpQueued = true;
+      return;
+    }
+
+    if (this.touchByPointer.get(pointerId) === action) {
+      this.touchByPointer.delete(pointerId);
+    }
   }
 
-  /** Drop transient state between levels so a held key does not leak. */
+  /** Release whatever action the pointer owned. */
+  releasePointer(pointerId: number): void {
+    this.touchByPointer.delete(pointerId);
+  }
+
+  /** Drop only touch state; keyboard input is left alone. */
+  clearTouch(): void {
+    this.touchByPointer.clear();
+  }
+
+  /** Drop transient state between levels/overlays so nothing leaks through. */
   clearTransient(): void {
+    this.jumpQueued = false;
+    this.touchByPointer.clear();
+  }
+
+  /** Full reset used by blur, tab hiding and the rotate gate. */
+  clearAll(): void {
+    this.held.clear();
+    this.touchByPointer.clear();
     this.jumpQueued = false;
   }
 
@@ -91,6 +142,8 @@ class InputManager {
     window.removeEventListener('keydown', this.onKeyDown);
     window.removeEventListener('keyup', this.onKeyUp);
     window.removeEventListener('blur', this.onBlur);
+    window.removeEventListener('pagehide', this.onBlur);
+    document.removeEventListener('visibilitychange', this.onVisibilityChange);
   }
 }
 

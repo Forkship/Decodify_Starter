@@ -10,9 +10,22 @@ import {
   type World,
 } from '@/levels/worlds';
 import { MUSIC, playMusic, unlockAudio } from '@/core/audio';
+import { FULLSCREEN_RESERVED_WIDTH, preparePlayPresentation } from '@/systems/MobileShell';
+import {
+  isCompactViewport,
+  isTouchFirst,
+  safeAreaBounds,
+} from '@/systems/device';
 import { MenuBackdrop } from '@/ui/menuBackdrop';
 import { MenuButton } from '@/ui/MenuButton';
-import { addTitleBar, groundHeight, MENU, MENU_FONT, uiScale } from '@/ui/menuTheme';
+import {
+  addDivider,
+  addTitleBar,
+  groundHeight,
+  MENU,
+  MENU_FONT,
+  uiScale,
+} from '@/ui/menuTheme';
 import type { LevelDef, Season } from '@/types';
 
 type WorldId = 1 | 2;
@@ -48,6 +61,7 @@ export class LevelSelectScene extends Phaser.Scene {
   private backdrop?: MenuBackdrop;
   private hardcoreText?: Phaser.GameObjects.Text;
   private selectedOnce = false;
+  private compact = false;
 
   constructor() {
     super(SCENES.LEVEL_SELECT);
@@ -103,6 +117,13 @@ export class LevelSelectScene extends Phaser.Scene {
 
     const u = uiScale(w, h);
     const groundY = h - groundHeight(h);
+    if (isCompactViewport(w, h)) {
+      this.compact = true;
+      this.buildCompact(w, h, groundY);
+      this.setupInput();
+      return;
+    }
+    this.compact = false;
     const headingY = Phaser.Math.Clamp(h * 0.1, 48 * u, 92 * u);
 
     const titleBar = addTitleBar(this, w, u, headingY, 'LEVELS');
@@ -130,6 +151,177 @@ export class LevelSelectScene extends Phaser.Scene {
     this.drawCarousel(w, h, headingY, groundY, u);
     this.setupInput();
   };
+
+  /**
+   * Phone/short-window layout: one header row (Back | title | World switch)
+   * clear of safe areas and the fullscreen button, a single large card with
+   * peeking side cards, and a chunky pager row. No dots, so nothing can sit on
+   * the card border.
+   */
+  private buildCompact(w: number, h: number, groundY: number): void {
+    const insets = safeAreaBounds(w, h).insets;
+    const left = insets.left + 12;
+    const right = Math.max(left + 240, w - insets.right - FULLSCREEN_RESERVED_WIDTH - 4);
+    const cx = (left + right) / 2;
+    const headerH = 44;
+    const top = insets.top + 8;
+    const headerY = top + headerH / 2;
+    const backW = 92;
+
+    const back = new MenuButton(this, left + backW / 2, headerY, '<  Menu', {
+      width: backW,
+      height: headerH,
+      fontSize: 11,
+      onClick: () => this.scene.start(SCENES.TITLE),
+    });
+    back.setDepth(30);
+
+    const worldW = 92;
+    const worldGap = 8;
+    const worldsLeft = right - (worldW * 2 + worldGap);
+    ([1, 2] as WorldId[]).forEach((id, index) => {
+      const selected = this.worldId === id;
+      const button = new MenuButton(
+        this,
+        worldsLeft + worldW / 2 + index * (worldW + worldGap),
+        headerY,
+        `World ${id}`,
+        {
+          width: worldW,
+          height: headerH,
+          fontSize: 11,
+          variant: selected ? 'primary' : 'normal',
+          onClick: () => {
+            if (this.worldId === id) return;
+            this.worldId = id;
+            this.selectedIndex = 0;
+            this.build();
+          },
+        },
+      );
+      button.setDepth(30);
+    });
+
+    // Screen title sits in the room between the back button and world switch.
+    const backRight = left + backW;
+    const room = Math.max(80, worldsLeft - backRight - 14);
+    const titleSize = Math.round(Phaser.Math.Clamp(Math.min(w * 0.05, h * 0.085), 22, 32));
+    const title = this.add
+      .text(backRight + 8 + room / 2, headerY, 'LEVELS', {
+        fontFamily: MENU_FONT,
+        fontSize: `${titleSize}px`,
+        color: MENU.creamLight,
+        stroke: '#4a3320',
+        strokeThickness: Math.max(4, Math.round(titleSize * 0.19)),
+      })
+      .setOrigin(0.5)
+      .setDepth(30)
+      .setShadow(0, 3, 'rgba(56, 38, 18, 0.55)', 0);
+    if (title.displayWidth > room) title.setScale(room / title.displayWidth);
+
+    this.hardcoreText = this.add
+      .text(left + 2, headerY + headerH / 2 + 8, '', {
+        fontFamily: MENU_FONT,
+        fontSize: '9px',
+        color: MENU.ink,
+      })
+      .setOrigin(0, 0.5)
+      .setDepth(30)
+      .setShadow(0, 1, 'rgba(255, 250, 232, 0.7)', 0);
+    this.updateHardcoreText();
+
+    const levels = this.getWorldLevels();
+    if (levels.length === 0) return;
+    this.selectedIndex = Phaser.Math.Clamp(this.selectedIndex, 0, levels.length - 1);
+
+    const pagerH = 44;
+    const pagerY = groundY - 26;
+    const cardTop = top + headerH + 24;
+    const cardBottom = pagerY - pagerH / 2 - 8;
+    const footerH = 40;
+    const availH = Math.max(96, cardBottom - cardTop);
+    const pageAvailW = Math.max(200, right - left);
+    const cardW = Math.max(
+      140,
+      Math.min((availH - footerH) * (550 / 280), pageAvailW * 0.5),
+    );
+    const previewH = (cardW * 280) / 550;
+    const actualH = previewH + footerH;
+    const centerX = cx;
+    const centerY = cardTop + availH / 2;
+
+    levels.forEach((level, index) => {
+      const offset = index - this.selectedIndex;
+      if (Math.abs(offset) > 2) return;
+      const distance = Math.abs(offset);
+      const scale = distance === 0 ? 1 : distance === 1 ? 0.74 : 0.48;
+      const x = centerX + offset * cardW * 0.72;
+      const y = centerY + (distance === 0 ? 0 : 10);
+      const alpha = distance === 0 ? 1 : distance === 1 ? 0.88 : 0.5;
+      const depth = distance === 0 ? 20 : 12 - distance;
+
+      this.createLevelCard(
+        level,
+        index,
+        x,
+        y,
+        cardW * scale,
+        actualH * scale,
+        previewH * scale,
+        footerH * scale,
+        uiScale(w, h),
+        alpha,
+        depth,
+        distance === 0,
+      );
+    });
+
+    this.drawCompactPager(centerX, pagerY, pagerH, levels, pageAvailW);
+  }
+
+  private drawCompactPager(
+    cx: number,
+    y: number,
+    height: number,
+    levels: LevelDef[],
+    availWidth: number,
+  ): void {
+    const textW = 64;
+    const gap = 10;
+    const btnW = Math.round(
+      Phaser.Math.Clamp((availWidth - textW - gap * 2) / 2, 76, 140),
+    );
+    const total = btnW * 2 + gap * 2 + textW;
+    let x = cx - total / 2;
+
+    const previous = new MenuButton(this, x + btnW / 2, y, '< Prev', {
+      width: btnW,
+      height,
+      fontSize: 12,
+      onClick: () => this.moveSelection(-1),
+    });
+    previous.setDepth(22);
+    x += btnW + gap;
+
+    this.add
+      .text(x + textW / 2, y, `${String(this.selectedIndex + 1).padStart(2, '0')}/${String(levels.length).padStart(2, '0')}`, {
+        fontFamily: MENU_FONT,
+        fontSize: '12px',
+        color: MENU.ink,
+      })
+      .setOrigin(0.5)
+      .setDepth(22)
+      .setShadow(0, 1, 'rgba(255, 250, 232, 0.7)', 0);
+    x += textW + gap;
+
+    const next = new MenuButton(this, x + btnW / 2, y, 'Next >', {
+      width: btnW,
+      height,
+      fontSize: 12,
+      onClick: () => this.moveSelection(1),
+    });
+    next.setDepth(22);
+  }
 
   private drawWorldSwitch(w: number, headingY: number, u: number): void {
     const y = headingY + 66 * u;
@@ -192,7 +384,6 @@ export class LevelSelectScene extends Phaser.Scene {
 
     levels.forEach((level, index) => {
       const offset = index - this.selectedIndex;
-      if (Math.abs(offset) > 2) return;
 
       const distance = Math.abs(offset);
       const scale = distance === 0 ? 1 : distance === 1 ? 0.72 : 0.48;
@@ -260,6 +451,16 @@ export class LevelSelectScene extends Phaser.Scene {
     divider.lineStyle(Math.max(1, Math.round(2 * u)), 0xd2a45c, 0.8);
     divider.lineBetween(-cardW * 0.42, footerY, cardW * 0.42, footerY);
 
+    const worldLabelSize = this.compact
+      ? 9
+      : Math.max(6, Math.round(10 * u * (cardW / (540 * u))));
+    const nameSize = this.compact
+      ? Phaser.Math.Clamp(Math.round(cardW * 0.042), 14, 18)
+      : Math.max(8, Math.round(19 * u * (cardW / (540 * u))));
+    const lockedSize = this.compact
+      ? 12
+      : Math.max(9, Math.round(17 * u * (cardW / (540 * u))));
+
     const worldLabel = this.add
       .text(
         -cardW * 0.42,
@@ -267,7 +468,7 @@ export class LevelSelectScene extends Phaser.Scene {
         `WORLD ${this.worldId}  —  ${String(indexInWorld + 1).padStart(2, '0')}`,
         {
           fontFamily: MENU_FONT,
-          fontSize: `${Math.max(6, Math.round(10 * u * (cardW / (540 * u))))}px`,
+          fontSize: `${worldLabelSize}px`,
           color: MENU.inkSoft,
         },
       )
@@ -280,7 +481,7 @@ export class LevelSelectScene extends Phaser.Scene {
         this.cardName(level).toUpperCase(),
         {
           fontFamily: MENU_FONT,
-          fontSize: `${Math.max(8, Math.round(19 * u * (cardW / (540 * u))))}px`,
+          fontSize: `${nameSize}px`,
           color: unlocked || isSelected ? MENU.ink : MENU.inkSoft,
         },
       )
@@ -300,7 +501,7 @@ export class LevelSelectScene extends Phaser.Scene {
       const lock = this.add
         .text(0, previewY, 'LOCKED', {
           fontFamily: MENU_FONT,
-          fontSize: `${Math.max(9, Math.round(17 * u * (cardW / (540 * u))))}px`,
+          fontSize: `${lockedSize}px`,
           color: '#fff2ce',
           stroke: '#3a2a14',
           strokeThickness: Math.max(3, Math.round(5 * u)),
@@ -455,18 +656,20 @@ export class LevelSelectScene extends Phaser.Scene {
       this.cameras.main.shake(120, 0.004);
       return;
     }
+    if (!preparePlayPresentation()) return;
     gameState.startRun(level.id);
     this.scene.start(SCENES.GAME, { levelId: level.id });
   }
 
   private updateHardcoreText(): void {
     if (!this.hardcoreText) return;
+    const suffix = this.compact && isTouchFirst() ? '' : '  (X)';
     if (!hardcore.unlocked) {
       this.hardcoreText.setText('HARDCORE LOCKED');
       this.hardcoreText.setColor(MENU.inkSoft);
       return;
     }
-    this.hardcoreText.setText(`HARDCORE ${hardcore.active ? 'ON' : 'OFF'}  (X)`);
+    this.hardcoreText.setText(`HARDCORE ${hardcore.active ? 'ON' : 'OFF'}${suffix}`);
     this.hardcoreText.setColor(hardcore.active ? '#a83b2a' : MENU.inkSoft);
   }
 }

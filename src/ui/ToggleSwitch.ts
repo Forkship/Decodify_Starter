@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { MENU, MENU_FONT } from '@/ui/menuTheme';
 import { playSfx } from '@/core/audio';
+import { isTouchFirst } from '@/systems/device';
 
 export interface ToggleSwitchOptions {
   width?: number;
@@ -26,8 +27,9 @@ export class ToggleSwitch extends Phaser.GameObjects.Container {
 
   constructor(scene: Phaser.Scene, x: number, y: number, options: ToggleSwitchOptions = {}) {
     super(scene, x, y);
-    this.trackWidth = options.width ?? 118;
-    this.trackHeight = options.height ?? 38;
+    const touch = isTouchFirst();
+    this.trackWidth = Math.max(options.width ?? 118, touch ? 104 : 0);
+    this.trackHeight = Math.max(options.height ?? 38, touch ? 44 : 0);
     this.isOn = options.on ?? true;
     this.onChange = options.onChange;
 
@@ -37,7 +39,7 @@ export class ToggleSwitch extends Phaser.GameObjects.Container {
     this.label = scene.add
       .text(-this.trackWidth * 0.16, 0, '', {
         fontFamily: MENU_FONT,
-        fontSize: `${Math.max(8, Math.round(this.trackHeight * 0.36))}px`,
+        fontSize: `${Math.max(touch ? 10 : 8, Math.round(this.trackHeight * 0.3))}px`,
         color: MENU.ink,
       })
       .setOrigin(0.5);

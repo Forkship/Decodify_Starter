@@ -151,6 +151,14 @@ Every 25 coins grants one extra life outside hardcore.
 | Result | `Esc` | Level Select |
 | Touch | On-screen controls | Move and jump on coarse-pointer devices |
 
+### Mobile and fullscreen
+
+- Touch controls appear automatically on touch-first/coarse-pointer devices and use the same movement/jump input as the keyboard.
+- Phone gameplay is landscape-only. In portrait, the game pauses and shows a rotate-device overlay until the device is back in landscape.
+- The top-right fullscreen button requests browser fullscreen and attempts a landscape orientation lock when the browser supports it.
+- iOS Safari may not allow true fullscreen/orientation lock in normal browser tabs; the PWA manifest (`display: fullscreen`) supports an add-to-home-screen fallback.
+- Layouts use dynamic viewport units and CSS safe-area insets so HUD/buttons avoid notches and home indicators.
+
 ## Tech stack
 
 | Layer | Choice | Version / constraint |

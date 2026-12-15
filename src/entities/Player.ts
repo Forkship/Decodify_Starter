@@ -46,6 +46,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   private coyote = 0;
   private buffer = 0;
   private jumpCutDone = true;
+  private jumpStartedAt = -Infinity;
   private invulnUntil = 0;
   private facing = 1;
 
@@ -116,16 +117,20 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
         this.buffer = 0;
         this.coyote = 0;
         this.jumpCutDone = false;
+        this.jumpStartedAt = time;
         playSfx(this.scene, 'jump');
       } else if (this.tryAirJump()) {
         this.buffer = 0;
         this.jumpCutDone = false;
+        this.jumpStartedAt = time;
         playSfx(this.scene, 'jump');
       }
     }
 
-    // Release early => shorter hop. Only cut once per jump.
-    if (!input.jumpHeld && !this.jumpCutDone && this.body.velocity.y < 0) {
+    // Release early => shorter hop. Only cut once per jump. A tiny grace window
+    // keeps a quick tap (common on touch) from cancelling the jump on the same
+    // frame it started.
+    if (!input.jumpHeld && !this.jumpCutDone && this.body.velocity.y < 0 && time - this.jumpStartedAt > 90) {
       this.body.setVelocityY(this.body.velocity.y * TUNING.jumpCut);
       this.jumpCutDone = true;
     }

@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
 import { SCENES } from '@/config/game';
+import { isCompactViewport, isTouchFirst } from '@/systems/device';
 import { addCreamPanel, addHintBar, creamPanelSlice } from '@/ui/CreamPanel';
+import { addCompactChip, addCompactHeader, addCompactPanel } from '@/ui/compactLayout';
 import { MenuBackdrop } from '@/ui/menuBackdrop';
 import { MenuButton } from '@/ui/MenuButton';
 import {
@@ -19,8 +21,9 @@ interface ControlRow {
 }
 
 /**
- * Figma Tutorial screen: the four core controls on cream keycaps, plus a short
- * reminder of the level goal. Responsive full-screen layout.
+ * Figma Tutorial screen: the four core controls, plus a short reminder of the
+ * level goal. Touch-first devices see the names of the on-screen buttons
+ * instead of keyboard keys they do not have.
  */
 export class TutorialScene extends Phaser.Scene {
   private backdrop?: MenuBackdrop;
@@ -38,6 +41,23 @@ export class TutorialScene extends Phaser.Scene {
     });
   }
 
+  private controlRows(): ControlRow[] {
+    if (isTouchFirst()) {
+      return [
+        { action: 'Move left', keys: [{ label: 'LEFT' }] },
+        { action: 'Move right', keys: [{ label: 'RIGHT' }] },
+        { action: 'Jump', keys: [{ label: 'JUMP' }] },
+        { action: 'Pause', keys: [{ label: 'PAUSE' }] },
+      ];
+    }
+    return [
+      { action: 'Move left', keys: [{ label: 'A' }, { label: 'or', text: true }, { label: 'LEFT' }] },
+      { action: 'Move right', keys: [{ label: 'D' }, { label: 'or', text: true }, { label: 'RIGHT' }] },
+      { action: 'Jump', keys: [{ label: 'SPACE' }] },
+      { action: 'Pause', keys: [{ label: 'ESC' }] },
+    ];
+  }
+
   private build = (): void => {
     const w = this.scale.width;
     const h = this.scale.height;
@@ -47,6 +67,11 @@ export class TutorialScene extends Phaser.Scene {
     this.children.removeAll(true);
     this.input.keyboard?.removeAllListeners();
     this.backdrop = new MenuBackdrop(this, w, h);
+
+    if (isCompactViewport(w, h)) {
+      this.buildCompact();
+      return;
+    }
 
     const u = uiScale(w, h);
     const groundY = h - groundHeight(h);
@@ -90,7 +115,7 @@ export class TutorialScene extends Phaser.Scene {
       .setDepth(14);
 
     this.add
-      .text(rightX, headerY, 'BUTTON', {
+      .text(rightX, headerY, isTouchFirst() ? 'ON-SCREEN BUTTON' : 'BUTTON', {
         fontFamily: MENU_FONT,
         fontSize: `${Math.max(8, Math.round(12 * u))}px`,
         color: MENU.inkSoft,
@@ -100,12 +125,7 @@ export class TutorialScene extends Phaser.Scene {
 
     addDivider(this, cx, headerY + 27 * u, panelW * 0.82, u, 13);
 
-    const rows: ControlRow[] = [
-      { action: 'Move left', keys: [{ label: 'A' }, { label: 'or', text: true }, { label: 'LEFT' }] },
-      { action: 'Move right', keys: [{ label: 'D' }, { label: 'or', text: true }, { label: 'RIGHT' }] },
-      { action: 'Jump', keys: [{ label: 'SPACE' }] },
-      { action: 'Pause', keys: [{ label: 'ESC' }] },
-    ];
+    const rows = this.controlRows();
 
     const hintY = innerBottom - 16 * u;
     const firstRowY = headerY + 56 * u;
@@ -126,14 +146,110 @@ export class TutorialScene extends Phaser.Scene {
       this.drawKeys(row, rightX, y, u);
     });
 
-    addHintBar(this, cx, hintY, [
-      { key: 'ESC', text: 'Back' },
-    ], u, { depth: 14, color: MENU.inkSoft, maxWidth: panelW - rim * 2 - 24 * u });
+    addHintBar(
+      this,
+      cx,
+      hintY,
+      [{ key: 'ESC', text: 'Back' }],
+      u,
+      { depth: 14, color: MENU.inkSoft, maxWidth: panelW - rim * 2 - 24 * u },
+    );
 
     this.input.keyboard?.on('keydown-ESC', () => this.scene.start(SCENES.TITLE));
     this.input.keyboard?.on('keydown-ENTER', () => this.scene.start(SCENES.TITLE));
     this.input.keyboard?.on('keydown-SPACE', () => this.scene.start(SCENES.TITLE));
   };
+
+  /** Phone-landscape layout: four spacious rows inside a slim-rim panel. */
+  private buildCompact(): void {
+    const header = addCompactHeader(this, 'TUTORIAL', () => this.scene.start(SCENES.TITLE));
+    const panel = addCompactPanel(this, header, { maxWidth: 640, minHeight: 236 });
+    const touch = isTouchFirst();
+    const rows = this.controlRows();
+
+    const leftX = panel.innerLeft + 12;
+    const rightX = panel.innerRight - 12;
+    const headerY = panel.innerTop + 10;
+
+    this.add
+      .text(leftX, headerY, 'ACTION', {
+        fontFamily: MENU_FONT,
+        fontSize: '10px',
+        color: MENU.inkSoft,
+      })
+      .setOrigin(0, 0.5)
+      .setDepth(14);
+
+    this.add
+      .text(rightX, headerY, touch ? 'ON-SCREEN BUTTON' : 'KEYBOARD BUTTON', {
+        fontFamily: MENU_FONT,
+        fontSize: '10px',
+        color: MENU.inkSoft,
+      })
+      .setOrigin(1, 0.5)
+      .setDepth(14);
+
+    const dividerY = headerY + 14;
+    const divider = this.add.graphics().setDepth(13);
+    divider.lineStyle(2, 0xd2a45c, 0.7);
+    divider.lineBetween(leftX, dividerY, rightX, dividerY);
+
+    const chipH = Phaser.Math.Clamp(Math.round(panel.innerH * 0.16), 30, 36);
+    const rowsStart = dividerY + 20;
+    const rowsBottom = panel.innerBottom - 10 - chipH / 2;
+    const rowStep = (rowsBottom - rowsStart) / 3;
+    const chipFont = chipH >= 36 ? 12 : 10;
+
+    rows.forEach((row, index) => {
+      const y = rowsStart + index * rowStep;
+
+      this.add
+        .text(leftX, y, row.action, {
+          fontFamily: MENU_FONT,
+          fontSize: '13px',
+          color: MENU.ink,
+        })
+        .setOrigin(0, 0.5)
+        .setDepth(14);
+
+      if (touch) {
+        this.drawCompactChip(row.keys[0]?.label ?? '', rightX, y, chipH, chipFont);
+        return;
+      }
+      this.drawCompactKeys(row, rightX, y, chipH, chipFont);
+    });
+
+    this.input.keyboard?.on('keydown-ESC', () => this.scene.start(SCENES.TITLE));
+    this.input.keyboard?.on('keydown-ENTER', () => this.scene.start(SCENES.TITLE));
+    this.input.keyboard?.on('keydown-SPACE', () => this.scene.start(SCENES.TITLE));
+  }
+
+  private drawCompactChip(label: string, rightX: number, y: number, height: number, fontSize: number): void {
+    const chip = addCompactChip(this, 0, y, label, { height, fontSize });
+    chip.setX(rightX - chip.width / 2);
+  }
+
+  private drawCompactKeys(row: ControlRow, rightX: number, y: number, chipH: number, chipFont: number): void {
+    let cursor = rightX;
+    for (let index = row.keys.length - 1; index >= 0; index--) {
+      const key = row.keys[index];
+      if (key.text) {
+        const text = this.add
+          .text(cursor, y, key.label, {
+            fontFamily: MENU_FONT,
+            fontSize: '10px',
+            color: MENU.ink,
+          })
+          .setOrigin(1, 0.5)
+          .setDepth(14);
+        cursor -= text.width + 9;
+        continue;
+      }
+      const chip = addCompactChip(this, 0, y, key.label, { height: chipH, fontSize: chipFont });
+      chip.setX(cursor - chip.width / 2);
+      cursor -= chip.width + 8;
+    }
+  }
 
   private drawKeys(row: ControlRow, rightX: number, y: number, u: number): void {
     let cursor = rightX;

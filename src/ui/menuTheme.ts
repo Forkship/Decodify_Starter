@@ -120,7 +120,7 @@ export function addHeading(
   u: number,
   depth = 20,
 ): Phaser.GameObjects.Text {
-  const size = Math.round(42 * u);
+  const size = Math.max(24, Math.round(42 * u));
   return scene.add
     .text(x, y, text, {
       fontFamily: MENU_FONT,
@@ -201,10 +201,10 @@ export function addKeyCap(
   u: number,
   depth = 14,
 ): Phaser.GameObjects.Container {
-  const fontSize = Math.max(8, Math.round(11 * u));
-  const padX = Math.round(10 * u);
-  const height = Math.round(30 * u);
-  const width = Math.max(Math.round(28 * u), label.length * fontSize * 0.72 + padX * 2);
+  const fontSize = Math.max(9, Math.round(11 * u));
+  const padX = Math.round(11 * u);
+  const height = Math.max(32, Math.round(30 * u));
+  const width = Math.max(Math.round(34 * u), height, label.length * fontSize * 0.72 + padX * 2);
 
   const container = scene.add.container(x, y).setDepth(depth);
   const bg = scene.add

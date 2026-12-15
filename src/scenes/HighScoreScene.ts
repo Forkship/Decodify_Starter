@@ -2,7 +2,9 @@ import Phaser from 'phaser';
 import { SCENES } from '@/config/game';
 import { WORLDS, getLevel } from '@/levels/worlds';
 import { save } from '@/systems/SaveManager';
+import { isCompactViewport } from '@/systems/device';
 import { addCreamPanel, creamPanelSlice } from '@/ui/CreamPanel';
+import { addCompactHeader, addCompactPanel } from '@/ui/compactLayout';
 import { MenuBackdrop } from '@/ui/menuBackdrop';
 import { MenuButton } from '@/ui/MenuButton';
 import {
@@ -43,6 +45,11 @@ export class HighScoreScene extends Phaser.Scene {
     this.children.removeAll(true);
     this.input.keyboard?.removeAllListeners();
     this.backdrop = new MenuBackdrop(this, w, h);
+
+    if (isCompactViewport(w, h)) {
+      this.buildCompact();
+      return;
+    }
 
     const u = uiScale(w, h);
     const groundY = h - groundHeight(h);
@@ -120,7 +127,7 @@ export class HighScoreScene extends Phaser.Scene {
     this.add
       .text(cx, footerY, 'Play a level to set a score.', {
         fontFamily: MENU_FONT,
-        fontSize: `${Math.max(7, Math.round(10 * u))}px`,
+        fontSize: `${Math.max(8, Math.round(10 * u))}px`,
         color: MENU.inkSoft,
       })
       .setOrigin(0.5)
@@ -130,6 +137,94 @@ export class HighScoreScene extends Phaser.Scene {
     this.input.keyboard?.on('keydown-ENTER', () => this.scene.start(SCENES.TITLE));
     this.input.keyboard?.on('keydown-SPACE', () => this.scene.start(SCENES.TITLE));
   };
+
+  /** Phone-landscape layout: readable 13px table with airy 5-row spacing. */
+  private buildCompact(): void {
+    const header = addCompactHeader(this, 'HIGH SCORE', () => this.scene.start(SCENES.TITLE));
+    const panel = addCompactPanel(this, header, { maxWidth: 640, minHeight: 236 });
+
+    const leftX = panel.innerLeft + 10;
+    const rightX = panel.innerRight - 10;
+    const headerY = panel.innerTop + 10;
+    const world1X = rightX - 112;
+    const world2X = rightX - 36;
+    const nameX = leftX + 30;
+
+    const label = (text: string, x: number, y: number, origin: number, color: string = MENU.ink): Phaser.GameObjects.Text =>
+      this.add
+        .text(x, y, text, {
+          fontFamily: MENU_FONT,
+          fontSize: '10px',
+          color,
+        })
+        .setOrigin(origin, 0.5)
+        .setDepth(14);
+
+    label('LEVEL', leftX, headerY, 0, MENU.inkSoft);
+    const wideEnough = panel.innerW >= 360;
+    label(wideEnough ? 'WORLD 1' : 'W1', world1X, headerY, 0.5, MENU.inkSoft);
+    label(wideEnough ? 'WORLD 2' : 'W2', world2X, headerY, 0.5, MENU.inkSoft);
+
+    const dividerY = headerY + 14;
+    const divider = this.add.graphics().setDepth(13);
+    divider.lineStyle(2, 0xd2a45c, 0.7);
+    divider.lineBetween(leftX, dividerY, rightX, dividerY);
+
+    const footerY = panel.innerBottom - 8;
+    const worldOne = WORLDS.find((world) => world.id === 1)?.levels ?? [];
+    const rowsStart = dividerY + 19;
+    const rowGap = (footerY - 24 - rowsStart) / 4;
+
+    worldOne.slice(0, 5).forEach((level, index) => {
+      const y = rowsStart + index * rowGap;
+      const worldTwo = getLevel(`2-${index + 1}`);
+
+      this.add
+        .text(leftX, y, String(index + 1).padStart(2, '0'), {
+          fontFamily: MENU_FONT,
+          fontSize: '11px',
+          color: MENU.inkSoft,
+        })
+        .setOrigin(0, 0.5)
+        .setDepth(14);
+
+      this.add
+        .text(nameX, y, this.titleCase(level.name), {
+          fontFamily: MENU_FONT,
+          fontSize: '13px',
+          color: MENU.ink,
+        })
+        .setOrigin(0, 0.5)
+        .setDepth(14);
+
+      this.compactScore(world1X, y, save.bestFor(level.id)?.score);
+      this.compactScore(world2X, y, worldTwo ? save.bestFor(worldTwo.id)?.score : undefined);
+    });
+
+    this.add
+      .text(panel.x, footerY, 'Play a level to set a score.', {
+        fontFamily: MENU_FONT,
+        fontSize: '10px',
+        color: MENU.inkSoft,
+      })
+      .setOrigin(0.5)
+      .setDepth(14);
+
+    this.input.keyboard?.on('keydown-ESC', () => this.scene.start(SCENES.TITLE));
+    this.input.keyboard?.on('keydown-ENTER', () => this.scene.start(SCENES.TITLE));
+    this.input.keyboard?.on('keydown-SPACE', () => this.scene.start(SCENES.TITLE));
+  }
+
+  private compactScore(x: number, y: number, value: number | undefined): void {
+    this.add
+      .text(x, y, value === undefined || value <= 0 ? '--' : String(value), {
+        fontFamily: MENU_FONT,
+        fontSize: '13px',
+        color: value === undefined || value <= 0 ? MENU.inkSoft : MENU.ink,
+      })
+      .setOrigin(0.5)
+      .setDepth(14);
+  }
 
   private header(text: string, x: number, y: number, u: number, origin: number): void {
     this.add

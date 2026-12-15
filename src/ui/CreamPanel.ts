@@ -1,5 +1,26 @@
 import Phaser from 'phaser';
+import { isTouchFirst } from '@/systems/device';
 import { MENU, MENU_FONT } from '@/ui/menuTheme';
+
+/** Rounded corner/rim thickness used by the compact landscape-phone panels. */
+export function compactPanelRim(height: number): number {
+  return Phaser.Math.Clamp(Math.round(height * 0.1), 22, 30);
+}
+
+/** Cream/gold panel for compact phone layouts, with a slimmer rim. */
+export function addCompactCreamPanel(
+  scene: Phaser.Scene,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  rim: number,
+  depth = 10,
+): Phaser.GameObjects.NineSlice {
+  return scene.add
+    .nineslice(x, y, 'ui-panel', undefined, width, height, rim, rim, rim, rim)
+    .setDepth(depth);
+}
 
 export interface CreamPanelOptions {
   width: number;
@@ -45,7 +66,7 @@ export function addPanelLabel(
   return scene.add
     .text(x, y, text, {
       fontFamily: MENU_FONT,
-      fontSize: `${Math.max(8, Math.round((options.size ?? 15) * u))}px`,
+      fontSize: `${Math.max(9, Math.round((options.size ?? 15) * u))}px`,
       color: options.color ?? MENU.ink,
     })
     .setOrigin(options.origin ?? 0, 0.5)
@@ -61,10 +82,10 @@ export function addFooterKeycap(
   u: number,
   depth = 18,
 ): Phaser.GameObjects.Container {
-  const size = Math.max(8, Math.round(11 * u));
+  const size = Math.max(9, Math.round(11 * u));
   const padX = Math.round(10 * u);
-  const height = Math.max(24, Math.round(28 * u));
-  const minWidth = Math.max(30 * u, height);
+  const height = Math.max(30, Math.round(28 * u));
+  const minWidth = Math.max(32 * u, height);
 
   const container = scene.add.container(x, y).setDepth(depth);
   const text = scene.add
@@ -111,8 +132,13 @@ export function addHintBar(
     backgroundPad?: number;
   } = {},
 ): Phaser.GameObjects.GameObject[] {
+  // The keycaps describe keyboard shortcuts. Touch-first players have their own
+  // on-screen controls and big tap targets, so don't waste space (or confuse
+  // them with key names) on a footer they cannot use.
+  if (isTouchFirst()) return [];
+
   const depth = options.depth ?? 18;
-  const textSize = Math.max(8, Math.round(11 * u));
+  const textSize = Math.max(9, Math.round(11 * u));
   const gap = options.gap ?? 22 * u;
   const labelGap = 10 * u;
   const color = options.color ?? MENU.ink;

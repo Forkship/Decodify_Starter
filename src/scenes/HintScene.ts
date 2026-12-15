@@ -1,6 +1,13 @@
 import Phaser from 'phaser';
 import { DEPTH, SCENES } from '@/config/game';
-import { addCreamPanel, addHintBar, creamPanelSlice } from '@/ui/CreamPanel';
+import { isCompactViewport, isTouchFirst, safeAreaBounds } from '@/systems/device';
+import {
+  addCompactCreamPanel,
+  addCreamPanel,
+  addHintBar,
+  compactPanelRim,
+  creamPanelSlice,
+} from '@/ui/CreamPanel';
 import { MenuButton } from '@/ui/MenuButton';
 import { MENU, MENU_FONT, uiScale } from '@/ui/menuTheme';
 
@@ -27,7 +34,7 @@ export class HintScene extends Phaser.Scene {
 
   create(data: HintSceneData): void {
     this.hintData = data;
-    this.pages = splitHint(data.hint ?? '');
+    this.pages = splitHint(touchHintText(data.hint ?? ''));
     this.pageIndex = 0;
 
     if (this.pages.length === 0) {
@@ -59,6 +66,11 @@ export class HintScene extends Phaser.Scene {
       .setScrollFactor(0)
       .setDepth(DEPTH.overlay - 1)
       .setInteractive();
+
+    if (isCompactViewport(w, h)) {
+      this.buildCompact(w, h);
+      return;
+    }
 
     const u = uiScale(w, h);
     const panelW = Math.min(760 * u, w - 56 * u);
@@ -159,6 +171,108 @@ export class HintScene extends Phaser.Scene {
     this.input.keyboard?.on('keydown-ESC', () => this.close());
   };
 
+  /** Phone-landscape tip card: readable body copy and 44px Next / Skip. */
+  private buildCompact(w: number, h: number): void {
+    const insets = safeAreaBounds(w, h).insets;
+    const left = insets.left + 12;
+    const right = Math.max(left + 220, w - insets.right - 12);
+    const top = insets.top + 8;
+    const bottom = h - insets.bottom - 8;
+    const cx = (left + right) / 2;
+    const cy = (top + bottom) / 2;
+    const panelW = Math.min(620, right - left);
+    const panelH = Math.min(280, bottom - top);
+    const rim = compactPanelRim(panelH);
+    addCompactCreamPanel(this, cx, cy, panelW, panelH, rim, DEPTH.overlay);
+
+    const innerTop = cy - panelH / 2 + rim;
+    const innerBottom = cy + panelH / 2 - rim;
+    const titleY = innerTop + 16;
+
+    this.add
+      .text(cx, titleY, 'LEVEL TIP', {
+        fontFamily: MENU_FONT,
+        fontSize: '20px',
+        color: MENU.ink,
+        stroke: '#fff5d8',
+        strokeThickness: 3,
+      })
+      .setOrigin(0.5)
+      .setDepth(DEPTH.overlay + 2);
+
+    const levelName = this.hintData.levelName ?? '';
+    let bodyTop = innerTop + 40;
+    if (levelName) {
+      this.add
+        .text(cx, titleY + 20, levelName.toUpperCase(), {
+          fontFamily: MENU_FONT,
+          fontSize: '10px',
+          color: MENU.inkSoft,
+        })
+        .setOrigin(0.5)
+        .setDepth(DEPTH.overlay + 2);
+      bodyTop = innerTop + 56;
+    }
+
+    const isLast = this.pageIndex >= this.pages.length - 1;
+    const buttonH = 44;
+    const buttonY = innerBottom - 12 - buttonH / 2;
+    const indicatorY = buttonY - buttonH / 2 - 13;
+    const bodyBottom = indicatorY - 12;
+    const bodyY = (bodyTop + bodyBottom) / 2;
+
+    const page = this.pages[this.pageIndex] ?? '';
+    this.add
+      .text(cx, bodyY, page, {
+        fontFamily: MENU_FONT,
+        fontSize: '12px',
+        color: MENU.ink,
+        align: 'center',
+        wordWrap: { width: panelW - rim * 2 - 48 },
+        lineSpacing: 6,
+      })
+      .setOrigin(0.5)
+      .setDepth(DEPTH.overlay + 2);
+
+    this.add
+      .text(cx, indicatorY, `${this.pageIndex + 1} / ${this.pages.length}`, {
+        fontFamily: MENU_FONT,
+        fontSize: '10px',
+        color: MENU.inkSoft,
+      })
+      .setOrigin(0.5)
+      .setDepth(DEPTH.overlay + 2);
+
+    const gap = 10;
+    const buttonW = Math.min(150, (panelW - rim * 2 - 20 - gap) / 2);
+    const next = new MenuButton(this, cx - buttonW / 2 - gap / 2, buttonY, isLast ? 'Start' : 'Next', {
+      width: buttonW,
+      height: buttonH,
+      fontSize: 12,
+      variant: 'green',
+      onClick: () => this.next(),
+    });
+    next.setDepth(DEPTH.overlay + 2);
+
+    const skip = new MenuButton(this, cx + buttonW / 2 + gap / 2, buttonY, 'Skip', {
+      width: buttonW,
+      height: buttonH,
+      fontSize: 12,
+      variant: 'normal',
+      onClick: () => this.close(),
+    });
+    skip.setDepth(DEPTH.overlay + 2);
+
+    this.bindKeys();
+  }
+
+  private bindKeys(): void {
+    this.input.keyboard?.on('keydown-ENTER', () => this.next());
+    this.input.keyboard?.on('keydown-SPACE', () => this.next());
+    this.input.keyboard?.on('keydown-RIGHT', () => this.next());
+    this.input.keyboard?.on('keydown-ESC', () => this.close());
+  }
+
   private next(): void {
     if (this.pageIndex < this.pages.length - 1) {
       this.pageIndex += 1;
@@ -173,6 +287,21 @@ export class HintScene extends Phaser.Scene {
     game.resumeFromOverlay?.();
     this.scene.stop();
   }
+}
+
+/**
+ * Keyboard-centric hints (press A/D, Space, H) mean nothing on a phone; swap
+ * those references for the on-screen controls while keeping the hint's advice.
+ */
+function touchHintText(hint: string): string {
+  if (!isTouchFirst()) return hint;
+  return hint
+    .replace(/Press H for a hint\.?/gi, '')
+    .replace(/\bA\/D\b/g, 'the left/right buttons')
+    .replace(/\bSpace\b/gi, 'the Jump button')
+    .replace(/\s{2,}/g, ' ')
+    .replace(/\s+([.,!?])/g, '$1')
+    .trim();
 }
 
 function splitHint(hint: string): string[] {

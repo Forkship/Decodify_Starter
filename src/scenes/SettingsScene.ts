@@ -1,7 +1,10 @@
 import Phaser from 'phaser';
 import { SCENES } from '@/config/game';
 import { save } from '@/systems/SaveManager';
+import { isCompactViewport } from '@/systems/device';
+import { showMobileNotice } from '@/systems/MobileShell';
 import { addCreamPanel, addHintBar, creamPanelSlice } from '@/ui/CreamPanel';
+import { addCompactHeader, addCompactPanel } from '@/ui/compactLayout';
 import { ConfirmDialog } from '@/ui/ConfirmDialog';
 import { MenuBackdrop } from '@/ui/menuBackdrop';
 import { MenuButton } from '@/ui/MenuButton';
@@ -31,6 +34,7 @@ export class SettingsScene extends Phaser.Scene {
   private focusables: Focusable[] = [];
   private focusIndex = 0;
   private dialogOpen = false;
+  private compact = false;
 
   constructor() {
     super(SCENES.SETTINGS);
@@ -56,7 +60,15 @@ export class SettingsScene extends Phaser.Scene {
     this.backdrop = new MenuBackdrop(this, w, h);
     this.focusables = [];
     this.focusIndex = 0;
+    this.statusText = undefined;
 
+    if (isCompactViewport(w, h)) {
+      this.compact = true;
+      this.buildCompact(w, h);
+      return;
+    }
+
+    this.compact = false;
     const u = uiScale(w, h);
     const groundY = h - groundHeight(h);
     const headingY = Phaser.Math.Clamp(h * 0.1, 48 * u, 92 * u);
@@ -167,20 +179,140 @@ export class SettingsScene extends Phaser.Scene {
     this.statusText = this.add
       .text(cx, statusY, '', {
         fontFamily: MENU_FONT,
-        fontSize: `${Math.max(7, Math.round(10 * u))}px`,
+        fontSize: `${Math.max(8, Math.round(10 * u))}px`,
         color: MENU.inkSoft,
       })
       .setOrigin(0.5)
       .setDepth(14);
 
-    addHintBar(this, cx, hintY, [
-      { key: 'UP / DOWN', text: 'Select' },
-      { key: 'ENTER', text: 'Change' },
-      { key: 'ESC', text: 'Back' },
-    ], u, { depth: 14, color: MENU.inkSoft, maxWidth: panelW - rim * 2 - 24 * u });
+    addHintBar(
+      this,
+      cx,
+      hintY,
+      [
+        { key: 'UP / DOWN', text: 'Select' },
+        { key: 'ENTER', text: 'Change' },
+        { key: 'ESC', text: 'Back' },
+      ],
+      u,
+      { depth: 14, color: MENU.inkSoft, maxWidth: panelW - rim * 2 - 24 * u },
+    );
 
     this.setFocus(0);
+    this.bindKeys();
+  };
 
+  /**
+   * Phone-landscape layout: one 44px row per control, labels on the left and
+   * switches/buttons aligned on the right. Status messages use the DOM notice
+   * so they never squeeze (or overlap) the touch-sized rows.
+   */
+  private buildCompact(w: number, h: number): void {
+    void w;
+    void h;
+    const header = addCompactHeader(this, 'SETTINGS', () => this.scene.start(SCENES.TITLE));
+    const panel = addCompactPanel(this, header, { maxWidth: 620, minHeight: 300 });
+
+    const rowH = 44;
+    const padY = 8;
+    const step = Math.max(rowH + 6, (panel.innerH - rowH - padY * 2) / 3);
+    const rowY = (index: number): number => panel.innerTop + padY + rowH / 2 + index * step;
+    const leftX = panel.innerLeft + 14;
+    const rightX = panel.innerRight - 14;
+
+    const musicY = rowY(0);
+    const sfxY = rowY(1);
+    const resetY = rowY(2);
+    const deleteY = rowY(3);
+
+    const label = (text: string, y: number): void => {
+      this.add
+        .text(leftX, y, text, {
+          fontFamily: MENU_FONT,
+          fontSize: '13px',
+          color: MENU.ink,
+        })
+        .setOrigin(0, 0.5)
+        .setDepth(14);
+    };
+
+    const toggleW = 104;
+    const music = new ToggleSwitch(this, rightX - toggleW / 2, musicY, {
+      width: toggleW,
+      height: rowH,
+      on: save.settings.music,
+      onChange: (on) => {
+        save.setMusic(on);
+        unlockAudio(this);
+        if (on) playMusic(this, MUSIC.level, 0.32);
+        else applyMusicSetting(this);
+        this.showStatus(on ? 'Music enabled.' : 'Music muted.');
+      },
+    });
+    music.setDepth(14);
+    label('Music', musicY);
+    this.focusables.push({
+      focus: (on) => music.setFocused(on),
+      activate: () => music.toggle(),
+    });
+
+    const sfx = new ToggleSwitch(this, rightX - toggleW / 2, sfxY, {
+      width: toggleW,
+      height: rowH,
+      on: save.settings.sfx,
+      onChange: (on) => {
+        save.setSfx(on);
+        this.showStatus(on ? 'Sound effects enabled.' : 'Sound effects muted.');
+      },
+    });
+    sfx.setDepth(14);
+    label('SFX', sfxY);
+    this.focusables.push({
+      focus: (on) => sfx.setFocused(on),
+      activate: () => sfx.toggle(),
+    });
+
+    // Hairline divider in the gap between the audio rows and data actions.
+    const dividerY = Math.round((sfxY + resetY) / 2);
+    const divider = this.add.graphics().setDepth(13);
+    divider.lineStyle(2, 0xd2a45c, 0.7);
+    divider.lineBetween(leftX, dividerY, rightX, dividerY);
+
+    const actionW = 132;
+    const actionX = rightX - actionW / 2;
+
+    label('High scores', resetY);
+    const reset = new MenuButton(this, actionX, resetY, 'Reset score', {
+      width: actionW,
+      height: rowH,
+      fontSize: 12,
+      onClick: () => this.openResetDialog(),
+    });
+    reset.setDepth(14);
+    this.focusables.push({
+      focus: (on) => reset.setFocused(on),
+      activate: () => reset.trigger(),
+    });
+
+    label('Saved data', deleteY);
+    const deleteButton = new MenuButton(this, actionX, deleteY, 'Delete data', {
+      width: actionW,
+      height: rowH,
+      fontSize: 12,
+      variant: 'danger',
+      onClick: () => this.openDeleteDialog(),
+    });
+    deleteButton.setDepth(14);
+    this.focusables.push({
+      focus: (on) => deleteButton.setFocused(on),
+      activate: () => deleteButton.trigger(),
+    });
+
+    this.setFocus(0);
+    this.bindKeys();
+  }
+
+  private bindKeys(): void {
     this.input.keyboard?.on('keydown-UP', () => this.moveFocus(-1));
     this.input.keyboard?.on('keydown-W', () => this.moveFocus(-1));
     this.input.keyboard?.on('keydown-DOWN', () => this.moveFocus(1));
@@ -190,7 +322,7 @@ export class SettingsScene extends Phaser.Scene {
     this.input.keyboard?.on('keydown-ESC', () => {
       if (!this.dialogOpen) this.scene.start(SCENES.TITLE);
     });
-  };
+  }
 
   private row(label: string, x: number, y: number, u: number): void {
     this.add
@@ -258,6 +390,10 @@ export class SettingsScene extends Phaser.Scene {
   }
 
   private showStatus(message: string): void {
+    if (this.compact) {
+      showMobileNotice(message);
+      return;
+    }
     const status = this.statusText;
     if (!status) return;
     status.setText(message);

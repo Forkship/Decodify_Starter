@@ -5,8 +5,16 @@ import { bus } from '@/core/EventBus';
 import { TEX } from '@/core/textures';
 import { getLevel, nextSelectableLevel } from '@/levels/worlds';
 import { gameState } from '@/systems/GameState';
+import { preparePlayPresentation } from '@/systems/MobileShell';
 import { save } from '@/systems/SaveManager';
-import { addCreamPanel, addHintBar, creamPanelSlice } from '@/ui/CreamPanel';
+import { isCompactViewport, isTouchFirst, safeAreaBounds } from '@/systems/device';
+import {
+  addCompactCreamPanel,
+  addCreamPanel,
+  addHintBar,
+  compactPanelRim,
+  creamPanelSlice,
+} from '@/ui/CreamPanel';
 import { MenuBackdrop } from '@/ui/menuBackdrop';
 import { MenuButton } from '@/ui/MenuButton';
 import { addDivider, addHeading, groundHeight, MENU, MENU_FONT, uiScale } from '@/ui/menuTheme';
@@ -116,6 +124,11 @@ export class ResultScene extends Phaser.Scene {
     this.children.removeAll(true);
     this.backdrop = new MenuBackdrop(this, w, h);
 
+    if (isCompactViewport(w, h)) {
+      this.buildCompact(w, h);
+      return;
+    }
+
     const u = uiScale(w, h);
     const groundY = h - groundHeight(h);
     const cx = w / 2;
@@ -209,6 +222,164 @@ export class ResultScene extends Phaser.Scene {
     const inner = panelW - Math.max(84 * u, rim * 2 + 24 * u);
     this.buildButtons(cx, buttonY, inner, u);
     this.buildFooter(cx, footerY, panelW - rim * 2 - 24 * u, u);
+  }
+
+  /**
+   * Phone-landscape layout: compact heading, one horizontal stat strip, the
+   * best-score reel, and 44px action buttons. Keyboard keycap hints are only
+   * drawn when the device is not touch-first (addHintBar handles that).
+   */
+  private buildCompact(w: number, h: number): void {
+    const insets = safeAreaBounds(w, h).insets;
+    const left = insets.left + 12;
+    const right = Math.max(left + 200, w - insets.right - 12);
+    const cx = (left + right) / 2;
+    const top = insets.top + 4;
+
+    const headingY = top + 14;
+    const heading = addHeading(
+      this,
+      cx,
+      headingY,
+      this.complete ? 'LEVEL COMPLETE' : 'GAME OVER',
+      0.57,
+    );
+    if (!this.complete) heading.setColor('#ffe0d6').setStroke('#5a2319', 4);
+
+    const level = getLevel(this.result.levelId);
+    this.add
+      .text(cx, headingY + 22, level?.name ?? this.result.levelId, {
+        fontFamily: MENU_FONT,
+        fontSize: '11px',
+        color: MENU.inkSoft,
+      })
+      .setOrigin(0.5)
+      .setDepth(20)
+      .setShadow(0, 1, 'rgba(255, 250, 232, 0.55)', 0);
+
+    const panelTop = headingY + 38;
+    const bottom = h - insets.bottom - 8;
+    const panelW = Math.min(640, right - left);
+    const panelH = Math.max(170, bottom - panelTop);
+    const panelY = panelTop + panelH / 2;
+    const rim = compactPanelRim(panelH);
+    addCompactCreamPanel(this, cx, panelY, panelW, panelH, rim, 10);
+
+    const innerTop = panelTop + rim;
+    const innerBottom = panelTop + panelH - rim;
+    const innerLeft = cx - panelW / 2 + rim;
+    const innerRight = cx + panelW / 2 - rim;
+    const innerW = innerRight - innerLeft;
+    const innerH = innerBottom - innerTop;
+
+    const best = this.complete ? save.bestFor(this.result.levelId) : undefined;
+    const hasBest = Boolean(best);
+    const statsH = 48;
+    const dividerH = 2;
+    const bestH = 30;
+    const buttonH = 44;
+    const groupH =
+      statsH + 12 + dividerH + 14 + (hasBest ? bestH + 14 : 0) + buttonH;
+    const padTop = Math.max(8, Math.round((innerH - groupH) / 2));
+
+    const statsTop = innerTop + padTop;
+    const cxCols = [0.18, 0.5, 0.82];
+    const statColumns: Array<{ label: string; value: string }> = [
+      { label: 'Score', value: String(this.result.score) },
+      { label: 'Coins', value: String(this.result.coins) },
+      { label: 'Lives', value: String(this.result.lives) },
+    ];
+    statColumns.forEach((column, index) => {
+      const x = innerLeft + innerW * cxCols[index];
+      this.add
+        .text(x, statsTop + 7, column.label, {
+          fontFamily: MENU_FONT,
+          fontSize: '11px',
+          color: MENU.inkSoft,
+        })
+        .setOrigin(0.5)
+        .setDepth(14);
+      this.add
+        .text(x, statsTop + 30, column.value, {
+          fontFamily: MENU_FONT,
+          fontSize: '20px',
+          color: index === 0 ? '#a3651b' : MENU.ink,
+        })
+        .setOrigin(0.5)
+        .setDepth(14);
+    });
+
+    const dividerY = statsTop + statsH + 12;
+    const divider = this.add.graphics().setDepth(13);
+    divider.lineStyle(2, 0xd2a45c, 0.7);
+    divider.lineBetween(innerLeft + 8, dividerY, innerRight - 8, dividerY);
+
+    let cursor = dividerY + dividerH + 14;
+    if (best) {
+      const stripW = innerW - 8;
+      const stripY = cursor + bestH / 2;
+      this.add
+        .rectangle(cx, stripY, stripW, bestH, 0xf8e6ba, 1)
+        .setStrokeStyle(1, 0xe0be80, 0.9)
+        .setDepth(13);
+      this.add
+        .text(innerLeft + 16, stripY, 'BEST ON THIS LEVEL', {
+          fontFamily: MENU_FONT,
+          fontSize: '9px',
+          color: MENU.inkSoft,
+        })
+        .setOrigin(0, 0.5)
+        .setDepth(14);
+      this.add
+        .text(innerRight - 14, stripY, `${best.coins} coins   ${best.score} pts`, {
+          fontFamily: MENU_FONT,
+          fontSize: '11px',
+          color: MENU.ink,
+        })
+        .setOrigin(1, 0.5)
+        .setDepth(14);
+      cursor += bestH + 14;
+    }
+
+    const gap = 8;
+    const buttonY = cursor + buttonH / 2;
+    const addCompactButton = (
+      x: number,
+      width: number,
+      label: string,
+      variant: 'normal' | 'primary',
+      onClick: () => void,
+    ): void => {
+      const button = new MenuButton(this, x, buttonY, label, {
+        width,
+        height: buttonH,
+        fontSize: 12,
+        variant,
+        onClick,
+      });
+      button.setDepth(16);
+      this.mainButtons.push(button);
+    };
+
+    if (this.complete && this.nextLevel) {
+      const width = Math.min(176, (innerW - gap * 2) / 3);
+      const start = cx - (width * 3 + gap * 2) / 2 + width / 2;
+      addCompactButton(start, width, 'Level select', 'normal', () => this.toSelect());
+      addCompactButton(start + width + gap, width, 'Retry', 'normal', () => this.retry());
+      addCompactButton(start + (width + gap) * 2, width, 'Next', 'primary', () => {
+        if (this.nextLevel) this.startNext(this.nextLevel.id);
+      });
+      return;
+    }
+
+    const width = Math.min(190, (innerW - gap) / 2);
+    const start = cx - (width * 2 + gap) / 2 + width / 2;
+    addCompactButton(start, width, 'Level select', 'normal', () => this.toSelect());
+    if (this.complete) {
+      addCompactButton(start + width + gap, width, 'Retry', 'primary', () => this.retry());
+    } else {
+      addCompactButton(start + width + gap, width, 'Try again', 'primary', () => this.retry());
+    }
   }
 
   private buildButtons(cx: number, y: number, inner: number, u: number): void {
@@ -326,6 +497,11 @@ export class ResultScene extends Phaser.Scene {
 
     const w = this.scale.width;
     const h = this.scale.height;
+    if (isCompactViewport(w, h)) {
+      this.showLoreCompact(w, h, entry);
+      return;
+    }
+
     const u = uiScale(w, h);
     const cx = w / 2;
     const cy = h / 2;
@@ -376,6 +552,83 @@ export class ResultScene extends Phaser.Scene {
         {
           fontFamily: MENU_FONT,
           fontSize: `${Math.max(7, Math.round(9 * u))}px`,
+          color: MENU.inkSoft,
+        },
+      )
+      .setOrigin(1, 0.5)
+      .setDepth(203);
+
+    this.loreObjects.push(scrim, panel, portraitBox, portrait, name, this.loreText, prompt);
+    this.typeLine();
+  }
+
+  /** Compact lore beat: 84px portrait, readable dialogue, tap-anywhere prompt. */
+  private showLoreCompact(w: number, h: number, entry: LoreEntry): void {
+    const insets = safeAreaBounds(w, h).insets;
+    const left = insets.left + 12;
+    const right = Math.max(left + 200, w - insets.right - 12);
+    const top = insets.top + 8;
+    const bottom = h - insets.bottom - 8;
+    const cx = (left + right) / 2;
+    const cy = (top + bottom) / 2;
+    const panelW = Math.min(640, right - left);
+    const panelH = Math.min(232, bottom - top);
+    const rim = compactPanelRim(panelH);
+
+    const scrim = this.add
+      .rectangle(0, 0, w, h, 0x1b1208, 0.62)
+      .setOrigin(0)
+      .setDepth(190)
+      .setInteractive();
+    const panel = addCompactCreamPanel(this, cx, cy, panelW, panelH, rim, 201);
+
+    const innerLeft = cx - panelW / 2 + rim;
+    const innerRight = cx + panelW / 2 - rim;
+    const innerTop = cy - panelH / 2 + rim;
+    const innerBottom = cy + panelH / 2 - rim;
+
+    const boxSize = Math.min(84, innerBottom - innerTop - 24);
+    const boxX = innerLeft + 6 + boxSize / 2;
+    const boxY = innerTop + 6 + boxSize / 2;
+    const portraitBox = this.add
+      .rectangle(boxX, boxY, boxSize, boxSize, 0xffe7b8, 0.8)
+      .setStrokeStyle(3, 0xd2a45c, 1)
+      .setDepth(202);
+    const portrait = this.add
+      .image(boxX, boxY + 2, TEX.npc)
+      .setScale((boxSize / 120) * 3.4)
+      .setTint(entry.tint)
+      .setDepth(203);
+
+    const textX = boxX + boxSize / 2 + 12;
+    const wrapW = Math.max(120, innerRight - 8 - textX);
+    const name = this.add
+      .text(textX, innerTop + 12, entry.npc, {
+        fontFamily: MENU_FONT,
+        fontSize: '12px',
+        color: '#93531a',
+      })
+      .setOrigin(0, 0.5)
+      .setDepth(203);
+
+    this.loreText = this.add
+      .text(textX, innerTop + 26, '', {
+        fontFamily: MENU_FONT,
+        fontSize: '12px',
+        color: MENU.ink,
+        wordWrap: { width: wrapW },
+        lineSpacing: 6,
+      })
+      .setDepth(203);
+
+    const prompt = this.add
+      .text(
+        innerRight - 6,
+        innerBottom - 8,
+        isTouchFirst() ? 'TAP TO CONTINUE  >' : 'ENTER / SPACE  >',
+        {
+          fontFamily: MENU_FONT,
+          fontSize: '9px',
           color: MENU.inkSoft,
         },
       )
@@ -440,11 +693,13 @@ export class ResultScene extends Phaser.Scene {
   /* ------------------------------------------------------------ routing */
 
   private startNext(levelId: string): void {
+    if (!preparePlayPresentation()) return;
     gameState.startLevel(levelId);
     this.scene.start(SCENES.GAME, { levelId });
   }
 
   private retry(): void {
+    if (!preparePlayPresentation()) return;
     gameState.startRun(this.result.levelId);
     this.scene.start(SCENES.GAME, { levelId: this.result.levelId });
   }

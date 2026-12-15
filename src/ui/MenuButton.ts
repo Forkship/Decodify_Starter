@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { MENU, MENU_FONT } from '@/ui/menuTheme';
 import { playSfx } from '@/core/audio';
+import { isTouchFirst } from '@/systems/device';
 
 export type MenuButtonVariant = 'normal' | 'primary' | 'danger' | 'green';
 
@@ -34,10 +35,14 @@ export class MenuButton extends Phaser.GameObjects.Container {
     this.onClick = options.onClick;
     this.variant = options.variant ?? (options.primary ? 'primary' : 'normal');
 
-    this.btnWidth = options.width ?? 298;
-    this.btnHeight = options.height ?? 56;
+    const touch = isTouchFirst();
+    this.btnWidth = Math.max(options.width ?? 298, touch ? 96 : 0);
+    this.btnHeight = Math.max(options.height ?? 56, touch ? 44 : 0);
     const colors = this.colorsFor(false);
-    const fontSize = options.fontSize ?? Math.max(9, Math.round(this.btnHeight * 0.31));
+    const fontSize = Math.max(
+      touch ? 10 : 8,
+      options.fontSize ?? Math.max(9, Math.round(this.btnHeight * 0.31)),
+    );
 
     this.shadow = scene.add.graphics();
     this.bg = scene.add.graphics();
@@ -77,6 +82,7 @@ export class MenuButton extends Phaser.GameObjects.Container {
       playSfx(this.scene, 'click');
       this.onClick();
     });
+    this.on('pointerupoutside', () => this.applyRest());
 
     scene.add.existing(this);
   }

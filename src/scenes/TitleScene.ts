@@ -3,6 +3,8 @@ import { GAME, SCENES } from '@/config/game';
 import { PLAYER_SPEC } from '@/content/player';
 import { selectableLevels } from '@/levels/worlds';
 import { gameState } from '@/systems/GameState';
+import { preparePlayPresentation } from '@/systems/MobileShell';
+import { isCompactViewport, isTouchFirst, prefersMobileLayout } from '@/systems/device';
 import { addHintBar } from '@/ui/CreamPanel';
 import { MenuButton } from '@/ui/MenuButton';
 import { MENU, uiScale } from '@/ui/menuTheme';
@@ -42,6 +44,7 @@ export class TitleScene extends Phaser.Scene {
   private heroSpeed = 90;
   private menuButtons: MenuButton[] = [];
   private selectedMenuIndex = 0;
+  private menuColumns = 1;
 
   constructor() {
     super(SCENES.TITLE);
@@ -80,6 +83,7 @@ export class TitleScene extends Phaser.Scene {
     this.walkers = [];
     this.menuButtons = [];
     this.selectedMenuIndex = 0;
+    this.menuColumns = 1;
     this.cameras.main.setBackgroundColor('#85d6e8');
 
     unlockAudio(this);
@@ -420,7 +424,25 @@ export class TitleScene extends Phaser.Scene {
   // Menu UI
   // ---------------------------------------------------------------------------
 
+  private menuEntries(): { label: string; onClick: () => void }[] {
+    return [
+      { label: 'New Game', onClick: () => this.startNewGame() },
+      { label: 'Levels', onClick: () => this.scene.start(SCENES.LEVEL_SELECT) },
+      { label: 'High Score', onClick: () => this.scene.start(SCENES.HIGH_SCORE) },
+      { label: 'Tutorial', onClick: () => this.scene.start(SCENES.TUTORIAL) },
+      { label: 'Settings', onClick: () => this.scene.start(SCENES.SETTINGS) },
+      { label: 'Exit', onClick: () => this.exitGame() },
+    ];
+  }
+
   private createMenu(w: number, h: number): void {
+    // Phones and short/narrow windows get the 2x3 grid; larger tablets keep
+    // the Figma-style left column (buttons still get touch-sized).
+    if (prefersMobileLayout(w, h) && (isCompactViewport(w, h) || w < 900)) {
+      this.createCompactMenu(w, h);
+      return;
+    }
+
     // Keep the Figma-like left alignment but clamp so it stays on screen.
     const panelX = Phaser.Math.Clamp(Math.floor(w * 0.08), 40, 160);
     const menuOffsetX = 60; // tweak this — how far right to shift the whole menu
@@ -435,14 +457,7 @@ export class TitleScene extends Phaser.Scene {
         ? w / 2
         : Math.min(panelX + btnW / 2 + 100 + menuOffsetX, w - btnW / 2 - 20);
 
-    const buttons: { label: string; onClick: () => void }[] = [
-      { label: 'New Game', onClick: () => this.startNewGame() },
-      { label: 'Levels', onClick: () => this.scene.start(SCENES.LEVEL_SELECT) },
-      { label: 'High Score', onClick: () => this.scene.start(SCENES.HIGH_SCORE) },
-      { label: 'Tutorial', onClick: () => this.scene.start(SCENES.TUTORIAL) },
-      { label: 'Settings', onClick: () => this.scene.start(SCENES.SETTINGS) },
-      { label: 'Exit', onClick: () => this.exitGame() },
-    ];
+    const buttons = this.menuEntries();
 
     // Vertically center the whole block (title + buttons). Short landscape
     // windows get a compact title so the last button never hides behind the
@@ -498,10 +513,92 @@ export class TitleScene extends Phaser.Scene {
 
     const u = uiScale(w, h);
     // Keep the prompt off the brown dirt strip; the cream pill keeps it readable.
+    // Touch devices skip this row because it only documents keyboard keys.
     addHintBar(this, w / 2, h - 14 - 8 * u, [
       { key: 'UP / DOWN', text: 'Select' },
       { key: 'ENTER', text: 'Confirm' },
     ], u, { depth: 20, color: MENU.ink, background: true, maxWidth: w - 48 * u });
+  }
+
+  /**
+   * Phone / tablet / short-window menu: a title above a 2x3 grid of chunky
+   * buttons. This fits the whole menu above the ground strip on even a
+   * 568x320 landscape phone without any buttons touching.
+   */
+  private createCompactMenu(w: number, h: number): void {
+    const buttons = this.menuEntries();
+    this.menuColumns = 2;
+
+    const titleFont = Phaser.Math.Clamp(w * 0.058, 30, 54);
+    const titleH = titleFont * 1.05;
+    const btnW = Phaser.Math.Clamp(w * 0.26, 150, 250);
+    const btnH = Phaser.Math.Clamp(h * 0.125, 44, 54);
+    const gapX = 12;
+    const gapY = 10;
+    const cols = 2;
+    const rows = Math.ceil(buttons.length / cols);
+    const gridW = btnW * cols + gapX * (cols - 1);
+    const gridH = btnH * rows + gapY * (rows - 1);
+    const titleGap = Phaser.Math.Clamp(h * 0.05, 14, 26);
+
+    const hasHint = !isTouchFirst();
+    const areaTop = 14;
+    const areaBottom = h - (hasHint ? 64 : 62);
+    const groupH = titleH + titleGap + gridH;
+    const groupTop = areaTop + Math.max(0, (areaBottom - areaTop - groupH) / 2);
+
+    const title = this.add
+      .text(w / 2, groupTop + titleH / 2, 'DECODING SEASON', {
+        fontFamily: '"Jersey20", "Arial Black", Impact, sans-serif',
+        fontSize: `${Math.round(titleFont)}px`,
+        color: '#fffcee',
+        stroke: '#1f2e30',
+        strokeThickness: Math.max(5, Math.round(titleFont * 0.12)),
+      })
+      .setOrigin(0.5)
+      .setDepth(20)
+      .setShadow(0, 5, 'rgba(31,46,48,0.55)', 0);
+    const titleRoom = w - 28;
+    if (title.displayWidth > titleRoom) title.setScale(titleRoom / title.displayWidth);
+
+    const gridLeft = w / 2 - gridW / 2;
+    const gridTop = groupTop + titleH + titleGap;
+    const fontSize = Math.max(11, Math.round(btnH * 0.27));
+
+    buttons.forEach((b, index) => {
+      const col = index % cols;
+      const row = Math.floor(index / cols);
+      const x = gridLeft + btnW / 2 + col * (btnW + gapX);
+      const y = gridTop + btnH / 2 + row * (btnH + gapY);
+      const btn = new MenuButton(this, x, y, b.label, {
+        width: btnW,
+        height: btnH,
+        fontSize,
+        variant: index === 0 ? 'primary' : 'normal',
+        onClick: b.onClick,
+      });
+      btn.setDepth(20);
+      btn.on('pointerover', () => this.setMenuSelection(index));
+      this.menuButtons.push(btn);
+    });
+
+    this.setMenuSelection(0);
+    this.setupMenuKeyboardControls();
+
+    if (hasHint) {
+      const u = uiScale(w, h);
+      addHintBar(
+        this,
+        w / 2,
+        h - 22,
+        [
+          { key: 'ARROWS', text: 'Select' },
+          { key: 'ENTER', text: 'Confirm' },
+        ],
+        Math.max(u, 0.7),
+        { depth: 20, color: MENU.ink, background: true, maxWidth: w - 32 },
+      );
+    }
   }
 
   private setMenuSelection(index: number): void {
@@ -512,10 +609,31 @@ export class TitleScene extends Phaser.Scene {
   }
 
   private setupMenuKeyboardControls(): void {
-    this.input.keyboard?.on('keydown-UP', () => this.setMenuSelection(this.selectedMenuIndex - 1));
-    this.input.keyboard?.on('keydown-W', () => this.setMenuSelection(this.selectedMenuIndex - 1));
-    this.input.keyboard?.on('keydown-DOWN', () => this.setMenuSelection(this.selectedMenuIndex + 1));
-    this.input.keyboard?.on('keydown-S', () => this.setMenuSelection(this.selectedMenuIndex + 1));
+    const cols = this.menuColumns;
+    this.input.keyboard?.on('keydown-UP', () =>
+      this.setMenuSelection(this.selectedMenuIndex - cols),
+    );
+    this.input.keyboard?.on('keydown-W', () =>
+      this.setMenuSelection(this.selectedMenuIndex - cols),
+    );
+    this.input.keyboard?.on('keydown-DOWN', () =>
+      this.setMenuSelection(this.selectedMenuIndex + cols),
+    );
+    this.input.keyboard?.on('keydown-S', () =>
+      this.setMenuSelection(this.selectedMenuIndex + cols),
+    );
+    this.input.keyboard?.on('keydown-LEFT', () =>
+      this.setMenuSelection(this.selectedMenuIndex - 1),
+    );
+    this.input.keyboard?.on('keydown-A', () =>
+      this.setMenuSelection(this.selectedMenuIndex - 1),
+    );
+    this.input.keyboard?.on('keydown-RIGHT', () =>
+      this.setMenuSelection(this.selectedMenuIndex + 1),
+    );
+    this.input.keyboard?.on('keydown-D', () =>
+      this.setMenuSelection(this.selectedMenuIndex + 1),
+    );
     this.input.keyboard?.on('keydown-ENTER', () => this.activateMenuSelection());
     this.input.keyboard?.on('keydown-SPACE', () => this.activateMenuSelection());
   }
@@ -527,6 +645,7 @@ export class TitleScene extends Phaser.Scene {
   }
 
   private startNewGame(): void {
+    if (!preparePlayPresentation()) return;
     const first = selectableLevels(1)[0];
     const levelId = first?.id ?? '1-1';
     gameState.startRun(levelId);

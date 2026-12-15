@@ -1,7 +1,8 @@
 import Phaser from 'phaser';
-import { addCreamPanel } from '@/ui/CreamPanel';
+import { addCreamPanel, creamPanelSlice } from '@/ui/CreamPanel';
 import { MenuButton } from '@/ui/MenuButton';
 import { MENU, MENU_FONT, uiScale } from '@/ui/menuTheme';
+import { prefersMobileLayout } from '@/systems/device';
 
 export interface ConfirmDialogOptions {
   title: string;
@@ -28,11 +29,12 @@ export class ConfirmDialog {
 
     const w = scene.scale.width;
     const h = scene.scale.height;
+    const compact = prefersMobileLayout(w, h);
     const u = uiScale(w, h);
     const cx = w / 2;
     const cy = h / 2;
-    const panelW = Math.min(640 * u, w - 48);
-    const panelH = Math.min(340 * u, h - 48);
+    const panelW = compact ? Math.min(600, w - 32) : Math.min(640 * u, w - 48);
+    const panelH = compact ? Math.min(300, h - 32) : Math.min(340 * u, h - 48);
 
     const scrim = scene.add
       .rectangle(0, 0, w, h, 0x1b1208, 0.68)
@@ -44,40 +46,52 @@ export class ConfirmDialog {
     const panel = addCreamPanel(scene, cx, cy, panelW, panelH, 201);
     this.objects.push(panel);
 
+    const rim = creamPanelSlice(panelW, panelH);
+    const innerTop = cy - panelH / 2 + rim;
+    const innerBottom = cy + panelH / 2 - rim;
+    const textRoom = panelW - rim * 2 - (compact ? 28 : 60 * u);
+
+    const titleSize = compact ? 17 : Math.max(16, Math.round(24 * u));
     const title = scene.add
-      .text(cx, cy - panelH / 2 + 68 * u, options.title, {
+      .text(cx, innerTop + (compact ? 16 : 40 * u), options.title, {
         fontFamily: MENU_FONT,
-        fontSize: `${Math.round(24 * u)}px`,
+        fontSize: `${titleSize}px`,
         color: MENU.ink,
         align: 'center',
-        wordWrap: { width: panelW - 90 * u },
+        wordWrap: { width: textRoom },
       })
       .setOrigin(0.5)
       .setDepth(202);
     this.objects.push(title);
 
+    const btnW = compact
+      ? Math.min(190, (panelW - rim * 2 - 36 - 12) / 2)
+      : Math.min(210 * u, (panelW - 90 * u) / 2);
+    const btnH = compact ? 44 : Math.max(42, Math.round(52 * u));
+    const gap = compact ? 12 : 22 * u;
+    const btnY = innerBottom - btnH / 2 - (compact ? 2 : 16 * u);
+    const messageTop = title.y + title.displayHeight / 2 + (compact ? 10 : 16 * u);
+    const messageBottom = btnY - btnH / 2 - (compact ? 8 : 14 * u);
+    const messageY = (messageTop + messageBottom) / 2;
+
     const message = scene.add
-      .text(cx, cy - 22 * u, options.message, {
+      .text(cx, messageY, options.message, {
         fontFamily: MENU_FONT,
-        fontSize: `${Math.round(12 * u)}px`,
+        fontSize: `${compact ? 12 : Math.max(11, Math.round(12 * u))}px`,
         color: MENU.inkSoft,
         align: 'center',
-        wordWrap: { width: panelW - 110 * u },
-        lineSpacing: Math.round(8 * u),
+        wordWrap: { width: textRoom },
+        lineSpacing: compact ? 7 : Math.round(8 * u),
       })
       .setOrigin(0.5)
       .setDepth(202);
     this.objects.push(message);
 
-    const btnW = Math.min(210 * u, (panelW - 90 * u) / 2);
-    const btnH = 52 * u;
-    const gap = 22 * u;
-    const btnY = cy + panelH / 2 - 64 * u;
-
+    const buttonFont = compact ? 12 : Math.max(11, Math.round(14 * u));
     const cancel = new MenuButton(scene, cx - btnW / 2 - gap / 2, btnY, 'Cancel', {
       width: btnW,
       height: btnH,
-      fontSize: Math.round(14 * u),
+      fontSize: buttonFont,
       onClick: () => this.cancel(),
     }).setDepth(203);
     this.objects.push(cancel);
@@ -90,7 +104,7 @@ export class ConfirmDialog {
       {
         width: btnW,
         height: btnH,
-        fontSize: Math.round(14 * u),
+        fontSize: buttonFont,
         variant: options.danger === false ? 'primary' : 'danger',
         onClick: () => this.confirm(),
       },

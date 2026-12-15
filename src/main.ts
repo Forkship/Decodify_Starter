@@ -13,6 +13,7 @@ import { LevelSelectScene } from '@/scenes/LevelSelectScene';
 import { PauseScene } from '@/scenes/PauseScene';
 import { ResultScene } from '@/scenes/ResultScene';
 import { SettingsScene } from '@/scenes/SettingsScene';
+import { initMobileShell } from '@/systems/MobileShell';
 import { TitleScene } from '@/scenes/TitleScene';
 import { TutorialScene } from '@/scenes/TutorialScene';
 
@@ -62,5 +63,6 @@ declare global {
 }
 
 window.__DECODIFY__ = game;
+initMobileShell(game);
 
 export default game;

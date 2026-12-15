@@ -79,6 +79,8 @@ export class GameScene extends Phaser.Scene {
   private background: Phaser.GameObjects.GameObject[] = [];
   /** Last-seen platform positions, so we can compute their per-frame motion. */
   private platformPrev = new Map<MovingPlatform, { x: number; y: number }>();
+  /** Debounce timer for the heavy viewport rebuild triggered on resize. */
+  private resizeTimer = 0;
 
   constructor() {
     super(SCENES.GAME);
@@ -183,6 +185,8 @@ export class GameScene extends Phaser.Scene {
 
     this.events.once('shutdown', () => {
       this.scale.off(Phaser.Scale.Events.RESIZE, this.handleResize, this);
+      window.clearTimeout(this.resizeTimer);
+      this.resizeTimer = 0;
       this.scene.stop(SCENES.HUD);
       this.scene.stop(SCENES.HINT);
       this.tuning?.destroy();
@@ -248,17 +252,26 @@ export class GameScene extends Phaser.Scene {
     cam.setZoom(this.viewZoom());
     cam.setBounds(0, 0, this.level.widthPx, Math.max(this.level.heightPx, GAME.HEIGHT));
 
-    // Screen-space art is sized from the viewport, so rebuild it for the new
-    // aspect ratio instead of stretching stale rectangles.
-    for (const object of this.background) object.destroy();
-    this.background = createBackground(
-      this,
-      resolveTheme(this.levelDef.theme),
-      this.level.widthPx,
-    );
-    this.ambience?.destroy();
-    this.ambience = new Ambience(this, resolveTheme(this.levelDef.theme));
-    this.seasonSystem?.relayout();
+    // Debounce the heavy screen-space rebuild: mobile address-bar show/hide
+    // fires resize constantly, and destroying/recreating art every frame
+    // stutters low-end devices. Only rebuild once the viewport settles.
+    window.clearTimeout(this.resizeTimer);
+    this.resizeTimer = window.setTimeout(() => {
+      this.resizeTimer = 0;
+      if (!this.scene.isActive()) return;
+
+      // Screen-space art is sized from the viewport, so rebuild it for the new
+      // aspect ratio instead of stretching stale rectangles.
+      for (const object of this.background) object.destroy();
+      this.background = createBackground(
+        this,
+        resolveTheme(this.levelDef.theme),
+        this.level.widthPx,
+      );
+      this.ambience?.destroy();
+      this.ambience = new Ambience(this, resolveTheme(this.levelDef.theme));
+      this.seasonSystem?.relayout();
+    }, 120);
   };
 
   private setupCollisions(): void {
