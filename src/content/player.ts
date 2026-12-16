@@ -32,8 +32,7 @@ export interface PlayerSpec {
 }
 
 export const PLAYER_SPEC: PlayerSpec = {
-  // TODO(workshop): change this to your own spritesheet key (challenge 4).
-  texture: 'hero',
+  texture: 'demo-hero',
   // Bottom (offsetY + height = 30) matches the drawn shoe bottom in idle/fall frames.
   body: { width: 16, height: 25, offsetX: 8, offsetY: 5 },
   anims: {
