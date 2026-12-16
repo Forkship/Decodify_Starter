@@ -8,6 +8,16 @@
 /** The kinds of tile the level loader understands. */
 export type TileKind = 'solid' | 'oneway' | 'spike' | 'spring';
 
+/** The five broken seasons the hero repairs, one world at a time. */
+export type Season = 'spring' | 'summer' | 'rainy' | 'autumn' | 'winter';
+
+export type PowerUpKind = 'pepper' | 'doublejump' | 'shield' | 'magnet' | 'health';
+
+export interface ActivePowerUp {
+  kind: PowerUpKind;
+  remainingMs: number;
+}
+
 /** A point in **tile** units (fractional values are allowed). */
 export interface TilePoint {
   x: number;
@@ -35,6 +45,10 @@ export interface LevelDef {
   name: string;
   /** Visual theme. Defaults to `meadow`. */
   theme?: ThemeName;
+  /** Seasonal hazard. Defaults to `spring` (no hazard). */
+  season?: Season;
+  /** Hidden hint (still shown in normal mode, hidden in hardcore). */
+  loreHint?: string;
   /** Optional override; defaults to GAME.TILE_SIZE (32). */
   tileSize?: number;
   /** Where the player appears, in tile units. */
@@ -49,7 +63,32 @@ export interface LevelDef {
   hint?: string;
 }
 
-export type ThemeName = 'meadow' | 'cave' | 'dusk';
+export type ThemeName =
+  | 'meadow'
+  | 'cave'
+  | 'dusk'
+  | 'spring'
+  | 'summer'
+  | 'rainy'
+  | 'autumn'
+  | 'winter';
+
+/** Ambient weather. Purely visual — never touches gameplay physics. */
+export type WeatherKind = 'none' | 'rain' | 'snow' | 'dust' | 'leaves';
+
+export interface WeatherSpec {
+  kind: WeatherKind;
+  /** Particle tint. */
+  color: number;
+}
+
+export interface SunSpec {
+  visible: boolean;
+  color: number;
+  radius: number;
+  /** 0..1 glow strength. */
+  glow: number;
+}
 
 /** Theme colours + which tile textures to draw. */
 export interface Theme {
@@ -58,6 +97,12 @@ export interface Theme {
   hillNear: number;
   cloud: number;
   accent: number;
+  sun: SunSpec;
+  /** Opacity of the cloud layer. */
+  cloudAlpha: number;
+  /** Horizontal spacing between cloud clusters; lower = denser sky. */
+  cloudSpacing: number;
+  weather: WeatherSpec;
 }
 
 /** Payloads for the global event bus. Add your own events here. */
@@ -77,6 +122,17 @@ export interface GameEvents {
   'game:over': { levelId: string; coins: number; score: number };
   toast: { text: string };
   'tuning:changed': { key: string; value: number };
+  'season:changed': { season: Season; label: string };
+  'season:meter': {
+    season: Season;
+    kind: 'none' | 'water' | 'freeze';
+    label: string;
+    value: number;
+    speedMul: number;
+  };
+  'powerup:changed': { active: ActivePowerUp[] };
+  'boss:hp': { hp: number; max: number; name: string };
+  'hardcore:changed': { active: boolean };
 }
 
 /** Result handed to the ResultScene. */
