@@ -10,6 +10,7 @@ import {
   type World,
 } from '@/levels/worlds';
 import { MUSIC, playMusic, unlockAudio } from '@/core/audio';
+import { bindKeyOnce } from '@/systems/InputManager';
 import { FULLSCREEN_RESERVED_WIDTH, preparePlayPresentation } from '@/systems/MobileShell';
 import {
   isCompactViewport,
@@ -512,7 +513,9 @@ export class LevelSelectScene extends Phaser.Scene {
 
     container.setSize(cardW + 8 * u, cardH + 8 * u);
     container.setInteractive({ useHandCursor: true });
-    container.on('pointerdown', () => this.handleCardClick(indexInWorld));
+    // Use pointerup (release) instead of pointerdown so the carousel isn't
+    // rebuilt while the pointer is still down, which can swallow the click.
+    container.on('pointerup', () => this.handleCardClick(indexInWorld));
 
     this.cards.push({ level, indexInWorld, container });
   }
@@ -530,7 +533,7 @@ export class LevelSelectScene extends Phaser.Scene {
         .setStrokeStyle(Math.max(1, Math.round(2 * u)), 0xc88428, 1)
         .setDepth(20)
         .setInteractive({ useHandCursor: true });
-      dot.on('pointerdown', () => {
+      dot.on('pointerup', () => {
         void level;
         this.selectIndex(index);
       });
@@ -591,22 +594,22 @@ export class LevelSelectScene extends Phaser.Scene {
   }
 
   private setupInput(): void {
-    this.input.keyboard?.on('keydown-LEFT', () => this.moveSelection(-1));
-    this.input.keyboard?.on('keydown-RIGHT', () => this.moveSelection(1));
-    this.input.keyboard?.on('keydown-A', () => this.moveSelection(-1));
-    this.input.keyboard?.on('keydown-D', () => this.moveSelection(1));
-    this.input.keyboard?.on('keydown-UP', () => this.switchWorld(-1));
-    this.input.keyboard?.on('keydown-DOWN', () => this.switchWorld(1));
-    this.input.keyboard?.on('keydown-W', () => this.switchWorld(-1));
-    this.input.keyboard?.on('keydown-S', () => this.switchWorld(1));
-    this.input.keyboard?.on('keydown-ENTER', () => this.startSelected());
-    this.input.keyboard?.on('keydown-SPACE', () => this.startSelected());
-    this.input.keyboard?.on('keydown-ESC', () => this.scene.start(SCENES.TITLE));
-    this.input.keyboard?.on('keydown-U', () => {
+    bindKeyOnce(this.input.keyboard, 'LEFT', () => this.moveSelection(-1));
+    bindKeyOnce(this.input.keyboard, 'RIGHT', () => this.moveSelection(1));
+    bindKeyOnce(this.input.keyboard, 'A', () => this.moveSelection(-1));
+    bindKeyOnce(this.input.keyboard, 'D', () => this.moveSelection(1));
+    bindKeyOnce(this.input.keyboard, 'UP', () => this.switchWorld(-1));
+    bindKeyOnce(this.input.keyboard, 'DOWN', () => this.switchWorld(1));
+    bindKeyOnce(this.input.keyboard, 'W', () => this.switchWorld(-1));
+    bindKeyOnce(this.input.keyboard, 'S', () => this.switchWorld(1));
+    bindKeyOnce(this.input.keyboard, 'ENTER', () => this.startSelected());
+    bindKeyOnce(this.input.keyboard, 'SPACE', () => this.startSelected());
+    bindKeyOnce(this.input.keyboard, 'ESC', () => this.scene.start(SCENES.TITLE));
+    bindKeyOnce(this.input.keyboard, 'U', () => {
       save.unlockAll(WORLDS.flatMap((world) => world.levels.map((level) => level.id)));
       this.build();
     });
-    this.input.keyboard?.on('keydown-X', () => {
+    bindKeyOnce(this.input.keyboard, 'X', () => {
       if (!hardcore.unlocked) {
         this.cameras.main.shake(80, 0.003);
         return;

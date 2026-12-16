@@ -2,6 +2,7 @@
 import { GAME, SCENES } from '@/config/game';
 import { PLAYER_SPEC } from '@/content/player';
 import { selectableLevels } from '@/levels/worlds';
+import { bindKeyOnce } from '@/systems/InputManager';
 import { gameState } from '@/systems/GameState';
 import { preparePlayPresentation } from '@/systems/MobileShell';
 import { isCompactViewport, isTouchFirst, prefersMobileLayout } from '@/systems/device';
@@ -610,32 +611,32 @@ export class TitleScene extends Phaser.Scene {
 
   private setupMenuKeyboardControls(): void {
     const cols = this.menuColumns;
-    this.input.keyboard?.on('keydown-UP', () =>
+    bindKeyOnce(this.input.keyboard, 'UP', () =>
       this.setMenuSelection(this.selectedMenuIndex - cols),
     );
-    this.input.keyboard?.on('keydown-W', () =>
+    bindKeyOnce(this.input.keyboard, 'W', () =>
       this.setMenuSelection(this.selectedMenuIndex - cols),
     );
-    this.input.keyboard?.on('keydown-DOWN', () =>
+    bindKeyOnce(this.input.keyboard, 'DOWN', () =>
       this.setMenuSelection(this.selectedMenuIndex + cols),
     );
-    this.input.keyboard?.on('keydown-S', () =>
+    bindKeyOnce(this.input.keyboard, 'S', () =>
       this.setMenuSelection(this.selectedMenuIndex + cols),
     );
-    this.input.keyboard?.on('keydown-LEFT', () =>
+    bindKeyOnce(this.input.keyboard, 'LEFT', () =>
       this.setMenuSelection(this.selectedMenuIndex - 1),
     );
-    this.input.keyboard?.on('keydown-A', () =>
+    bindKeyOnce(this.input.keyboard, 'A', () =>
       this.setMenuSelection(this.selectedMenuIndex - 1),
     );
-    this.input.keyboard?.on('keydown-RIGHT', () =>
+    bindKeyOnce(this.input.keyboard, 'RIGHT', () =>
       this.setMenuSelection(this.selectedMenuIndex + 1),
     );
-    this.input.keyboard?.on('keydown-D', () =>
+    bindKeyOnce(this.input.keyboard, 'D', () =>
       this.setMenuSelection(this.selectedMenuIndex + 1),
     );
-    this.input.keyboard?.on('keydown-ENTER', () => this.activateMenuSelection());
-    this.input.keyboard?.on('keydown-SPACE', () => this.activateMenuSelection());
+    bindKeyOnce(this.input.keyboard, 'ENTER', () => this.activateMenuSelection());
+    bindKeyOnce(this.input.keyboard, 'SPACE', () => this.activateMenuSelection());
   }
 
   private activateMenuSelection(): void {

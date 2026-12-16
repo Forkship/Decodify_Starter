@@ -31,7 +31,14 @@ const SEASON_DRINKS = ['bottle', 'coffee'] as const;
 
 /* ------------------------------------------------------------ built-ins */
 
-registerEntity('coin', (scene, spec) => new Coin(scene, spec.x, spec.y));
+registerEntity('coin', (scene, spec) => {
+  const coin = new Coin(scene, spec.x, spec.y);
+  // Stable ID from level object index so collected coins stay collected
+  // across death restarts.
+  const index = typeof spec.index === 'number' ? spec.index : 0;
+  coin.id = `${scene.levelDef.id}:coin:${index}`;
+  return coin;
+});
 
 registerEntity('enemy.walker', (scene, spec) => new Walker(scene, spec.x, spec.y));
 
@@ -64,11 +71,17 @@ registerEntity('npc.keeper', (scene, spec) => {
 /* ------------------------------------------------- PARTICIPANT ZONE ___ */
 
 registerEntity('pickup.bottle', (scene, spec) => {
-  return new SeasonPickup(scene, spec.x, spec.y, 'bottle');
+  const pickup = new SeasonPickup(scene, spec.x, spec.y, 'bottle');
+  const index = typeof spec.index === 'number' ? spec.index : 0;
+  pickup.id = `${scene.levelDef.id}:pickup:${index}`;
+  return pickup;
 });
 
 registerEntity('pickup.coffee', (scene, spec) => {
-  return new SeasonPickup(scene, spec.x, spec.y, 'coffee');
+  const pickup = new SeasonPickup(scene, spec.x, spec.y, 'coffee');
+  const index = typeof spec.index === 'number' ? spec.index : 0;
+  pickup.id = `${scene.levelDef.id}:pickup:${index}`;
+  return pickup;
 });
 
 registerEntity('powerup', (scene, spec) => {

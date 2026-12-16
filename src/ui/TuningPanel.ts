@@ -71,7 +71,7 @@ export class TuningPanel {
   }
 
   private onKey = (event: KeyboardEvent): void => {
-    if (!this.open) return;
+    if (!this.open || event.repeat) return;
 
     if (event.code === 'BracketLeft') {
       this.index = (this.index + TUNING_KEYS.length - 1) % TUNING_KEYS.length;

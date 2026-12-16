@@ -39,7 +39,14 @@ export class PowerUp extends Phaser.Physics.Arcade.Image {
     if (this.width > 40 || this.height > 40) this.setDisplaySize(32, 32);
     this.body.setAllowGravity(false);
     this.body.setImmovable(true);
-    this.body.setCircle(12);
+    // 12px display-radius circle centred on the 32×32 sprite. Arcade circle
+    // sizes and offsets are in texture source pixels and scaled by the sprite,
+    // so derive them from the actual scale (e.g. 64px art -> radius 24, offset 8).
+    const scale = this.scaleX || 1;
+    const radius = 12 / scale;
+    const offset = this.width / 2 - radius;
+    this.body.setCircle(radius, offset, offset);
+    this.body.updateFromGameObject();
     scene.groups.powerups.add(this);
 
     const ring = scene.add

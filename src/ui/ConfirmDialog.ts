@@ -111,10 +111,20 @@ export class ConfirmDialog {
     ).setDepth(203);
     this.objects.push(confirm);
 
-    scene.input.keyboard?.on('keydown-ESC', this.cancel, this);
-    scene.input.keyboard?.on('keydown-ENTER', this.confirm, this);
-    scene.input.keyboard?.on('keydown-SPACE', this.confirm, this);
+    scene.input.keyboard?.on('keydown-ESC', this.onKeyCancel);
+    scene.input.keyboard?.on('keydown-ENTER', this.onKeyConfirm);
+    scene.input.keyboard?.on('keydown-SPACE', this.onKeyConfirm);
   }
+
+  private readonly onKeyCancel = (event: KeyboardEvent): void => {
+    if (event.repeat) return;
+    this.cancel();
+  };
+
+  private readonly onKeyConfirm = (event: KeyboardEvent): void => {
+    if (event.repeat) return;
+    this.confirm();
+  };
 
   cancel = (): void => {
     if (this.closed) return;
@@ -132,9 +142,9 @@ export class ConfirmDialog {
   close(): void {
     if (this.closed) return;
     this.closed = true;
-    this.scene.input.keyboard?.off('keydown-ESC', this.cancel, this);
-    this.scene.input.keyboard?.off('keydown-ENTER', this.confirm, this);
-    this.scene.input.keyboard?.off('keydown-SPACE', this.confirm, this);
+    this.scene.input.keyboard?.off('keydown-ESC', this.onKeyCancel);
+    this.scene.input.keyboard?.off('keydown-ENTER', this.onKeyConfirm);
+    this.scene.input.keyboard?.off('keydown-SPACE', this.onKeyConfirm);
     this.objects.forEach((object) => object.destroy());
     this.objects.length = 0;
   }

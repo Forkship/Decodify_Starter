@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { SCENES } from '@/config/game';
+import { bindKeyOnce } from '@/systems/InputManager';
 import { isCompactViewport, isTouchFirst } from '@/systems/device';
 import { addCreamPanel, addHintBar, creamPanelSlice } from '@/ui/CreamPanel';
 import { addCompactChip, addCompactHeader, addCompactPanel } from '@/ui/compactLayout';
@@ -155,9 +156,9 @@ export class TutorialScene extends Phaser.Scene {
       { depth: 14, color: MENU.inkSoft, maxWidth: panelW - rim * 2 - 24 * u },
     );
 
-    this.input.keyboard?.on('keydown-ESC', () => this.scene.start(SCENES.TITLE));
-    this.input.keyboard?.on('keydown-ENTER', () => this.scene.start(SCENES.TITLE));
-    this.input.keyboard?.on('keydown-SPACE', () => this.scene.start(SCENES.TITLE));
+    bindKeyOnce(this.input.keyboard, 'ESC', () => this.scene.start(SCENES.TITLE));
+    bindKeyOnce(this.input.keyboard, 'ENTER', () => this.scene.start(SCENES.TITLE));
+    bindKeyOnce(this.input.keyboard, 'SPACE', () => this.scene.start(SCENES.TITLE));
   };
 
   /** Phone-landscape layout: four spacious rows inside a slim-rim panel. */
@@ -219,9 +220,9 @@ export class TutorialScene extends Phaser.Scene {
       this.drawCompactKeys(row, rightX, y, chipH, chipFont);
     });
 
-    this.input.keyboard?.on('keydown-ESC', () => this.scene.start(SCENES.TITLE));
-    this.input.keyboard?.on('keydown-ENTER', () => this.scene.start(SCENES.TITLE));
-    this.input.keyboard?.on('keydown-SPACE', () => this.scene.start(SCENES.TITLE));
+    bindKeyOnce(this.input.keyboard, 'ESC', () => this.scene.start(SCENES.TITLE));
+    bindKeyOnce(this.input.keyboard, 'ENTER', () => this.scene.start(SCENES.TITLE));
+    bindKeyOnce(this.input.keyboard, 'SPACE', () => this.scene.start(SCENES.TITLE));
   }
 
   private drawCompactChip(label: string, rightX: number, y: number, height: number, fontSize: number): void {

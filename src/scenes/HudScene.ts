@@ -4,7 +4,7 @@ import { POWERUP_ICON, POWERUP_LABEL } from '@/config/powerups';
 import { SEASON_ICON, SEASON_LABEL } from '@/config/seasons';
 import { bus } from '@/core/EventBus';
 import { TEX } from '@/core/textures';
-import { getLevel } from '@/levels/worlds';
+import { getLevel, isBossLevel } from '@/levels/worlds';
 import { gameState } from '@/systems/GameState';
 import { hardcore } from '@/systems/Hardcore';
 import { input } from '@/systems/InputManager';
@@ -62,6 +62,8 @@ export class HudScene extends Phaser.Scene {
   };
   private powerUps: ActivePowerUp[] = [];
   private boss?: { hp: number; max: number; name: string };
+  /** Reserved from the level definition so the toast gap is stable from frame 1. */
+  private isBoss = false;
 
   constructor() {
     super(SCENES.HUD);
@@ -71,6 +73,9 @@ export class HudScene extends Phaser.Scene {
     this.levelId = data.levelId ?? gameState.currentLevelId;
     this.level = getLevel(this.levelId);
     this.season = this.level?.season ?? 'spring';
+    // Detect boss level from the level definition (not from the async boss
+    // entity), so the HUD layout is stable from the first frame.
+    this.isBoss = this.level ? isBossLevel(this.level) : false;
     // Show the level's meter immediately; the season system takes over on the
     // next frame, but this avoids a one-frame flash of "no meter".
     this.meter = {
@@ -275,7 +280,11 @@ export class HudScene extends Phaser.Scene {
       .zone(pauseX, barMid, px(46), px(46))
       .setDepth(DEPTH.hud + 2)
       .setInteractive({ useHandCursor: true })
-      .on('pointerdown', () => this.pauseGame());
+      .on('pointerdown', () => {
+        // Ignore the pause zone while an overlay sits above the HUD.
+        if (this.scene.isActive(SCENES.PAUSE) || this.scene.isActive(SCENES.HINT)) return;
+        this.pauseGame();
+      });
 
     // --------------------------------------------- season / meter / status
     const belowBar = top + barH;
@@ -360,7 +369,9 @@ export class HudScene extends Phaser.Scene {
     this.toastBg = this.add.graphics().setDepth(DEPTH.hud).setAlpha(0);
     // Keep announcements near the top (below season/meter and boss bars) so
     // they never cover the platforms under the player.
-    const toastY = belowBar + px(this.boss ? 88 : 68);
+    // Keep announcements below the boss bar (which is reserved from the start
+    // for boss levels) so they never overlap the WIND chip or boss HP row.
+    const toastY = belowBar + px(this.isBoss ? 94 : 68);
     this.toastText = this.add
       .text(w / 2, toastY, '', {
         fontFamily: GAME.FONT,

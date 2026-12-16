@@ -138,21 +138,26 @@ function addFeature(ctx: BuildCtx, x: number): number {
 }
 
 function placeSeasonPickups(ctx: BuildCtx): void {
-  const count = ctx.season === 'summer' ? 3 : ctx.season === 'winter' ? 3 : ctx.season === 'rainy' ? 1 : 1;
-  for (let i = 0; i < count; i++) {
-    const x = int(ctx.rng, 12 + i * 18, Math.min(ctx.width - 14, 30 + i * 24));
-    const y = hasFloor(ctx, x) && getTile(ctx, x, 14) === '.' ? 14 : 11;
-    if (!occupied(ctx, x, y)) ctx.objects.push({ type: ctx.season === 'winter' ? 'pickup.coffee' : 'pickup.bottle', x, y });
-  }
-  // winter always gets at least 2 coffees
-  if (ctx.season === 'winter') {
-    for (const x of [Math.floor(ctx.width * 0.35), Math.floor(ctx.width * 0.7)]) {
-      if (!occupied(ctx, x, 14) && hasFloor(ctx, x)) ctx.objects.push({ type: 'pickup.coffee', x, y: 14 });
-    }
-  }
+  // Bottles only in summer, coffee only in winter. Spring/rainy/autumn get
+  // no seasonal drinks — static pickups in level JSON are the authority.
   if (ctx.season === 'summer') {
+    for (let i = 0; i < 3; i++) {
+      const x = int(ctx.rng, 12 + i * 18, Math.min(ctx.width - 14, 30 + i * 24));
+      const y = hasFloor(ctx, x) && getTile(ctx, x, 14) === '.' ? 14 : 11;
+      if (!occupied(ctx, x, y)) ctx.objects.push({ type: 'pickup.bottle', x, y });
+    }
     for (const x of [Math.floor(ctx.width * 0.33), Math.floor(ctx.width * 0.66)]) {
       if (!occupied(ctx, x, 14) && hasFloor(ctx, x)) ctx.objects.push({ type: 'pickup.bottle', x, y: 14 });
+    }
+  }
+  if (ctx.season === 'winter') {
+    for (let i = 0; i < 3; i++) {
+      const x = int(ctx.rng, 12 + i * 18, Math.min(ctx.width - 14, 30 + i * 24));
+      const y = hasFloor(ctx, x) && getTile(ctx, x, 14) === '.' ? 14 : 11;
+      if (!occupied(ctx, x, y)) ctx.objects.push({ type: 'pickup.coffee', x, y });
+    }
+    for (const x of [Math.floor(ctx.width * 0.35), Math.floor(ctx.width * 0.7)]) {
+      if (!occupied(ctx, x, 14) && hasFloor(ctx, x)) ctx.objects.push({ type: 'pickup.coffee', x, y: 14 });
     }
   }
 }

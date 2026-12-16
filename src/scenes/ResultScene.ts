@@ -4,6 +4,8 @@ import { LORE, type LoreEntry } from '@/content/lore';
 import { bus } from '@/core/EventBus';
 import { TEX } from '@/core/textures';
 import { getLevel, nextSelectableLevel } from '@/levels/worlds';
+import { resolveTheme } from '@/config/theme';
+import { bindKeyOnce } from '@/systems/InputManager';
 import { gameState } from '@/systems/GameState';
 import { preparePlayPresentation } from '@/systems/MobileShell';
 import { save } from '@/systems/SaveManager';
@@ -63,7 +65,7 @@ export class ResultScene extends Phaser.Scene {
 
     this.scale.on(Phaser.Scale.Events.RESIZE, this.handleResize, this);
 
-    this.input.keyboard?.on('keydown-ENTER', () => {
+    bindKeyOnce(this.input.keyboard, 'ENTER', () => {
       if (this.loreActive) {
         this.advanceLore();
         return;
@@ -72,17 +74,17 @@ export class ResultScene extends Phaser.Scene {
       else if (this.complete) this.toSelect();
       else this.retry();
     });
-    this.input.keyboard?.on('keydown-SPACE', () => {
+    bindKeyOnce(this.input.keyboard, 'SPACE', () => {
       if (this.loreActive) this.advanceLore();
     });
-    this.input.keyboard?.on('keydown-ESC', () => {
+    bindKeyOnce(this.input.keyboard, 'ESC', () => {
       if (this.loreActive) {
         this.closeLore();
         return;
       }
       this.toSelect();
     });
-    this.input.keyboard?.on('keydown-R', () => {
+    bindKeyOnce(this.input.keyboard, 'R', () => {
       if (!this.loreActive) this.retry();
     });
 
@@ -122,7 +124,10 @@ export class ResultScene extends Phaser.Scene {
 
     this.backdrop?.destroy();
     this.children.removeAll(true);
-    this.backdrop = new MenuBackdrop(this, w, h);
+    // Show the finished level's backdrop theme instead of the spring menu
+    // backdrop, for both victory and game-over.
+    const resultLevel = getLevel(this.result.levelId);
+    this.backdrop = new MenuBackdrop(this, w, h, resolveTheme(resultLevel?.theme));
 
     if (isCompactViewport(w, h)) {
       this.buildCompact(w, h);

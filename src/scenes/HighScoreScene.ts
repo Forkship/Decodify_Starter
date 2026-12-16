@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { SCENES } from '@/config/game';
 import { WORLDS, getLevel } from '@/levels/worlds';
+import { bindKeyOnce } from '@/systems/InputManager';
 import { save } from '@/systems/SaveManager';
 import { isCompactViewport } from '@/systems/device';
 import { addCreamPanel, creamPanelSlice } from '@/ui/CreamPanel';
@@ -133,9 +134,9 @@ export class HighScoreScene extends Phaser.Scene {
       .setOrigin(0.5)
       .setDepth(14);
 
-    this.input.keyboard?.on('keydown-ESC', () => this.scene.start(SCENES.TITLE));
-    this.input.keyboard?.on('keydown-ENTER', () => this.scene.start(SCENES.TITLE));
-    this.input.keyboard?.on('keydown-SPACE', () => this.scene.start(SCENES.TITLE));
+    bindKeyOnce(this.input.keyboard, 'ESC', () => this.scene.start(SCENES.TITLE));
+    bindKeyOnce(this.input.keyboard, 'ENTER', () => this.scene.start(SCENES.TITLE));
+    bindKeyOnce(this.input.keyboard, 'SPACE', () => this.scene.start(SCENES.TITLE));
   };
 
   /** Phone-landscape layout: readable 13px table with airy 5-row spacing. */
@@ -210,9 +211,9 @@ export class HighScoreScene extends Phaser.Scene {
       .setOrigin(0.5)
       .setDepth(14);
 
-    this.input.keyboard?.on('keydown-ESC', () => this.scene.start(SCENES.TITLE));
-    this.input.keyboard?.on('keydown-ENTER', () => this.scene.start(SCENES.TITLE));
-    this.input.keyboard?.on('keydown-SPACE', () => this.scene.start(SCENES.TITLE));
+    bindKeyOnce(this.input.keyboard, 'ESC', () => this.scene.start(SCENES.TITLE));
+    bindKeyOnce(this.input.keyboard, 'ENTER', () => this.scene.start(SCENES.TITLE));
+    bindKeyOnce(this.input.keyboard, 'SPACE', () => this.scene.start(SCENES.TITLE));
   }
 
   private compactScore(x: number, y: number, value: number | undefined): void {

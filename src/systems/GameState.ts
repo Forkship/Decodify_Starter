@@ -17,6 +17,10 @@ class GameState {
   /** Coins collected in the current level (saved as the level best). */
   levelCoins = 0;
   currentLevelId = '';
+  /** Stable IDs of collectibles already collected in the current level. */
+  collectedCollectibleIds = new Set<string>();
+  /** Seed used to generate the current level, preserved across restarts. */
+  runSeed: number | null = null;
 
   get maxLives(): number {
     return hardcore.active ? HARDCORE.lives : 3;
@@ -26,6 +30,7 @@ class GameState {
     this.lives = this.maxLives;
     this.coins = 0;
     this.score = 0;
+    this.runSeed = null;
     this.startLevel(levelId);
   }
 
@@ -33,6 +38,18 @@ class GameState {
   startLevel(levelId: string): void {
     this.currentLevelId = levelId;
     this.levelCoins = 0;
+    this.collectedCollectibleIds.clear();
+    this.runSeed = null;
+  }
+
+  /** True when the collectible with the given stable ID was already collected. */
+  isCollected(id: string): boolean {
+    return this.collectedCollectibleIds.has(id);
+  }
+
+  /** Mark a collectible as collected so it does not reappear after death. */
+  markCollected(id: string): void {
+    this.collectedCollectibleIds.add(id);
   }
 
   addCoin(): void {
@@ -73,6 +90,8 @@ class GameState {
     this.score = 0;
     this.levelCoins = 0;
     this.currentLevelId = '';
+    this.collectedCollectibleIds.clear();
+    this.runSeed = null;
   }
 }
 

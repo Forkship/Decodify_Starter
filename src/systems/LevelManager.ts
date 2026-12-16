@@ -7,8 +7,10 @@ import { Spring } from '@/entities/Spring';
 import { Spikes } from '@/entities/Spikes';
 import { tileCenter } from '@/utils/math';
 import type { GameScene } from '@/scenes/GameScene';
+import type { Coin } from '@/entities/Coin';
 import type { Goal } from '@/entities/Goal';
 import type { LevelDef, TileKind } from '@/types';
+import { gameState } from '@/systems/GameState';
 
 /**
  * Turns a level definition into a playable world.
@@ -162,18 +164,38 @@ export class LevelManager {
   }
 
   private spawnObjects(): void {
-    for (const spec of this.def.objects ?? []) {
-      const world = {
-        ...spec,
-        x: tileCenter(spec.x, this.tileSize),
-        y: tileCenter(spec.y, this.tileSize),
-      };
+    const objects = this.def.objects;
+    if (objects) {
+      for (let index = 0; index < objects.length; index++) {
+        const spec = objects[index];
+        const world = {
+          ...spec,
+          index,
+          x: tileCenter(spec.x, this.tileSize),
+          y: tileCenter(spec.y, this.tileSize),
+        };
 
-      const object = createEntity(this.scene, world);
-      if (!object) continue;
-      this.spawned.push(object);
+        const object = createEntity(this.scene, world);
+        if (!object) continue;
+        this.spawned.push(object);
 
-      if (spec.type === 'goal') this.goal = object as Goal;
+        if (spec.type === 'goal') this.goal = object as Goal;
+      }
+    }
+
+    // Silently remove already-collected coins so they do not reappear after
+    // a death restart in the same level.
+    this.removeCollectedCoins();
+  }
+
+  /** Remove coins whose stable ID is already in GameState.collectedCollectibleIds. */
+  private removeCollectedCoins(): void {
+    const coins = this.scene.groups.coins;
+    for (const child of [...coins.getChildren()]) {
+      const coin = child as Coin;
+      if (coin.id && gameState.isCollected(coin.id)) {
+        coin.removeSilently();
+      }
     }
   }
 }

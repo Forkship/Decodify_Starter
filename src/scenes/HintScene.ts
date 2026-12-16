@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { DEPTH, SCENES } from '@/config/game';
+import { bindKeyOnce } from '@/systems/InputManager';
 import { isCompactViewport, isTouchFirst, safeAreaBounds } from '@/systems/device';
 import {
   addCompactCreamPanel,
@@ -44,6 +45,9 @@ export class HintScene extends Phaser.Scene {
 
     const game = this.scene.get(SCENES.GAME) as { pauseForOverlay?: () => void };
     game.pauseForOverlay?.();
+    // Bring the hint overlay above the HUD so it is not hidden behind HUD
+    // game objects.
+    this.scene.bringToTop(SCENES.HINT);
     this.build();
     this.scale.on(Phaser.Scale.Events.RESIZE, this.build, this);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
@@ -165,10 +169,10 @@ export class HintScene extends Phaser.Scene {
       maxWidth: panelW - rim * 2 - 24 * u,
     });
 
-    this.input.keyboard?.on('keydown-ENTER', () => this.next());
-    this.input.keyboard?.on('keydown-SPACE', () => this.next());
-    this.input.keyboard?.on('keydown-RIGHT', () => this.next());
-    this.input.keyboard?.on('keydown-ESC', () => this.close());
+    bindKeyOnce(this.input.keyboard, 'ENTER', () => this.next());
+    bindKeyOnce(this.input.keyboard, 'SPACE', () => this.next());
+    bindKeyOnce(this.input.keyboard, 'RIGHT', () => this.next());
+    bindKeyOnce(this.input.keyboard, 'ESC', () => this.close());
   };
 
   /** Phone-landscape tip card: readable body copy and 44px Next / Skip. */
@@ -267,10 +271,10 @@ export class HintScene extends Phaser.Scene {
   }
 
   private bindKeys(): void {
-    this.input.keyboard?.on('keydown-ENTER', () => this.next());
-    this.input.keyboard?.on('keydown-SPACE', () => this.next());
-    this.input.keyboard?.on('keydown-RIGHT', () => this.next());
-    this.input.keyboard?.on('keydown-ESC', () => this.close());
+    bindKeyOnce(this.input.keyboard, 'ENTER', () => this.next());
+    bindKeyOnce(this.input.keyboard, 'SPACE', () => this.next());
+    bindKeyOnce(this.input.keyboard, 'RIGHT', () => this.next());
+    bindKeyOnce(this.input.keyboard, 'ESC', () => this.close());
   }
 
   private next(): void {

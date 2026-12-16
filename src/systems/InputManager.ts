@@ -148,3 +148,20 @@ export class InputManager {
 }
 
 export const input = new InputManager();
+
+/**
+ * Bind a keydown handler that ignores auto-repeat events, so holding a key
+ * only triggers once per press. Use this instead of
+ * `keyboard.on('keydown-X', handler)` for any action that should not fire
+ * repeatedly while a key is held (navigation, restart, pause, etc.).
+ */
+export function bindKeyOnce(
+  keyboard: Phaser.Input.Keyboard.KeyboardPlugin | null | undefined,
+  key: string,
+  handler: () => void,
+): void {
+  keyboard?.on(`keydown-${key}`, (event: KeyboardEvent) => {
+    if (event.repeat) return;
+    handler();
+  });
+}

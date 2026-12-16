@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { DEPTH, SCENES } from '@/config/game';
 import { gameState } from '@/systems/GameState';
-import { input } from '@/systems/InputManager';
+import { bindKeyOnce, input } from '@/systems/InputManager';
 import { preparePlayPresentation } from '@/systems/MobileShell';
 import { save } from '@/systems/SaveManager';
 import { isCompactViewport, safeAreaBounds } from '@/systems/device';
@@ -37,6 +37,9 @@ export class PauseScene extends Phaser.Scene {
   create(data: { levelId?: string }): void {
     this.levelId = data.levelId ?? gameState.currentLevelId ?? '1-1';
     input.clearTransient();
+    // Bring the pause overlay above the HUD so its scrim and buttons are not
+    // hidden behind HUD game objects.
+    this.scene.bringToTop(SCENES.PAUSE);
     this.build();
     this.scale.on(Phaser.Scale.Events.RESIZE, this.build, this);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
@@ -340,16 +343,16 @@ export class PauseScene extends Phaser.Scene {
   }
 
   private bindKeys(): void {
-    this.input.keyboard?.on('keydown-UP', () => this.moveFocus(-1));
-    this.input.keyboard?.on('keydown-W', () => this.moveFocus(-1));
-    this.input.keyboard?.on('keydown-DOWN', () => this.moveFocus(1));
-    this.input.keyboard?.on('keydown-S', () => this.moveFocus(1));
-    this.input.keyboard?.on('keydown-ENTER', () => this.activateFocus());
-    this.input.keyboard?.on('keydown-SPACE', () => this.activateFocus());
-    this.input.keyboard?.on('keydown-ESC', () => this.resume());
-    this.input.keyboard?.on('keydown-P', () => this.resume());
-    this.input.keyboard?.on('keydown-R', () => this.restart());
-    this.input.keyboard?.on('keydown-Q', () => this.quit());
+    bindKeyOnce(this.input.keyboard, 'UP', () => this.moveFocus(-1));
+    bindKeyOnce(this.input.keyboard, 'W', () => this.moveFocus(-1));
+    bindKeyOnce(this.input.keyboard, 'DOWN', () => this.moveFocus(1));
+    bindKeyOnce(this.input.keyboard, 'S', () => this.moveFocus(1));
+    bindKeyOnce(this.input.keyboard, 'ENTER', () => this.activateFocus());
+    bindKeyOnce(this.input.keyboard, 'SPACE', () => this.activateFocus());
+    bindKeyOnce(this.input.keyboard, 'ESC', () => this.resume());
+    bindKeyOnce(this.input.keyboard, 'P', () => this.resume());
+    bindKeyOnce(this.input.keyboard, 'R', () => this.restart());
+    bindKeyOnce(this.input.keyboard, 'Q', () => this.quit());
   }
 
   private setFocus(index: number): void {
@@ -378,6 +381,9 @@ export class PauseScene extends Phaser.Scene {
     if (!preparePlayPresentation()) return;
     const manager = this.scene.manager;
     const levelId = this.levelId;
+    // A manual restart from the pause menu is a fresh attempt: reset the
+    // level's coin counter and restore its collectibles (unlike death).
+    gameState.startLevel(levelId);
     manager.stop(SCENES.PAUSE);
     manager.stop(SCENES.HINT);
     manager.stop(SCENES.HUD);

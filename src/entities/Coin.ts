@@ -8,10 +8,15 @@ import type { GameScene } from '@/scenes/GameScene';
  *
  * Coins live in `scene.groups.coins`, which the game scene overlaps against
  * the player. Add new collectibles the same way.
+ *
+ * Each coin gets a stable `id` (levelId:coin:index) so it can be tracked
+ * across death restarts — collected coins do not reappear.
  */
 export class Coin extends Phaser.Physics.Arcade.Image {
   declare body: Phaser.Physics.Arcade.Body;
 
+  /** Stable collectible ID, set by the level loader from the object index. */
+  id = '';
   collected = false;
 
   constructor(scene: GameScene, x: number, y: number) {
@@ -37,6 +42,14 @@ export class Coin extends Phaser.Physics.Arcade.Image {
       repeat: -1,
       ease: 'Sine.easeInOut',
     });
+  }
+
+  /** Removes the coin without the pop effect (used for pre-collected coins). */
+  removeSilently(): void {
+    this.collected = true;
+    this.body.enable = false;
+    this.scene.tweens.killTweensOf(this);
+    this.destroy();
   }
 
   collect(): boolean {

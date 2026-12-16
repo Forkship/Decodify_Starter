@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { SCENES } from '@/config/game';
+import { bindKeyOnce } from '@/systems/InputManager';
 import { save } from '@/systems/SaveManager';
 import { isCompactViewport } from '@/systems/device';
 import { showMobileNotice } from '@/systems/MobileShell';
@@ -313,13 +314,13 @@ export class SettingsScene extends Phaser.Scene {
   }
 
   private bindKeys(): void {
-    this.input.keyboard?.on('keydown-UP', () => this.moveFocus(-1));
-    this.input.keyboard?.on('keydown-W', () => this.moveFocus(-1));
-    this.input.keyboard?.on('keydown-DOWN', () => this.moveFocus(1));
-    this.input.keyboard?.on('keydown-S', () => this.moveFocus(1));
-    this.input.keyboard?.on('keydown-ENTER', () => this.activateFocus());
-    this.input.keyboard?.on('keydown-SPACE', () => this.activateFocus());
-    this.input.keyboard?.on('keydown-ESC', () => {
+    bindKeyOnce(this.input.keyboard, 'UP', () => this.moveFocus(-1));
+    bindKeyOnce(this.input.keyboard, 'W', () => this.moveFocus(-1));
+    bindKeyOnce(this.input.keyboard, 'DOWN', () => this.moveFocus(1));
+    bindKeyOnce(this.input.keyboard, 'S', () => this.moveFocus(1));
+    bindKeyOnce(this.input.keyboard, 'ENTER', () => this.activateFocus());
+    bindKeyOnce(this.input.keyboard, 'SPACE', () => this.activateFocus());
+    bindKeyOnce(this.input.keyboard, 'ESC', () => {
       if (!this.dialogOpen) this.scene.start(SCENES.TITLE);
     });
   }

@@ -27,7 +27,7 @@ import type { Spring } from '@/entities/Spring';
 import { hardcore } from '@/systems/Hardcore';
 import { createRunSeed, getLevel, nextSelectableLevel, resolveRunLevel } from '@/levels/worlds';
 import { gameState } from '@/systems/GameState';
-import { input } from '@/systems/InputManager';
+import { bindKeyOnce, input } from '@/systems/InputManager';
 import { LevelManager } from '@/systems/LevelManager';
 import { save } from '@/systems/SaveManager';
 import { SeasonSystem } from '@/systems/SeasonSystem';
@@ -88,7 +88,8 @@ export class GameScene extends Phaser.Scene {
 
   create(data: GameSceneData): void {
     const levelId = data.levelId ?? gameState.currentLevelId;
-    this.runSeed = data.seed ?? createRunSeed();
+    this.runSeed = data.seed ?? gameState.runSeed ?? createRunSeed();
+    gameState.runSeed = this.runSeed;
     const def = resolveRunLevel(levelId, this.runSeed) ?? getLevel(levelId);
     if (!def) {
       this.scene.start(SCENES.LEVEL_SELECT);
@@ -102,7 +103,10 @@ export class GameScene extends Phaser.Scene {
     this.shieldRing = undefined;
     this.activePowerUps.clear();
     this.platformPrev.clear();
-    gameState.startLevel(def.id);
+    // Do not unconditionally reset per-level state here - callers
+    // (LevelSelect, Result.startNext/retry, Title.startNewGame, Pause.restart)
+    // already call startRun/startLevel. On death restart (scene.restart) we
+    // must keep levelCoins and collected IDs so collected coins stay collected.
     input.clearTransient();
 
     this.physics.world.gravity.y = TUNING.gravity;
@@ -331,14 +335,14 @@ export class GameScene extends Phaser.Scene {
   }
 
   private bindKeys(): void {
-    this.input.keyboard?.on('keydown-ESC', () => this.pauseGame());
-    this.input.keyboard?.on('keydown-P', () => this.pauseGame());
-    this.input.keyboard?.on('keydown-R', () => {
-      if (!this.finished) {
-        this.scene.restart({ levelId: this.levelDef.id, seed: this.runSeed, skipHint: true });
-      }
+    bindKeyOnce(this.input.keyboard, 'ESC', () => this.pauseGame());
+    bindKeyOnce(this.input.keyboard, 'P', () => this.pauseGame());
+    bindKeyOnce(this.input.keyboard, 'R', () => {
+      if (this.finished || this.dying) return;
+      if (this.scene.isActive(SCENES.PAUSE) || this.scene.isActive(SCENES.HINT)) return;
+      this.scene.restart({ levelId: this.levelDef.id, seed: this.runSeed, skipHint: true });
     });
-    this.input.keyboard?.on('keydown-H', () => {
+    bindKeyOnce(this.input.keyboard, 'H', () => {
       if (hardcore.active || !this.levelDef.hint || this.finished) return;
       if (this.scene.isActive(SCENES.HINT) || this.scene.isActive(SCENES.PAUSE)) return;
       this.scene.launch(SCENES.HINT, {
@@ -347,7 +351,7 @@ export class GameScene extends Phaser.Scene {
         hint: this.levelDef.hint,
       });
     });
-    this.input.keyboard?.on('keydown-BACKTICK', () => {
+    bindKeyOnce(this.input.keyboard, 'BACKTICK', () => {
       if (!this.tuning) this.tuning = new TuningPanel(this);
       this.tuning.toggle();
     });
@@ -357,6 +361,9 @@ export class GameScene extends Phaser.Scene {
 
   private handleCoin(coin: Coin): void {
     if (!coin.collect()) return;
+
+    // Mark this coin as collected so it does not reappear after death.
+    if (coin.id) gameState.markCollected(coin.id);
 
     if (coin instanceof SeasonPickup) {
       if (coin.drink === 'bottle') {

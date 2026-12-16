@@ -1,5 +1,7 @@
 import Phaser from 'phaser';
 import { MENU, groundHeight, uiScale } from '@/ui/menuTheme';
+import { THEMES } from '@/config/theme';
+import type { Theme } from '@/types';
 
 interface DriftingCloud {
   container: Phaser.GameObjects.Container;
@@ -7,10 +9,98 @@ interface DriftingCloud {
   width: number;
 }
 
+interface BackdropPalette {
+  skyTop: number;
+  skyMid: number;
+  skyBottom: number;
+  cloud: number;
+  cloudShade: number;
+  ridgeFar: number;
+  ridgeNear: number;
+  grass: number;
+  grassLight: number;
+  grassDark: number;
+  dirt: number;
+  dirtDark: number;
+  dirtLine: number;
+  sunVisible: boolean;
+  sunColor: number;
+  sunGlow: number;
+}
+
+/** The spring menu palette from the Figma reference (used when no theme is passed). */
+const MENU_PALETTE: BackdropPalette = {
+  skyTop: 0x8ad9ea,
+  skyMid: 0xcbf2da,
+  skyBottom: 0xfff2c7,
+  cloud: MENU.cloud,
+  cloudShade: MENU.cloudShade,
+  ridgeFar: MENU.ridgeFar,
+  ridgeNear: MENU.ridgeNear,
+  grass: MENU.grass,
+  grassLight: MENU.grassLight,
+  grassDark: MENU.grassDark,
+  dirt: MENU.dirt,
+  dirtDark: MENU.dirtDark,
+  dirtLine: MENU.dirtLine,
+  sunVisible: true,
+  sunColor: 0xffffff,
+  sunGlow: 0.16,
+};
+
+function mix(a: number, b: number, t: number): number {
+  const ar = (a >> 16) & 0xff;
+  const ag = (a >> 8) & 0xff;
+  const ab = a & 0xff;
+  const br = (b >> 16) & 0xff;
+  const bg = (b >> 8) & 0xff;
+  const bb = b & 0xff;
+  const r = Math.round(ar + (br - ar) * t);
+  const g = Math.round(ag + (bg - ag) * t);
+  const bl = Math.round(ab + (bb - ab) * t);
+  return (r << 16) | (g << 8) | bl;
+}
+
+function darken(color: number, t: number): number {
+  return mix(color, 0x000000, t);
+}
+
+function lighten(color: number, t: number): number {
+  return mix(color, 0xffffff, t);
+}
+
+/** Derive a backdrop palette from a level theme so the result backdrop matches it. */
+function paletteForTheme(theme?: Theme): BackdropPalette {
+  if (!theme || theme === THEMES.spring || theme === THEMES.meadow) return MENU_PALETTE;
+
+  return {
+    skyTop: theme.sky,
+    skyMid: mix(theme.sky, theme.cloud, 0.55),
+    skyBottom: theme.cloud,
+    cloud: theme.cloud,
+    cloudShade: darken(theme.cloud, 0.14),
+    ridgeFar: theme.hillFar,
+    ridgeNear: theme.hillNear,
+    grass: theme.hillNear,
+    grassLight: theme.hillFar,
+    grassDark: darken(theme.hillNear, 0.18),
+    dirt: theme.accent,
+    dirtDark: darken(theme.accent, 0.22),
+    dirtLine: lighten(theme.accent, 0.18),
+    sunVisible: theme.sun.visible,
+    sunColor: theme.sun.color,
+    sunGlow: theme.sun.glow,
+  };
+}
+
 /**
  * The shared DECODIFY menu backdrop: sky gradient, soft sun, pixel clouds that
  * drift left-to-right and wrap, two blocky ridge layers, and a grass/earth
  * strip. It fills the whole viewport, so menu screens never letterbox.
+ *
+ * When a `theme` is supplied the sky, clouds, ridges and ground are tinted to
+ * match the finished level's theme (so the result screen shows the same
+ * backdrop as the level just played). Falls back to the spring menu palette.
  *
  * Build one per scene layout, destroy it before rebuilding on resize.
  */
@@ -20,13 +110,15 @@ export class MenuBackdrop {
   private readonly h: number;
   private readonly clouds: DriftingCloud[] = [];
   private readonly u: number;
+  private readonly palette: BackdropPalette;
   private destroyed = false;
 
-  constructor(scene: Phaser.Scene, w: number, h: number) {
+  constructor(scene: Phaser.Scene, w: number, h: number, theme?: Theme) {
     this.scene = scene;
     this.w = w;
     this.h = h;
     this.u = uiScale(w, h);
+    this.palette = paletteForTheme(theme);
 
     this.drawSky();
     this.drawSun();
@@ -58,9 +150,9 @@ export class MenuBackdrop {
 
   private drawSky(): void {
     const g = this.scene.add.graphics().setDepth(0);
-    const top = Phaser.Display.Color.ValueToColor(MENU.skyTop);
-    const mid = Phaser.Display.Color.ValueToColor(MENU.skyMid);
-    const bottom = Phaser.Display.Color.ValueToColor(MENU.skyBottom);
+    const top = Phaser.Display.Color.ValueToColor(this.palette.skyTop);
+    const mid = Phaser.Display.Color.ValueToColor(this.palette.skyMid);
+    const bottom = Phaser.Display.Color.ValueToColor(this.palette.skyBottom);
     const midStop = Math.floor(this.h * 0.58);
 
     for (let y = 0; y < midStop; y += 2) {
@@ -78,15 +170,16 @@ export class MenuBackdrop {
   }
 
   private drawSun(): void {
+    if (!this.palette.sunVisible) return;
     const g = this.scene.add.graphics().setDepth(1);
     const sx = this.w * 0.56;
     const sy = this.h * 0.03;
     const r = 120 * this.u;
-    g.fillStyle(0xffffff, 0.1);
+    g.fillStyle(this.palette.sunColor, this.palette.sunGlow * 0.625);
     g.fillCircle(sx, sy, r * 1.35);
-    g.fillStyle(0xffffff, 0.14);
+    g.fillStyle(this.palette.sunColor, this.palette.sunGlow * 0.875);
     g.fillCircle(sx, sy, r);
-    g.fillStyle(0xffffff, 0.16);
+    g.fillStyle(this.palette.sunColor, this.palette.sunGlow);
     g.fillCircle(sx, sy, r * 0.62);
   }
 
@@ -143,9 +236,9 @@ export class MenuBackdrop {
       { x: 0.58, y: 0.38, w: 0.34, h: 0.28 },
     ];
 
-    g.fillStyle(MENU.cloudShade, 1);
+    g.fillStyle(this.palette.cloudShade, 1);
     g.fillRect(baseW * 0.08, baseH - shadow, baseW * 0.84, shadow);
-    g.fillStyle(MENU.cloud, 1);
+    g.fillStyle(this.palette.cloud, 1);
     for (const block of blocks) {
       g.fillRect(block.x * baseW, block.y * baseH, block.w * baseW, block.h * baseH);
     }
@@ -162,17 +255,18 @@ export class MenuBackdrop {
     const u = this.u;
     const groundH = groundHeight(this.h);
     const groundY = this.h - groundH;
+    const palette = this.palette;
 
     // Distant + near blocky ridges behind the ground.
-    this.drawRidge(g, MENU.ridgeFar, groundY - groundH * 0.18, 108 * u, 58 * u, 100 * u, 0.0);
-    this.drawRidge(g, MENU.ridgeNear, groundY + 4 * u, 82 * u, 34 * u, 68 * u, 18 * u);
+    this.drawRidge(g, palette.ridgeFar, groundY - groundH * 0.18, 108 * u, 58 * u, 100 * u, 0.0);
+    this.drawRidge(g, palette.ridgeNear, groundY + 4 * u, 82 * u, 34 * u, 68 * u, 18 * u);
 
     // Earth.
-    g.fillStyle(MENU.dirtDark, 1);
+    g.fillStyle(palette.dirtDark, 1);
     g.fillRect(0, groundY, this.w, groundH);
-    g.fillStyle(MENU.dirt, 1);
+    g.fillStyle(palette.dirt, 1);
     g.fillRect(0, groundY + 8 * u, this.w, groundH);
-    g.fillStyle(MENU.dirtLine, 0.75);
+    g.fillStyle(palette.dirtLine, 0.75);
     for (let row = 0; row < 2; row++) {
       for (let x = (row % 2) * 22 * u; x < this.w; x += 44 * u) {
         g.fillRect(x, groundY + 22 * u + row * 12 * u, 24 * u, 2 * u);
@@ -180,11 +274,11 @@ export class MenuBackdrop {
     }
 
     // Grass cap.
-    g.fillStyle(MENU.grassDark, 1);
+    g.fillStyle(palette.grassDark, 1);
     g.fillRect(0, groundY - 6 * u, this.w, 8 * u);
-    g.fillStyle(MENU.grass, 1);
+    g.fillStyle(palette.grass, 1);
     g.fillRect(0, groundY - 4 * u, this.w, 7 * u);
-    g.fillStyle(MENU.grassLight, 1);
+    g.fillStyle(palette.grassLight, 1);
     for (let x = 0; x < this.w; x += 22 * u) {
       g.fillRect(x, groundY - 4 * u, 11 * u, 3 * u);
     }
