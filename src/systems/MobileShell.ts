@@ -151,7 +151,21 @@ function requestFullscreen(manual: boolean): void {
   });
 }
 
+/**
+ * Return focus from the fullscreen button to the page. Otherwise Space (the
+ * jump key) would re-activate the focused button on keyup and toggle
+ * fullscreen/windowed mode during play.
+ */
+function releaseFullscreenButtonFocus(): void {
+  const button = byId<HTMLButtonElement>('fullscreen-toggle');
+  if (button && document.activeElement === button) {
+    button.blur();
+  }
+}
+
 function onFullscreenClick(): void {
+  releaseFullscreenButtonFocus();
+
   if (fullscreen.active) {
     void fullscreen.exit().then(syncFullscreenButton);
     return;
@@ -228,6 +242,8 @@ export function preparePlayPresentation(): boolean {
     syncRotateGate();
     return false;
   }
+
+  releaseFullscreenButtonFocus();
 
   if (isStandaloneDisplay()) {
     void fullscreen.lockLandscape();
