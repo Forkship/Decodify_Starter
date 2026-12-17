@@ -8,6 +8,7 @@ import {
   saveTuningOverrides,
 } from '@/config/physics';
 import { bus } from '@/core/EventBus';
+import { screenView } from '@/core/viewport';
 
 /**
  * Live physics tuning panel. Toggle with `~`.
@@ -28,8 +29,9 @@ export class TuningPanel {
   constructor(private scene: Phaser.Scene) {
     const width = 460;
     const height = 410;
-    const x = GAME.WIDTH - width / 2 - 16;
-    const y = height / 2 + 16;
+    const view = screenView(scene);
+    const x = view.x + view.width - width / 2 - 16;
+    const y = view.y + height / 2 + 16;
 
     const bg = scene.add
       .rectangle(0, 0, width, height, 0x0b1220, 0.9)
@@ -69,7 +71,7 @@ export class TuningPanel {
   }
 
   private onKey = (event: KeyboardEvent): void => {
-    if (!this.open) return;
+    if (!this.open || event.repeat) return;
 
     if (event.code === 'BracketLeft') {
       this.index = (this.index + TUNING_KEYS.length - 1) % TUNING_KEYS.length;

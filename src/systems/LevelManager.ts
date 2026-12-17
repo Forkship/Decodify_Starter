@@ -1,14 +1,16 @@
 import Phaser from 'phaser';
 import { DEPTH, GAME } from '@/config/game';
 import { createEntity } from '@/core/Registry';
-import { TEX } from '@/core/textures';
+import { groundTexturesFor, TEX } from '@/core/textures';
 import { levelHeight, levelWidth, kindForChar } from '@/data/legend';
 import { Spring } from '@/entities/Spring';
 import { Spikes } from '@/entities/Spikes';
 import { tileCenter } from '@/utils/math';
 import type { GameScene } from '@/scenes/GameScene';
+import type { Coin } from '@/entities/Coin';
 import type { Goal } from '@/entities/Goal';
 import type { LevelDef, TileKind } from '@/types';
+import { gameState } from '@/systems/GameState';
 
 /**
  * Turns a level definition into a playable world.
@@ -78,6 +80,8 @@ export class LevelManager {
   }
 
   private buildTiles(): void {
+    const ground = groundTexturesFor(this.def.theme);
+
     for (let y = 0; y < this.heightTiles; y++) {
       for (let x = 0; x < this.widthTiles; x++) {
         const kind = this.kindAt(x, y);
@@ -91,7 +95,7 @@ export class LevelManager {
             this.solidGrid.add(`${x},${y}`);
             const exposedTop = this.kindAt(x, y - 1) !== 'solid';
             this.scene.add
-              .image(px, py, exposedTop ? TEX.tileGrass : TEX.tileDirt)
+              .image(px, py, exposedTop ? ground.grass : ground.dirt)
               .setDepth(DEPTH.tiles);
             break;
           }
@@ -128,18 +132,25 @@ export class LevelManager {
       const count = endExclusive - runStart;
       const width = count * this.tileSize;
       const cx = runStart * this.tileSize + width / 2;
-      const cy = y * this.tileSize + this.tileSize / 2;
 
-      const rect = this.scene.add.rectangle(cx, cy, width, this.tileSize, 0x000000, 0);
-      this.scene.physics.add.existing(rect, true);
-      const body = rect.body as Phaser.Physics.Arcade.StaticBody;
       if (oneWay) {
+        // Match the visible plank (drawOneway draws it at y=6..14 in a 32px tile).
+        // A full-tile body would make the player hover above the visible plank.
+        const plankTop = 6;
+        const plankH = 8;
+        const cy = y * this.tileSize + plankTop + plankH / 2;
+        const rect = this.scene.add.rectangle(cx, cy, width, plankH, 0x000000, 0);
+        this.scene.physics.add.existing(rect, true);
+        const body = rect.body as Phaser.Physics.Arcade.StaticBody;
         // Only the top face collides: jump up through it, stand on top.
         body.checkCollision.down = false;
         body.checkCollision.left = false;
         body.checkCollision.right = false;
         this.oneways.add(rect);
       } else {
+        const cy = y * this.tileSize + this.tileSize / 2;
+        const rect = this.scene.add.rectangle(cx, cy, width, this.tileSize, 0x000000, 0);
+        this.scene.physics.add.existing(rect, true);
         this.solids.add(rect);
       }
       runStart = -1;
@@ -153,18 +164,38 @@ export class LevelManager {
   }
 
   private spawnObjects(): void {
-    for (const spec of this.def.objects ?? []) {
-      const world = {
-        ...spec,
-        x: tileCenter(spec.x, this.tileSize),
-        y: tileCenter(spec.y, this.tileSize),
-      };
+    const objects = this.def.objects;
+    if (objects) {
+      for (let index = 0; index < objects.length; index++) {
+        const spec = objects[index];
+        const world = {
+          ...spec,
+          index,
+          x: tileCenter(spec.x, this.tileSize),
+          y: tileCenter(spec.y, this.tileSize),
+        };
 
-      const object = createEntity(this.scene, world);
-      if (!object) continue;
-      this.spawned.push(object);
+        const object = createEntity(this.scene, world);
+        if (!object) continue;
+        this.spawned.push(object);
 
-      if (spec.type === 'goal') this.goal = object as Goal;
+        if (spec.type === 'goal') this.goal = object as Goal;
+      }
+    }
+
+    // Silently remove already-collected coins so they do not reappear after
+    // a death restart in the same level.
+    this.removeCollectedCoins();
+  }
+
+  /** Remove coins whose stable ID is already in GameState.collectedCollectibleIds. */
+  private removeCollectedCoins(): void {
+    const coins = this.scene.groups.coins;
+    for (const child of [...coins.getChildren()]) {
+      const coin = child as Coin;
+      if (coin.id && gameState.isCollected(coin.id)) {
+        coin.removeSilently();
+      }
     }
   }
 }

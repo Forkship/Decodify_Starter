@@ -38,7 +38,11 @@ export const SCENES = {
   GAME: 'Game',
   HUD: 'Hud',
   PAUSE: 'Pause',
+  HINT: 'Hint',
   RESULT: 'Result',
+  TUTORIAL: 'Tutorial',
+  SETTINGS: 'Settings',
+  HIGH_SCORE: 'HighScore',
 } as const;
 
 export const SAVE_KEY = 'decodify.save.v1';
