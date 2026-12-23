@@ -14,6 +14,9 @@ export default defineConfig(({ mode }) => {
       },
     },
     server: {
+      host: true,
+      // Allow Cloudflare quick-tunnel hostnames (URL changes per run).
+      allowedHosts: true,
       port: 5173,
       open: false,
       proxy: {

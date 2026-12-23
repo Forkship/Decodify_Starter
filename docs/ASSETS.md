@@ -138,6 +138,150 @@ Guidelines:
 
 ---
 
+## Gameplay backdrops (world 1)
+
+World 1's five levels use layered painted season backdrops instead of the
+procedural hills, clouds and sun drawn in `src/core/background.ts`:
+
+| Season | Clean panorama                          | Cloud strip (one seamless period)              | Sun (screen-pinned)                      | Figma frame             |
+| ------ | --------------------------------------- | ---------------------------------------------- | ---------------------------------------- | ----------------------- |
+| Spring | `public/backgrounds/world1/spring.png`  | `public/backgrounds/world1/spring-clouds.png`  | —                                        | `39:683` (sky `39:684`) |
+| Summer | `public/backgrounds/world1/summer.png`  | `public/backgrounds/world1/summer-clouds.png`  | `public/backgrounds/world1/sun-summer.png` | `39:689` (sky `39:690`) |
+| Rainy  | `public/backgrounds/world1/rainy.png`   | `public/backgrounds/world1/rainy-clouds.png`   | —                                        | `39:695` (sky `39:696`) |
+| Autumn | `public/backgrounds/world1/autumn.png`  | `public/backgrounds/world1/autumn-clouds.png`  | `public/backgrounds/world1/sun-autumn.png` | `39:701` (sky `39:702`) |
+| Winter | `public/backgrounds/world1/winter.png`  | `public/backgrounds/world1/winter-clouds.png`  | —                                        | `39:707` (sky `39:708`) |
+
+Source: the DECODIFY Figma file's "level bg" section (one 6580×922 frame per
+season). The frames were exported as SVG and rasterised at 4096×574 (about
+0.62× of the frame, roughly one artwork pixel per design pixel at the normal
+camera zoom).
+
+How the layers are derived:
+
+- **Clean panorama** (`<season>.png`, 4096×574): the frame without its clouds
+  or sun. The cloud and sun pixels are replaced by the clean sky gradient from
+  the same SVG, leaving the original landscape and weather details untouched.
+- **Cloud strip** (`<season>-clouds.png`, 1024×574, RGBA): the "Sky and
+  clouds" cloud vectors rendered transparently, then cut between two
+  all-transparent columns so the strip begins and ends in clear sky and tiles
+  with no visible seam. Crop ranges in the 4096px render are Spring 1649–2673,
+  Summer 1263–2287, Rainy 1590–2614, Autumn 2924–3948 and Winter 1188–2212;
+  every strip is 1024px wide. Summer's clouds were authored very faint
+  (43% opacity); its strip's alpha is normalised to the same peak (239) as the
+  other seasons so clouds visibly pass in front of the sun instead of letting
+  the bright sun wash them out. In-game it is a screen-fixed `TileSprite`
+  aligned with the panorama's scale, drifting left-to-right and wrapping
+  forever like the main menu clouds. The sun image renders below the cloud
+  layer (the sun is the farthest object), so clouds pass in front of it.
+- **Sun** (`sun-summer.png`, 173×173; `sun-autumn.png`, 104×103, RGBA): the sun
+  haze/halo/disc vectors cropped to their alpha bounds. In-game it is pinned
+  to the screen near the upper-right (kept fully on-screen on narrow displays),
+  scaled and placed vertically from its centre in the original panorama, so it
+  stays put while the landscape and clouds move.
+
+Relevant Figma nodes:
+
+- Spring sky layers: `39:713` High cloud threads, `39:714` Stepped clouds,
+  `39:715` Cloud undersides.
+- Summer sun frame `38:683`: `39:737` Sun haze, `39:738` Sun halo, `39:739`
+  Pixel sun. Cloud layers: `39:740` High cloud threads, `39:741` Stepped
+  clouds, `39:742` Cloud undersides.
+- Rainy cloud layers: `39:761` Low storm banks, `39:762` Stepped clouds,
+  `39:763` Cloud undersides.
+- Autumn sun vectors: `39:782` Sun haze, `39:783` Sun halo, `39:784` Pixel
+  sun. Cloud layers: `39:785` High cloud threads, `39:786` Stepped clouds,
+  `39:787` Cloud undersides.
+- Winter cloud layers: `39:807` High cloud threads, `39:808` Stepped clouds,
+  `39:809` Cloud undersides.
+
+The panorama scrolls at 0.25× the camera speed. All layers are loaded once in
+`PreloadScene` (`src/scenes/BootScene.ts`) and filtered `LINEAR` because this
+is smooth painted art rather than pixel art; nearest filtering makes it shimmer
+at fractional zoom. Per frame the backdrop only updates the cloud strip's
+`tilePositionX`. Themes without a `backdrop` entry in
+`src/config/backdrops.ts` (or with a missing base texture) keep the procedural
+backdrop. The result screen reuses the finished World 1 level's painted
+backdrop layers (clean panorama, pinned sun below drifting clouds); World 2 and
+other non-painted themes keep the themed `MenuBackdrop`.
+
+---
+
+## Boss arena backdrop (World 2)
+
+World 2's only level, **2-1 The Error**, replaces the procedural `dusk`
+backdrop with layered painted art from the DECODIFY Figma file's "Boss"
+section (`40:768`). All layers are local 1645x922 RGBA PNGs under
+`public/backgrounds/world2/` and are declared in
+`src/config/bossBackdrop.ts`:
+
+| Layer                  | File                                    | Figma node | Drawn as                                       |
+| ---------------------- | --------------------------------------- | ---------- | ---------------------------------------------- |
+| Sky gradient           | generated canvas (`bg-boss-sky-gradient`) | —        | `BOSS_SKY_STOPS` vertical twilight gradient    |
+| Sky art                | `twilight-sky.png`                      | `41:684`   | Sun, glow and pixel clouds (transparent skies) |
+| Ridgelines             | `twilight-ridgelines.png`               | `41:692`   | Stepped parallax silhouettes                   |
+| Stone chamber          | `chamber.png`                           | `41:714`   | Ceiling and floor band framing (side walls removed) |
+| Spring weather / focal | `weather-spring.png` / `focal-spring.png` | generated from the boss palette | Mint/rose veil, petals and pastel corruption backlight |
+| Summer weather / focal | `weather-summer.png` / `focal-summer.png` | `41:715` / `41:716` | Summer haze and corruption backlight |
+| Autumn weather / focal | `weather-autumn.png` / `focal-autumn.png` | `41:734` / `41:735` | Copper leaves, gusts and focal |
+| Winter weather / focal | `weather-winter.png` / `focal-winter.png` | `41:753` / `41:754` | Cold veil, snow, frost and focal |
+| Rainy weather / focal  | `weather-rainy.png` / `focal-rainy.png` | `41:772` / `41:773` | Storm veil, slanted rain, reflections and focal |
+| Mixed weather / focal | `weather-mixed.png` / `focal-mixed.png` | composite of all five seasonal layers | All-season overload for the boss's final hit |
+| Victory weather / focal | `weather-victory.png` / `focal-victory.png` | `41:791` / `41:792` | Clear warm air and the revealed exit portal |
+
+How it is assembled (`src/core/bossBackdrop.ts`):
+
+- The stone chamber is derived from `chamber.svg` rendered with a transparent
+  background; the three baked jump-platform slabs are erased so the level's
+  real one-way platforms show through at the gameplay positions.
+- Every layer is screen-space (`scrollFactor(0)`), cover-scaled to fill the
+  viewport and bottom-anchored so the chamber floor stays aligned with the
+  level floor. Depth order is gradient, sky, ridgelines, chamber, weather,
+  focal - all below `DEPTH.tiles`, so gameplay tiles and sprites render on top.
+- `BossBackdrop.setPhase()` swaps the weather/focal pair (450 ms fade-in),
+  destroys the previous pair, and `relayout()` rebuilds the cover fit after a
+  viewport resize. If any base layer texture is missing at level start the
+  scene keeps the procedural `createBackground()` backdrop and the normal goal
+  flag flow.
+- Phase mapping: the level's starting season (`summer`) opens on the `summer`
+  art; `BOSS_TUNING.phases` (`autumn`, `winter`, `spring`, `rainy`, `mixed`) is
+  applied by `GameScene.flipBossWeather()` after each non-lethal stunned stomp
+  (5 HP down to 1 HP). The arena opens in Summer, then hits land on Autumn,
+  Winter, Spring, Rainy and finally Mixed at 1 HP, so every season appears once
+  before the composite `mixed` layers and `SeasonSystem`'s mixed mode (all
+  particle types, gusts, slippery ground and combined speed) run through the
+  final 1 HP phase. The killing blow leaves Mixed active for the extended defeat
+  tween. On defeat `GameScene.onBossDefeated()` switches to `victory` and
+  `SeasonSystem.clearWeather()` removes the seasonal tint overlay, stops
+  particle emission, gusts and meter failures while leaving movement modifiers
+  and the HUD untouched.
+- In the victory phase `focal-victory.png` is anchored in world space so the
+  carved portal sits on the real hidden exit (`Goal` at tile 44,14), while the
+  generic goal flag sprite stays hidden (`Goal.activateSilently()`) and the
+  exit collider is enabled. With the fallback backdrop the normal flag
+  animates in via `Goal.activate()`.
+
+### Stone arena tiles
+
+The `dusk` theme used by 2-1 gets a generated stone tile set in
+`src/core/textures.ts` sampled from the chamber palette: `tile-stone-top`
+(rose-lit capstone `#c28e9b` over `#805f76` / `#514250`), `tile-stone-dirt`
+(purple-grey masonry) and `tile-stone-oneway` (rose-edged jump slab; its
+top face sits at the same y=6 plank line as the classic one-way tile so
+collision geometry is unchanged). `groundTexturesFor('dusk')` and
+`onewayTextureFor('dusk')` select them in `src/systems/LevelManager.ts`.
+Other themes keep the original generated tiles.
+
+### World 2 level-select cover
+
+The boss card preview is `public/cards/the-error.png` (550x280 RGBA, exported
+from the Figma cover component `41:2019`) and is loaded as `card-error` via
+`BOSS_COVER_CARD` in `src/config/backdrops.ts`. `LevelSelectScene` draws it
+for boss levels without the old seasonal purple tint; the locked state still
+applies the standard veil, tint and `LOCKED` label. World 1 cards keep their
+seasonal covers.
+
+---
+
 ## Where to get license-safe art
 
 You do not need art to finish the workshop. If you want to replace the
