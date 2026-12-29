@@ -132,7 +132,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
    * Limit horizontal speed so this frame's movement ends flush against the
    * nearest solid tile face instead of overlapping it.
    */
-  private clampToWalls(vx: number): number {
+  protected clampToWalls(vx: number): number {
     const level = (this.scene as GameScene).level;
     if (!level || vx === 0) return vx;
 

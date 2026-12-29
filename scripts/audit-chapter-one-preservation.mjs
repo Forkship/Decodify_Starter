@@ -1,0 +1,9 @@
+import fs from 'node:fs/promises';import path from 'node:path';import crypto from 'node:crypto';import assert from 'node:assert/strict';
+const baseline='F:/Khadok-Recovery/chapter-one-refinement-baseline-inspection';
+async function walk(dir,rel=''){const out=[];for(const e of await fs.readdir(path.join(dir,rel),{withFileTypes:true})){const f=path.posix.join(rel,e.name);if(e.isDirectory())out.push(...await walk(dir,f));else out.push(f);}return out;}
+const hash=async f=>crypto.createHash('sha256').update(await fs.readFile(f)).digest('hex');
+const files=await walk(baseline),missing=[],changed=[];for(const f of files){try{await fs.access(f);}catch{missing.push(f);continue;}if(await hash(path.join(baseline,f))!==await hash(f))changed.push(f);}
+const art=files.filter(f=>f.startsWith('src/khadok/art/')),changedArt=art.filter(f=>changed.includes(f));
+const frozen=['src/khadok/LobbyScene.ts','src/khadok/lobbyArt.ts','src/khadok/lobbyChallenges.ts','src/khadok/lobbyState.ts','src/khadok/lobbyScore.ts','src/khadok/KhadokPlayer.ts','src/khadok/pounce.ts','src/khadok/progress.ts','src/config/physics.ts','src/entities/Player.ts','src/systems/InputManager.ts','src/scenes/GameScene.ts','src/levels/khadok/01.json','src/levels/khadok/02.json'];
+assert.equal(missing.length,0,JSON.stringify(missing));assert.equal(changedArt.length,0);assert(frozen.every(f=>!changed.includes(f)));
+const report={baselineFiles:files.length,missing,changed,artUnchanged:art.length,changedArt,frozenImplementationFiles:frozen,testPathBytes:(await fs.stat('Test-Path')).size};await fs.writeFile('docs/khadok/chapter-one-refinement-qa/preservation.json',JSON.stringify(report,null,2)+'\n');console.log(JSON.stringify({baselineFiles:files.length,changed:changed.length,missing,artUnchanged:art.length,frozenFiles:frozen.length}));

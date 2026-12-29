@@ -1,0 +1,74 @@
+// One-time, audited migration. The pre-change worktree is archived outside Git.
+import fs from 'node:fs';
+import path from 'node:path';
+import ts from 'typescript';
+const read = p => fs.readFileSync(p, 'utf8');
+const write = (p, value) => { fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, value); };
+const original = read('src/scenes/GameScene.ts');
+const tree = ts.createSourceFile('GameScene.ts', original, ts.ScriptTarget.Latest, true);
+const cls = tree.statements.find(n => ts.isClassDeclaration(n));
+const members = new Map(cls.members.map(n => [n.name?.getText(tree) ?? 'constructor', n.getText(tree)]));
+const core = ['groups','level','player','levelDef','finished','stepRemainder','dying','platformPrev','constructor','resetWorld','buildWorld','createWorldPlayer','advanceWorld','setupCamera','lookAhead','carryRiders','burst'];
+const imports = `import Phaser from 'phaser';
+import { DEPTH, GAME, SCENES } from '@/config/game';
+import { TUNING } from '@/config/physics';
+import { TEX } from '@/core/textures';
+import { createPlayer } from '@/content/player';
+import type { MovingPlatform } from '@/entities/MovingPlatform';
+import type { Player } from '@/entities/Player';
+import { settings } from '@/systems/Settings';
+import { input } from '@/systems/InputManager';
+import { LevelManager, type SurfaceTextures } from '@/systems/LevelManager';
+import type { LevelDef, TilePoint } from '@/types';
+`;
+const groups = tree.statements.find(n => ts.isInterfaceDeclaration(n) && n.name.text === 'WorldGroups').getText(tree);
+write('src/scenes/GameScene.ts', imports + '\n' + groups + '\n\n/** Shared fixed-step world adapter; no campaign entry, lives or legacy progression. */\nexport class GameScene extends Phaser.Scene {\n' + core.map(name => members.get(name).replace('private finished', 'protected finished').replace('private dying', 'protected dying')).join('\n\n') + `
+  create(_data?: unknown): void {}
+  override update(time: number, delta: number): void { this.advanceWorld(time, delta); }
+  protected onFall(): void {
+    const spawn = this.level.tileToWorld(this.levelDef.playerStart.x, this.levelDef.playerStart.y);
+    this.player.body.reset(spawn.x, spawn.y);
+  }
+}\n`);
+const harnessMembers = [...members].filter(([name]) => !core.includes(name)).map(([, value]) => value);
+const importBlock = tree.statements.filter(ts.isImportDeclaration).map(n => n.getText(tree)).join('\n');
+write('tests/harness/scenes/GameScene.ts', importBlock + `
+import { GameScene as WorldScene } from '@/scenes/GameScene';
+interface GameSceneData { levelId?: string }
+/** TEST-ONLY lifecycle fixture exercising the production world/controller. Never shipped. */
+export class GameScene extends WorldScene {
+${harnessMembers.map(s => s.replace(/^create\(/, 'override create(')).join('\n\n')}
+protected override onFall(): void { this.killPlayer(); }
+}\n`);
+const moves = new Map();
+for (const name of ['HudScene','LevelSelectScene','PauseScene','ResultScene']) moves.set(`src/scenes/${name}.ts`, `tests/harness/scenes/${name}.ts`);
+for (const name of ['GuideSystem','SignalSystem','GameState']) moves.set(`src/systems/${name}.ts`, `tests/harness/systems/${name}.ts`);
+for (const name of ['SignalBridge','SignalRelay']) moves.set(`src/entities/${name}.ts`, `tests/harness/entities/${name}.ts`);
+for (const file of fs.readdirSync('src/guide')) moves.set(`src/guide/${file}`, `tests/harness/guide/${file}`);
+moves.set('src/levels/worlds.ts', 'tests/harness/worlds.ts');
+for (const file of fs.readdirSync('src/levels/world1')) moves.set(`src/levels/world1/${file}`, `tests/harness/world1/${file}`);
+moves.set('server/hintHandler.ts', 'tests/harness/server/hintHandler.ts');
+moves.set('api/hint.ts', 'tests/harness/api/hint.ts');
+write('tests/harness/content.ts', read('src/content/index.ts'));
+write('src/content/index.ts', `import { registerEntity } from '@/core/Registry';\nimport { Goal } from '@/entities/Goal';\n// Chapters own their authored interactions; the loader still creates goal markers.\nregisterEntity('goal', (scene, spec) => new Goal(scene, spec.x, spec.y));\n`);
+for (const [from, to] of moves) { write(to, read(from)); fs.unlinkSync(from); }
+const replacements = [...moves].filter(([p]) => p.endsWith('.ts')).map(([from,to]) => [from.replace(/^src\//,'@/').replace(/\.ts$/,''), '~fixtures/' + to.replace(/^tests\/harness\//,'').replace(/\.ts$/,'')]);
+function files(dir) { return fs.readdirSync(dir, { withFileTypes: true }).flatMap(e => e.isDirectory() ? files(path.join(dir,e.name)) : [path.join(dir,e.name)]); }
+for (const file of [...files('src'), ...files('tests'), ...files('scripts')].filter(p => /\.(ts|mts)$/.test(p))) {
+  let text = read(file);
+  for (const [from,to] of replacements) text = text.replaceAll(from,to);
+  if (file.replaceAll('\\','/').startsWith('tests/harness/')) {
+    text = text.replace("import { DEPTH, GAME, SCENES } from '@/config/game';", "import { DEPTH, GAME, SCENES } from '@/config/game';");
+    if (/harness[\\/](entities[\\/]Signal|systems[\\/]GuideSystem)/.test(file)) text = text.replace("from '@/scenes/GameScene'", "from '~fixtures/scenes/GameScene'");
+    text = text.replace("from '../src/guide/", "from '../guide/");
+  }
+  text = text.replace("from '../../src/guide/sections'", "from '~fixtures/guide/sections'");
+  text = text.replace("from '../../server/hintHandler'", "from '~fixtures/server/hintHandler'");
+  write(file,text);
+}
+write('docs/khadok/LEGACY_DEPENDENCY_AUDIT.json', JSON.stringify({
+  rationale: 'Retire playable predecessor while retaining shared-system assertions in an e2e-only harness.',
+  productionWorld: core, movedToTestOnly: Object.fromEntries(moves),
+  retained: ['Player/controller','fixed-step GameScene world methods','LevelManager','input','settings','audio','save infrastructure','generic entity/texture toolkit'],
+  removedProductionRegistration: ['Game','Hud','LevelSelect','Pause','Result','signal.*','npc.keeper','enemy.walker','coin'],
+}, null, 2));

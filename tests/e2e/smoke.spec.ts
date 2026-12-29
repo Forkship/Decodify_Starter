@@ -27,7 +27,7 @@ async function activeScenes(page: Page): Promise<string[]> {
 }
 
 async function bootToTitle(page: Page): Promise<void> {
-  await page.goto('/');
+  await page.goto('/?regression=physics');
   await page.waitForFunction(() => {
     const game = (window as { __DECODIFY__?: { isBooted?: boolean } }).__DECODIFY__;
     return Boolean(game?.isBooted);

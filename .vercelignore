@@ -1,0 +1,12 @@
+.git
+.khadok-references
+node_modules
+docs
+test-results
+playwright-report
+coverage
+.env
+.env.*
+*.local
+*.log
+Test-Path

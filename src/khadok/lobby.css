@@ -1,0 +1,62 @@
+.khadok-lobby .khadok-card .khadok-portrait {
+  float: left;
+  width: clamp(72px, 15vw, 144px);
+  height: clamp(72px, 15vw, 144px);
+  object-fit: cover;
+  border-radius: .35rem;
+  margin: .65rem .85rem .65rem 0;
+  border: 1px solid #b69761;
+}
+.khadok-lobby .khadok-card { width: min(43rem, calc(100vw - 1.6rem)); }
+.khadok-lobby .khadok-card .khadok-actions { clear: both; }
+.khadok-lobby .khadok-hud {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  left: max(.75rem, env(safe-area-inset-left));
+  right: max(.75rem, env(safe-area-inset-right));
+  box-sizing: border-box;
+  min-width: 0;
+}
+.khadok-lobby .khadok-hud > div:first-child { min-width: 0; max-width: 43ch; overflow-wrap: anywhere; box-sizing: border-box; }
+.khadok-lobby .khadok-hud-actions { min-width: 0; max-width: min(45vw, 20rem); }
+.khadok-lobby .khadok-card > .khadok-actions { position: sticky; bottom: -.7rem; padding: .5rem 0; background: #182c29; z-index: 2; }
+.khadok-lobby .khadok-talk-prompt { max-width: 100%; overflow-wrap: anywhere; }
+.khadok-hopscotch { clear: both; text-align: center; }
+.khadok-hopscotch-cells { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .45rem; max-width: 22rem; margin: .5rem auto; }
+.khadok-hopscotch-cells button { min-height: 52px; border: 2px dashed #c9bca0; background: #29453d; }
+.khadok-hopscotch-cells button[data-target="true"] { background: #f1c47e; color: #192e28; border-style: solid; }
+@media (max-height: 440px) and (orientation: landscape) {
+  .khadok-lobby .khadok-card:has(.khadok-hopscotch) { padding: .65rem .85rem; }
+  .khadok-lobby .khadok-card:has(.khadok-hopscotch) h2 { font-size: 1.5rem; }
+  .khadok-lobby .khadok-card:has(.khadok-hopscotch) > .khadok-portrait { width: 64px; height: 64px; margin: .25rem .6rem .25rem 0; }
+  .khadok-lobby .khadok-card:has(.khadok-hopscotch) p { font-size: .85rem; margin: .25rem 0; }
+  .khadok-hopscotch-cells { gap: .25rem; margin: .25rem auto; }
+  .khadok-hopscotch-cells button { min-height: 44px; padding: .3rem; }
+}
+.khadok-lobby-diagram { clear: both; margin: .6rem 0; padding: .6rem; border: 1px solid #aa8d60; background: #263d34; border-radius: .35rem; }
+.khadok-lobby-diagram svg { display: block; width: min(100%, 300px); height: 76px; margin: auto; color: #f4d39a; }
+.khadok-lobby-diagram figcaption { font-size: .9rem; line-height: 1.4; }
+.khadok-lobby[data-lobby-opening="true"] .khadok-panel {
+  background-image: linear-gradient(0deg, #101b17ef, #17291e18 76%), var(--lobby-plate);
+  background-size: cover;
+  background-position: center;
+}
+.khadok-hud-actions progress { width: 3.5rem; height: .7rem; align-self: center; accent-color: #e6b977; }
+.khadok-hud-actions button:disabled { opacity: .7; cursor: wait; }
+@media (max-width: 560px) {
+  .khadok-lobby .khadok-hud-actions { max-width: 43vw; }
+  .khadok-lobby .khadok-hud-actions button { padding: .35rem .45rem; font-size: .78rem; }
+  .khadok-lobby .khadok-hud h1 { font-size: 1rem; }
+  .khadok-lobby .khadok-card h2 { font-size: 1.7rem; }
+  .khadok-lobby .khadok-card .khadok-portrait { width: 88px; height: 88px; }
+}
+@media (max-height: 500px) and (min-width: 561px) {
+  .khadok-lobby .khadok-street-feedback {
+    top: 5rem;
+    bottom: auto;
+    left: max(1rem, 38vw);
+    right: 1rem;
+    gap: .25rem;
+  }
+  .khadok-lobby .khadok-caption { font-size: .82rem; padding: .35rem .5rem; }
+}

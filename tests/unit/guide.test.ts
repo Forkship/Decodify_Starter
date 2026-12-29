@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import level13 from '../../src/levels/world1/1-3.json';
-import level14 from '../../src/levels/world1/1-4.json';
-import { GUIDE_SECTIONS } from '../../src/guide/sections';
+import level13 from '~fixtures/world1/1-3.json';
+import level14 from '~fixtures/world1/1-4.json';
+import { GUIDE_SECTIONS } from '~fixtures/guide/sections';
 import {
   buildMessages,
   localStrategy,
@@ -11,7 +11,7 @@ import {
   sectionById,
   stateSignature,
   type GuideState,
-} from '../../src/guide/guide';
+} from '~fixtures/guide/guide';
 
 const idle: GuideState = { deaths: 0, nearRelay: false, channels: [{ channel: 'A', state: 'off', seconds: 0 }] };
 const widths: Record<string, number> = { '1-3': level13.map[0].length, '1-4': level14.map[0].length };

@@ -31,7 +31,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 async function bootToTitle(page: Page): Promise<void> {
-  await page.goto('/');
+  await page.goto('/?regression=physics');
   await page.waitForFunction(() => Boolean((window as Win).__DECODIFY__?.isBooted));
   await expect
     .poll(() =>
@@ -64,8 +64,9 @@ async function place(page: Page, x: number, y: number): Promise<void> {
   await page.evaluate(
     ([px, py]) => {
       const scene = (window as Win).__DECODIFY__.scene.getScene('Game');
-      scene.player.setPosition(px, py);
-      scene.player.body.setVelocity(0, 0);
+      // Sync the collision body and clear the previous location's contact flags.
+      // setPosition alone can let waitGrounded observe a stale grounded frame.
+      scene.player.body.reset(px, py);
     },
     [x, y],
   );
@@ -114,18 +115,60 @@ async function hold(page: Page, keys: string[], ms: number): Promise<void> {
   for (const key of keys.reverse()) await page.keyboard.up(key);
 }
 
-/** Jump (hold Space for `jumpMs`) while holding `dir`; returns the rise in px. */
+/** Drive actual Phaser frames without charging browser protocol delays to the jump key. */
+async function advanceFrames(page: Page, ms: number): Promise<void> {
+  await page.evaluate((duration) => {
+    const game = (window as Win).__DECODIFY__;
+    const step = 1000 / 60;
+    const realNow = Date.now;
+    let now = realNow();
+    let remaining = duration;
+    Date.now = () => now;
+    try {
+      while (remaining > 0.001) {
+        const delta = Math.min(step, remaining);
+        now += delta;
+        game.loop.now += delta;
+        game.step(game.loop.now, delta);
+        remaining -= delta;
+      }
+    } finally {
+      Date.now = realNow;
+    }
+  }, ms);
+}
+
+async function trackFlatRun(page: Page, ms: number) {
+  await page.evaluate(() => (window as Win).__DECODIFY__.loop.sleep());
+  try {
+    await startTrack(page);
+    await page.keyboard.down('ArrowRight');
+    await advanceFrames(page, ms);
+    return await readTrack(page);
+  } finally {
+    await page.keyboard.up('ArrowRight');
+    await page.evaluate(() => (window as Win).__DECODIFY__.loop.wake());
+  }
+}
+
+/** Jump for the given simulation time while holding the requested direction. */
 async function jumpRise(page: Page, dir: string | null, jumpMs: number): Promise<number> {
-  await startTrack(page);
-  if (dir) await page.keyboard.down(dir);
-  await page.waitForTimeout(150);
-  await page.keyboard.down('Space');
-  await page.waitForTimeout(jumpMs);
-  await page.keyboard.up('Space');
-  await page.waitForTimeout(700);
-  if (dir) await page.keyboard.up(dir);
-  const track = await readTrack(page);
-  return track.y0 - track.minY;
+  await page.evaluate(() => (window as Win).__DECODIFY__.loop.sleep());
+  try {
+    await startTrack(page);
+    if (dir) await page.keyboard.down(dir);
+    await advanceFrames(page, 150);
+    await page.keyboard.down('Space');
+    await advanceFrames(page, jumpMs);
+    await page.keyboard.up('Space');
+    await advanceFrames(page, 700);
+    const track = await readTrack(page);
+    return track.y0 - track.minY;
+  } finally {
+    await page.keyboard.up('Space');
+    if (dir) await page.keyboard.up(dir);
+    await page.evaluate(() => (window as Win).__DECODIFY__.loop.wake());
+  }
 }
 
 /* ------------------------------------------------------------ movement */
@@ -153,11 +196,31 @@ test.describe('movement regression', () => {
     await startLevel(page, '1-3');
     await place(page, 100, 339);
     await waitGrounded(page);
-    await startTrack(page);
-    await hold(page, ['ArrowRight'], 900);
-    const track = await readTrack(page);
+    const track = await trackFlatRun(page, 900);
     expect(track.maxX).toBeGreaterThan(300); // ~240px expected from x=100
     expect(track.maxY - track.minY).toBeLessThan(3);
+  });
+
+  test('rendering at 12 Hz advances the same flat-ground distance as 60 Hz', async ({ page }) => {
+    await startLevel(page, '1-3');
+    const [fast, slow] = await page.evaluate(() => {
+      const game = (window as Win).__DECODIFY__;
+      const scene = game.scene.getScene('Game');
+      const key = (type: string) => window.dispatchEvent(new KeyboardEvent(type, { code: 'ArrowRight' }));
+      const frame = (ms: number) => game.step(game.loop.now += ms, ms);
+      const run = (hz: number) => {
+        scene.player.body.reset(100, 339);
+        for (let i = 0; i < 10; i++) frame(1000 / 60);
+        key('keydown');
+        for (let i = 0; i < hz; i++) frame(1000 / hz);
+        key('keyup');
+        return scene.player.x;
+      };
+      game.loop.sleep();
+      try { return [run(60), run(12)]; } finally { game.loop.wake(); }
+    });
+    expect(fast).toBeGreaterThan(300);
+    expect(Math.abs(slow - fast)).toBeLessThan(1);
   });
 
   test('crossing a powered bridge flush with the floor has no hop or bump', async ({ page }) => {
@@ -166,9 +229,7 @@ test.describe('movement regression', () => {
     await waitGrounded(page);
     await page.keyboard.press('KeyE');
     await page.waitForTimeout(150);
-    await startTrack(page);
-    await hold(page, ['ArrowRight'], 1100);
-    const track = await readTrack(page);
+    const track = await trackFlatRun(page, 1100);
     expect(track.maxX).toBeGreaterThan(560);
     expect(track.maxY - track.minY).toBeLessThan(3);
   });
@@ -285,12 +346,25 @@ test.describe('moving platforms', () => {
     await startLevel(page, '1-4');
     await rideCheck(page);
 
-    await page.waitForFunction(
-      () => (window as Win).__DECODIFY__.scene.getScene('Game').groups.platforms.getChildren()[0].x >= 1925,
-      null,
-      { timeout: 10_000 },
-    );
-    await hold(page, ['ArrowRight'], 450);
+    // The ride check above exercises carrying through live motion. Start the
+    // transfer at a known outbound phase, before the platform can turn back.
+    await page.evaluate(() => {
+      const game = (window as Win).__DECODIFY__;
+      game.loop.sleep();
+      const scene = game.scene.getScene('Game');
+      const platform = scene.groups.platforms.getChildren()[0];
+      scene.tweens.getTweensOf(platform)[0].seek(2600);
+      platform.body.reset(platform.x, platform.y);
+      scene.player.body.reset(platform.x, platform.body.top - 14);
+    });
+    try {
+      await advanceFrames(page, 100);
+      await page.keyboard.down('ArrowRight');
+      await advanceFrames(page, 450);
+    } finally {
+      await page.keyboard.up('ArrowRight');
+      await page.evaluate(() => (window as Win).__DECODIFY__.loop.wake());
+    }
     await waitGrounded(page);
     const state = await playerState(page);
     expect(state.x).toBeGreaterThan(1990); // on the far block (starts x=1984)

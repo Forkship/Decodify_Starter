@@ -10,6 +10,12 @@ import type { GameScene } from '@/scenes/GameScene';
 import type { Goal } from '@/entities/Goal';
 import type { LevelDef, TileKind } from '@/types';
 
+export interface SurfaceTextures {
+  top: string;
+  fill: string;
+  oneWay: string;
+}
+
 /**
  * Turns a level definition into a playable world.
  *
@@ -39,6 +45,11 @@ export class LevelManager {
   constructor(
     private scene: GameScene,
     private def: LevelDef,
+    private surfaces: SurfaceTextures = {
+      top: TEX.tileGrass,
+      fill: TEX.tileDirt,
+      oneWay: TEX.tileOneway,
+    },
   ) {
     this.tileSize = def.tileSize ?? GAME.TILE_SIZE;
     this.widthTiles = levelWidth(def);
@@ -91,12 +102,12 @@ export class LevelManager {
             this.solidGrid.add(`${x},${y}`);
             const exposedTop = this.kindAt(x, y - 1) !== 'solid';
             this.scene.add
-              .image(px, py, exposedTop ? TEX.tileGrass : TEX.tileDirt)
+              .image(px, py, exposedTop ? this.surfaces.top : this.surfaces.fill)
               .setDepth(DEPTH.tiles);
             break;
           }
           case 'oneway':
-            this.scene.add.image(px, py, TEX.tileOneway).setDepth(DEPTH.oneway);
+            this.scene.add.image(px, py, this.surfaces.oneWay).setDepth(DEPTH.oneway);
             break;
           case 'spike':
             this.spawned.push(new Spikes(this.scene, px, py));

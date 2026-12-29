@@ -30,7 +30,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 async function startLevel(page: Page, id: string): Promise<void> {
-  await page.goto('/');
+  await page.goto('/?regression=physics');
   await page.waitForFunction(() => Boolean((window as Win).__DECODIFY__?.isBooted));
   await page.waitForFunction(() => (window as Win).__DECODIFY__.scene.isActive('Title'));
   await page.evaluate((levelId) => {
@@ -45,7 +45,8 @@ async function waitForLevel(page: Page, id: string): Promise<void> {
   await page.waitForFunction((levelId) => {
     const game = (window as Win).__DECODIFY__;
     const scene = game.scene.getScene('Game');
-    return game.scene.isActive('Game') && scene?.levelDef?.id === levelId && scene.player;
+    return game.scene.isActive('Game') && scene?.levelDef?.id === levelId && scene.player
+      && game.scene.isActive('Hud') && game.scene.getScene('Hud').levelId === levelId;
   }, id);
   await page.waitForTimeout(250);
 }
@@ -101,8 +102,7 @@ test('E with no relay in reach explains itself; in reach it energizes the channe
     scene.player.setPosition(60, 200);
   });
   await page.keyboard.press('e');
-  await page.waitForTimeout(400);
-  expect(await toastText(page)).toContain('No relay in range');
+  await expect.poll(() => toastText(page)).toContain('No relay in range');
 
   const bridgeOn = await page.evaluate(async () => {
     const scene = (window as Win).__DECODIFY__.scene.getScene('Game');
@@ -112,8 +112,7 @@ test('E with no relay in reach explains itself; in reach it energizes the channe
     return relay.channel as string;
   });
   await page.keyboard.press('e');
-  await page.waitForTimeout(400);
-  expect(await toastText(page)).toContain(`Channel ${bridgeOn} energized`);
+  await expect.poll(() => toastText(page)).toContain(`Channel ${bridgeOn} energized`);
 });
 
 test('reduced effects removes particles; full effects shows them', async ({ page }) => {
@@ -173,6 +172,7 @@ test('HUD text stays inside the viewport, including a long toast', async ({ page
 });
 
 test('repeated restarts, pauses and menu trips leave no handlers, scenes or errors', async ({ page }) => {
+  test.setTimeout(90_000); // Allow slow Chromium command delivery across repeated scene restarts.
   await startLevel(page, '1-3');
   const baseline = await keyCount(page);
 

@@ -1,11 +1,12 @@
 {
-  "name": "decodify-starter",
+  "name": "journey-of-mimo-tuktuki-khadok",
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "Decodify: a playable, hackable 2D platformer starter kit for the Decode December Online Preliminary Hackathon.",
+  "description": "Journey of Mimo Tuktuki Khadok - a Bangla-first cat adventure.",
   "scripts": {
     "dev": "vite",
+    "local": "node scripts/start-local.mjs",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",

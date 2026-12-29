@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { LIMITS, handleHint, isFreeModel, resetHintState, type HintDeps } from '../../server/hintHandler';
+import { LIMITS, handleHint, isFreeModel, resetHintState, type HintDeps } from '~fixtures/server/hintHandler';
 
 const body = {
   levelId: '1-3',
@@ -31,7 +31,7 @@ function setup(reply: unknown, opts: { status?: number; env?: HintDeps['env']; t
 const chat = (content: unknown) => ({ choices: [{ message: { content } }] });
 
 function post(payload: unknown, headers: Record<string, string> = {}): Request {
-  return new Request('https://decodify.example/api/hint', {
+  return new Request('https://decodify.example/~fixtures/api/hint', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...headers },
     body: typeof payload === 'string' ? payload : JSON.stringify(payload),
@@ -40,7 +40,7 @@ function post(payload: unknown, headers: Record<string, string> = {}): Request {
 
 beforeEach(resetHintState);
 
-describe('POST /api/hint', () => {
+describe('POST /~fixtures/api/hint', () => {
   it('falls back (503) with no key configured and never calls the provider', async () => {
     const { deps, calls } = setup(chat('x'), { env: {} });
     const res = await handleHint(post(body), deps);
@@ -105,7 +105,7 @@ describe('POST /api/hint', () => {
 
   it('validates the request: method, size, JSON, level, section, origin', async () => {
     const { deps, calls } = setup(chat('{"strategy":"cross-pulse"}'));
-    const get = new Request('https://decodify.example/api/hint');
+    const get = new Request('https://decodify.example/~fixtures/api/hint');
     expect((await handleHint(get, deps)).status).toBe(405);
     expect((await handleHint(post('{not json'), deps)).status).toBe(400);
     expect((await handleHint(post({ ...body, levelId: '8-8' }), deps)).status).toBe(400);

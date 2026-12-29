@@ -1,5 +1,5 @@
 import { expect, test, type Page, type Route } from '@playwright/test';
-import { GUIDE_SECTIONS } from '../../src/guide/sections';
+import { GUIDE_SECTIONS } from '~fixtures/guide/sections';
 
 /**
  * Signal Guide in the real game. The provider is MOCKED here with page.route:
@@ -20,7 +20,7 @@ test.beforeEach(({ page }) => {
 });
 
 async function startLevel(page: Page, id: string): Promise<void> {
-  await page.goto('/');
+  await page.goto('/?regression=physics');
   await page.waitForFunction(() => Boolean((window as Win).__DECODIFY__?.isBooted));
   await page.waitForFunction(() => (window as Win).__DECODIFY__.scene.isActive('Title'));
   await page.evaluate((levelId) => {
@@ -51,16 +51,17 @@ const placeTile = (page: Page, tx: number, ty: number) =>
     [tx, ty],
   );
 
-type Mock = (body: any) => { status?: number; json?: unknown; delayMs?: number } | 'abort';
+type Mock = (body: any) => { status?: number; json?: unknown; delayMs?: number; respondAfter?: Promise<void> } | 'abort';
 
 async function mockHint(page: Page, handler: Mock): Promise<{ bodies: any[] }> {
   const seen = { bodies: [] as any[] };
-  await page.route('**/api/hint', async (route: Route) => {
+  await page.route('**/~fixtures/api/hint', async (route: Route) => {
     const body = route.request().postDataJSON();
     seen.bodies.push(body);
     const out = handler(body);
     if (out === 'abort') return route.abort();
     if (out.delayMs) await new Promise((r) => setTimeout(r, out.delayMs));
+    await out.respondAfter;
     return route.fulfill({
       status: out.status ?? 200,
       contentType: 'application/json',
@@ -71,15 +72,20 @@ async function mockHint(page: Page, handler: Mock): Promise<{ bodies: any[] }> {
 }
 
 test('H shows the authored Guide hint at once, then the model-selected AI Guide hint', async ({ page }) => {
+  let sendReply!: () => void;
+  const respondAfter = new Promise<void>((resolve) => { sendReply = resolve; });
   const seen = await mockHint(page, (body) => ({
     json: { ok: true, strategy: body.state.nearRelay ? 'cross-now' : 'press-e' },
-    delayMs: 250,
+    respondAfter,
   }));
   await startLevel(page, '1-3');
 
-  await page.keyboard.press('h');
-  await page.waitForTimeout(60);
-  expect(await toast(page)).toBe(`Guide: ${textOf('1-3', 'first-trench', 'press-e')}`);
+  try {
+    await page.keyboard.press('h');
+    expect(await toast(page)).toBe(`Guide: ${textOf('1-3', 'first-trench', 'press-e')}`);
+  } finally {
+    sendReply();
+  }
 
   await expect.poll(() => toast(page)).toBe(`AI Guide: ${textOf('1-3', 'first-trench', 'press-e')}`);
   expect(seen.bodies).toHaveLength(1);
@@ -102,7 +108,7 @@ test('the chosen hint follows the player state (near a relay vs not)', async ({ 
 });
 
 test('keyless / missing endpoint: the authored hint stays and gameplay continues', async ({ page }) => {
-  // No mock at all: the preview server has no /api/hint, exactly like a keyless build.
+  // No mock at all: the preview server has no /~fixtures/api/hint, exactly like a keyless build.
   await startLevel(page, '1-3');
   await page.keyboard.press('h');
   await page.waitForTimeout(800);
@@ -117,7 +123,7 @@ test('keyless / missing endpoint: the authored hint stays and gameplay continues
   expect(errors).toEqual([]);
 });
 
-test('blocked /api/hint (network error) keeps the authored hint', async ({ page }) => {
+test('blocked /~fixtures/api/hint (network error) keeps the authored hint', async ({ page }) => {
   await mockHint(page, () => 'abort');
   await startLevel(page, '1-4');
   await page.keyboard.press('h');

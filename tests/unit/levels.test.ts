@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { WORLDS, allLevels, getLevel, nextLevel } from '@/levels/worlds';
+import { WORLDS, allLevels, getLevel, nextLevel } from '~fixtures/worlds';
 import { validateLevel } from '@/utils/validateLevel';
 
 /**
@@ -9,12 +9,12 @@ import { validateLevel } from '@/utils/validateLevel';
  * every `type` used by any level must have a registerEntity('<type>', ...).
  */
 const registered = new Set(
-  [...readFileSync('src/content/index.ts', 'utf8').matchAll(/registerEntity\(\s*'([^']+)'/g)].map(
+  [...readFileSync('tests/harness/content.ts', 'utf8').matchAll(/registerEntity\(\s*'([^']+)'/g)].map(
     (match) => match[1],
   ),
 );
 
-describe('shipped levels', () => {
+describe('shared-physics fixture levels (excluded from the shipped game)', () => {
   it('are all structurally valid with no warnings', () => {
     for (const level of allLevels()) {
       const { errors, warnings } = validateLevel(level, level.id);

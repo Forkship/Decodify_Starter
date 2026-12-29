@@ -7,20 +7,25 @@ import { GAME } from '@/config/game';
 import '@/systems/Audio';
 import { TUNING } from '@/config/physics';
 import { BootScene, PreloadScene, TitleScene } from '@/scenes/BootScene';
-import { GameScene } from '@/scenes/GameScene';
-import { HudScene } from '@/scenes/HudScene';
-import { LevelSelectScene } from '@/scenes/LevelSelectScene';
-import { PauseScene } from '@/scenes/PauseScene';
-import { ResultScene } from '@/scenes/ResultScene';
+const sceneList: Phaser.Types.Scenes.SceneType[] = [BootScene, PreloadScene, TitleScene];
+if (import.meta.env.MODE === 'e2e' && new URLSearchParams(location.search).get('regression') === 'physics') {
+  const { fixtureScenes } = await import('../tests/harness/install');
+  sceneList.splice(2, 1, ...fixtureScenes);
+}
+
+const useCanvas = new URLSearchParams(window.location.search).get('renderer') === 'canvas';
 
 const config: Phaser.Types.Core.GameConfig = {
-  type: Phaser.AUTO,
+  type: useCanvas ? Phaser.CANVAS : Phaser.AUTO,
+  // Use elapsed time. Phaser's default smoothing substitutes a guessed delta for long frames.
+  fps: { smoothStep: false },
   parent: 'game',
   width: GAME.WIDTH,
   height: GAME.HEIGHT,
   backgroundColor: '#0d1117',
-  pixelArt: true,
-  roundPixels: true,
+  pixelArt: false,
+  antialias: true,
+  roundPixels: false,
   scale: {
     mode: Phaser.Scale.FIT,
     autoCenter: Phaser.Scale.CENTER_BOTH,
@@ -28,21 +33,13 @@ const config: Phaser.Types.Core.GameConfig = {
   physics: {
     default: 'arcade',
     arcade: {
+      fps: GAME.FPS,
       gravity: { x: 0, y: TUNING.gravity },
       // Flip this to true to see every collision body. Very useful.
       debug: false,
     },
   },
-  scene: [
-    BootScene,
-    PreloadScene,
-    TitleScene,
-    LevelSelectScene,
-    GameScene,
-    HudScene,
-    PauseScene,
-    ResultScene,
-  ],
+  scene: sceneList,
 };
 
 const game = new Phaser.Game(config);

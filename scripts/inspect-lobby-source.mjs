@@ -1,0 +1,3 @@
+import {chromium} from '@playwright/test';
+import fs from 'node:fs/promises';
+const browser=await chromium.launch();try{const page=await browser.newPage({viewport:{width:400,height:448}});const bytes=await fs.readFile('src/khadok/art/lobby-edition-hd.webp');await page.setContent('<style>body{margin:0}img{position:absolute;left:0;top:-1000px;width:4344px;height:1448px;max-width:none}</style><img src="data:image/webp;base64,'+bytes.toString('base64')+'">');await page.locator('img').evaluate(x=>x.decode());await page.screenshot({path:'docs/khadok/chapter-two-production-qa/source-planter-detail.png'});}finally{await browser.close();}

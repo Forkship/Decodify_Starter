@@ -43,6 +43,7 @@ class InputManager {
 
   private onBlur = (): void => {
     this.held.clear();
+    this.jumpQueued = false;
     this.touch.left = this.touch.right = this.touch.jump = false;
   };
 
@@ -82,6 +83,11 @@ class InputManager {
   /** Drop transient state between levels so a held key does not leak. */
   clearTransient(): void {
     this.jumpQueued = false;
+  }
+
+  /** Scene handoff only: release a source scene's held inputs without removing listeners. */
+  releaseAll(): void {
+    this.onBlur();
   }
 
   destroy(): void {

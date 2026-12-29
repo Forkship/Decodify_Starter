@@ -22,7 +22,10 @@ export type Sfx =
   | 'deny'
   | 'death'
   | 'win'
-  | 'ui';
+  | 'ui'
+  | 'street-open'
+  | 'street-beat'
+  | 'echo-meow';
 
 interface Note {
   /** Start frequency, Hz. */
@@ -64,6 +67,20 @@ const SFX: Record<Sfx, Note[]> = {
     { f: 1047, d: 0.3, at: 0.36, type: 'sine', v: 0.6 },
   ],
   ui: [{ f: 600, d: 0.04, type: 'square', v: 0.2 }],
+  'street-open': [
+    { f: 293.66, d: 0.55, type: 'sine', v: 0.3 },
+    { f: 440, d: 0.7, at: 0.18, type: 'triangle', v: 0.13 },
+    { f: 587.33, d: 0.85, at: 0.42, type: 'sine', v: 0.2 },
+  ],
+  'street-beat': [
+    { f: 255, to: 84, d: 0.13, type: 'triangle', v: 0.58 },
+    { f: 965, to: 350, d: 0.055, type: 'sine', v: 0.18 },
+  ],
+  'echo-meow': [
+    { f: 520, to: 720, d: 0.15, type: 'triangle', v: 0.35 },
+    { f: 680, to: 355, at: 0.12, d: 0.27, type: 'sine', v: 0.45 },
+    { f: 415, to: 290, at: 0.31, d: 0.38, type: 'sine', v: 0.12 },
+  ],
 };
 
 const MASTER = 0.18;
@@ -75,6 +92,7 @@ class AudioEngine {
   private master: GainNode | null = null;
   private failed = false;
   private last = new Map<Sfx, number>();
+  private volume = 1;
 
   constructor() {
     if (typeof window === 'undefined') return;
@@ -85,6 +103,15 @@ class AudioEngine {
   /** True once a context exists and is running. */
   get ready(): boolean {
     return this.ctx?.state === 'running';
+  }
+
+  get activeContext(): AudioContext | undefined {
+    return this.ctx?.state === 'running' ? this.ctx : undefined;
+  }
+
+  setVolume(volume: number): void {
+    this.volume = Math.min(1, Math.max(0, volume));
+    if (this.master) this.master.gain.value = MASTER * this.volume;
   }
 
   play(name: Sfx): void {
@@ -138,7 +165,7 @@ class AudioEngine {
         }
         this.ctx = new Ctor();
         this.master = this.ctx.createGain();
-        this.master.gain.value = MASTER;
+        this.master.gain.value = MASTER * this.volume;
         this.master.connect(this.ctx.destination);
       }
       if (this.ctx.state === 'suspended') void this.ctx.resume().catch(() => undefined);
