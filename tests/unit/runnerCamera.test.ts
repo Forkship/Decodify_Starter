@@ -62,12 +62,12 @@ describe('elevated chase camera', () => {
       }
     });
   }
-  it('covers the existing 24 second checkpoint timeline with fifteen short authored shots', () => {
-    expect(cinemaShots).toHaveLength(15);
+  it('covers the existing 24 second checkpoint timeline with twelve edited story beats', () => {
+    expect(cinemaShots).toHaveLength(12);
     expect(cinemaShots[0].at).toBe(0);
     expect(cinemaShots.at(-1)?.end).toBe(24000);
     cinemaShots.forEach((s, i) => {
-      expect(s.end - s.at).toBeLessThanOrEqual(2200);
+      expect(s.end - s.at).toBeLessThanOrEqual(2500);
       expect(cinemaShot(s.at).id).toBe(s.id);
       if (i) expect(s.at).toBe(cinemaShots[i - 1].end);
     });

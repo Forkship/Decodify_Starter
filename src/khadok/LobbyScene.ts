@@ -1,3 +1,4 @@
+import { sceneHandoff, reloadChapter } from './sceneHandoff';
 import Phaser from 'phaser';
 import { catPose } from './catPose';
 import { ProximityDialogue } from './proximity';
@@ -8,7 +9,7 @@ import { input } from '@/systems/InputManager';
 import { settings } from '@/systems/Settings';
 import { LOBBY_SCENE, secondChapter } from './campaign';
 import { STAIR_SCENE } from './stairCourse';
-import {ThreeHearts} from './campaignStats';
+import { ThreeHearts } from './campaignStats';
 import { chapterOneCast as castAssets } from './castAssets';
 import { t, language } from './localization';
 import { khadokProgress } from './progress';
@@ -83,7 +84,7 @@ const parcels = [
 ] as const;
 
 export class LobbyScene extends GameScene {
-  private health=new ThreeHearts();
+  private health = new ThreeHearts();
   private ui!: StreetOverlay;
   private streetAudio = new StreetAudio('lobby');
   private puzzles = new LobbyChallenges();
@@ -148,7 +149,9 @@ export class LobbyScene extends GameScene {
       this.saveCheckpoint();
     } else if (!khadokProgress.pounce) this.ui.say(t('pounceLocked'));
   }
-  private slide():void { /* The inspector does not grant Slide Punch. */ }
+  private slide(): void {
+    /* The inspector does not grant Slide Punch. */
+  }
 
   preload(): void {
     this.failedAssets = [];
@@ -227,7 +230,7 @@ export class LobbyScene extends GameScene {
     this.rewardPending = false;
     this.stairLoading = false;
     const checkpoint = readLobbyCheckpoint(lobbyStorage());
-    this.health=new ThreeHearts(checkpoint?.lives);
+    this.health = new ThreeHearts(checkpoint?.lives);
     const portalArrival =
       !checkpoint && (data.portalArrival === true || khadokProgress.pendingPortal);
     this.autosaveElapsed = 0;
@@ -289,7 +292,8 @@ export class LobbyScene extends GameScene {
       this.practiceBarrier = undefined;
       this.player.setPosition(2360, this.player.y);
     }
-    if (checkpoint?.position) this.player.body.reset(Math.max(90, checkpoint.position.x), checkpoint.position.y);
+    if (checkpoint?.position)
+      this.player.body.reset(Math.max(90, checkpoint.position.x), checkpoint.position.y);
     else if (portalArrival) this.player.body.reset(112, 432);
     this.lastSafePosition = { x: Math.round(this.player.x), y: Math.round(this.player.y) };
     this.ui = new StreetOverlay(
@@ -306,14 +310,14 @@ export class LobbyScene extends GameScene {
     this.ui.root.classList.add('khadok-lobby');
     this.ui.root.style.setProperty('--lobby-plate', `url(${chamber})`);
     this.ui.addPounce(() => this.pounce());
-    this.ui.addSlidePunch(()=>this.slide());
+    this.ui.addSlidePunch(() => this.slide());
     if (chapterPreferences().assisted || getDifficulty() === 'relaxed') this.ui.say(t('lobbyHint'));
     this.ui.updatePounce(khadokProgress.pounce, (this.player as KhadokPlayer).pounce.cooldownMs);
     this.bindControls();
     this.ui.updateLives(this.health.remaining);
     this.objective();
     this.showArrival(Boolean(checkpoint));
-    if(this.health.remaining===0)this.healthRecovery();
+    if (this.health.remaining === 0) this.healthRecovery();
     this.ui.root.dataset.lobbyOpening = 'true';
     // Establish the Chapter 2 resume point before acknowledging the atomic
     // completion/handoff intent. A reload during loading still targets Chapter 2.
@@ -357,7 +361,7 @@ export class LobbyScene extends GameScene {
     const pounce = (this.player as KhadokPlayer).pounce;
     if (oldCooldown > 0 && pounce.cooldownMs === 0) this.saveCheckpoint();
     this.ui.updatePounce(khadokProgress.pounce, pounce.cooldownMs);
-    this.ui.updateSlidePunch(false,0);
+    this.ui.updateSlidePunch(false, 0);
     if (!settings.reducedFx) this.lookAhead(delta);
     const walking = Math.abs(this.player.body.velocity.x) > 12;
     this.gaitDistance += Math.abs(this.player.x - previousX);
@@ -379,7 +383,7 @@ export class LobbyScene extends GameScene {
       .setFrame(frame)
       .setFlipX(this.player.flipX)
       .setScale(0.2);
-    if((this.player as KhadokPlayer).slide.active)this.cat.setFrame(9);
+    if ((this.player as KhadokPlayer).slide.active) this.cat.setFrame(9);
     this.shadow
       .setPosition(this.player.x, grounded ? this.player.y + 16 : floor)
       .setScale(grounded ? 1 : 0.65)
@@ -443,14 +447,18 @@ export class LobbyScene extends GameScene {
     ]);
     this.ui.setAmbientTarget(ambient);
     if (ambient && this.ui.canShowAmbient && this.proximity.canSpeak(ambient, time))
-      this.ui.sayAmbient(t(ambient === 'keeper' ? 'lobbyAmbient' : 'iftiAmbient'), ambient, portraits[ambient as 'keeper' | 'ifti'][0]);
+      this.ui.sayAmbient(
+        t(ambient === 'keeper' ? 'lobbyAmbient' : 'iftiAmbient'),
+        ambient,
+        portraits[ambient as 'keeper' | 'ifti'][0],
+      );
   }
 
   private bindControls(): void {
     const keyboard = this.input.keyboard;
     const actions = {
       E: () => this.interact(),
-      F:()=>this.slide(),
+      F: () => this.slide(),
       Q: () => this.echo(),
       H: () => this.hint(),
       ESC: () => this.escapePanel(),
@@ -483,13 +491,14 @@ export class LobbyScene extends GameScene {
     const view = this.add
       .text(x, y, text, {
         fontFamily: language === 'bn' ? 'Noto Sans Bengali' : 'system-ui',
-        fontSize: '15px',
+        fontSize: '45px',
         color: '#fff1d2',
         backgroundColor: '#263b31',
-        padding: { x: 7, y: 4 },
-        resolution: 3,
+        padding: { x: 21, y: 12 },
+        resolution: 1,
       })
       .setOrigin(0.5)
+      .setScale(1 / 3)
       .setDepth(DEPTH.npcs + 1);
     if (key) this.localizedSigns.push({ view, key });
   }
@@ -537,7 +546,8 @@ export class LobbyScene extends GameScene {
         .setOrigin(0.5, 1)
         .setDisplaySize(108, 55)
         .setDepth(DEPTH.tiles);
-      this.sign(['◆', '●', '✦'][index], parcel.shelf, floor - 31);
+      this.add.ellipse(parcel.shelf, floor + 2, 122, 12, 0x30251b, 0.22).setDepth(DEPTH.tiles - 1);
+      this.sign(['◆', '●', '✦'][index], parcel.shelf, floor - 18);
       this.targets.push({
         x: parcel.shelf,
         label: () => t('shelveParcel', { label: t(parcel.label) }),
@@ -552,8 +562,15 @@ export class LobbyScene extends GameScene {
       .setDepth(DEPTH.items);
     this.physics.add.existing(this.practiceBarrier, true);
     this.level.solids.add(this.practiceBarrier);
-    this.targets.push({x:2860,label:()=>t('stairsNext'),run:()=>{if(this.practice)this.finishPractice();else this.ui.say(t('inspectWait'))}});
-    this.sign(t('stairsNext'),2860,floor-100,'stairsNext');
+    this.targets.push({
+      x: 2860,
+      label: () => t('stairsNext'),
+      run: () => {
+        if (this.practice) this.finishPractice();
+        else this.ui.say(t('inspectWait'));
+      },
+    });
+    this.sign(t('stairsNext'), 2860, floor - 100, 'stairsNext');
     this.sign(t('practiceSign'), 2640, floor - 115, 'practiceSign');
     practicePoints.forEach((x, index) => {
       this.add.ellipse(x, floor - 1, 105, 8, 0x393e28, 0.3).setDepth(DEPTH.tiles);
@@ -587,16 +604,17 @@ export class LobbyScene extends GameScene {
 
   private buildBonusRoute(): void {
     bonusLedges.forEach(({ x, y }, index) => {
-      const support = this.add.graphics().setDepth(DEPTH.tiles);
-      support.lineStyle(5, 0x675b43).lineBetween(x - 45, y + 10, x - 45, y + 48);
-      support.lineBetween(x - 45, y + 48, x - 14, y + 10);
-      support.lineBetween(x + 45, y + 10, x + 45, y + 48);
-      support.lineBetween(x + 45, y + 48, x + 14, y + 10);
-      this.add
-        .image(x, y, texture('shelf'))
-        .setDisplaySize(124, 42)
-        .setOrigin(0.5, 0)
-        .setDepth(DEPTH.oneway);
+      const support = this.add.graphics().setDepth(DEPTH.oneway);
+      // Slim wall-mounted timber ledge, not another open parcel crate.
+      support.fillStyle(0x241b14, 0.22).fillEllipse(x, y + 18, 136, 12);
+      support.fillStyle(0x584332).fillRect(x - 64, y, 128, 11);
+      support.fillStyle(0xc29a62).fillRect(x - 64, y, 128, 3);
+      support.lineStyle(1, 0xe9c58a, 0.55).lineBetween(x - 59, y + 4, x + 59, y + 4);
+      for (const side of [-1, 1]) {
+        support.lineStyle(4, 0x463d31).lineBetween(x + side * 47, y + 11, x + side * 47, y + 39);
+        support.lineBetween(x + side * 47, y + 39, x + side * 17, y + 11);
+        support.fillStyle(0xe2bd7a).fillCircle(x + side * 47, y + 14, 1.5);
+      }
       const ledge = this.add.rectangle(x, y + 4, 124, 8, 0, 0);
       this.physics.add.existing(ledge, true);
       const body = ledge.body as Phaser.Physics.Arcade.StaticBody;
@@ -645,8 +663,9 @@ export class LobbyScene extends GameScene {
   private nearest(): Target | undefined {
     const reach = getDifficulty() === 'relaxed' || chapterPreferences().assisted ? 84 : 72;
     if (this.player.y < floor - 66) return undefined;
-    return this.targets.filter(point => Math.abs(this.player.x - point.x) <= reach)
-      .sort((a,b) => Math.abs(this.player.x-a.x)-Math.abs(this.player.x-b.x))[0];
+    return this.targets
+      .filter((point) => Math.abs(this.player.x - point.x) <= reach)
+      .sort((a, b) => Math.abs(this.player.x - a.x) - Math.abs(this.player.x - b.x))[0];
   }
 
   private interact(): void {
@@ -679,21 +698,19 @@ export class LobbyScene extends GameScene {
       );
       return;
     }
-    this.ui.showPanel(
-      t('keeper'),
-      [t('hopscotchIntro')],
-      [],
-      { portrait: portraits.keeper[step === 0 ? 0 : 1], content: lobbyHopscotch(step, (answer) => {
-          if (!this.puzzles.answerForm(answer)) {
-            this.wrongAnswer(() => this.intake(), 'formHint');
-            return;
-          }
-          this.paperwork = this.puzzles.formStep === 2;
-          this.streetAudio.interaction('ring');
-          this.saveCheckpoint();
-          this.intake();
-        }) },
-    );
+    this.ui.showPanel(t('keeper'), [t('hopscotchIntro')], [], {
+      portrait: portraits.keeper[step === 0 ? 0 : 1],
+      content: lobbyHopscotch(step, (answer) => {
+        if (!this.puzzles.answerForm(answer)) {
+          this.wrongAnswer(() => this.intake(), 'formHint');
+          return;
+        }
+        this.paperwork = this.puzzles.formStep === 2;
+        this.streetAudio.interaction('ring');
+        this.saveCheckpoint();
+        this.intake();
+      }),
+    });
   }
 
   private wrongAnswer(
@@ -732,10 +749,10 @@ export class LobbyScene extends GameScene {
       t('chapterTwo'),
       [t(resumed ? 'lobbyResume' : 'lobbyIntro'), t('lobbyOpeningThought')],
       [
-        {label: t('lobbyStart'), run: () => this.closePanel()},
-        {label: t('lobbyReplayIntro'), run: () => this.opening(0)},
+        { label: t('lobbyStart'), run: () => this.closePanel() },
+        { label: t('lobbyReplayIntro'), run: () => this.opening(0) },
       ],
-      {portrait: keeperWelcome},
+      { portrait: keeperWelcome },
     );
   }
 
@@ -815,13 +832,25 @@ export class LobbyScene extends GameScene {
       this.objective();
       const source = this.packageArt[index];
       this.carriedArt.setPosition(source.x, source.y).setScale(1);
-      this.animateParcel(this.player.x + 18 * this.player.direction, this.player.y + 11, 0.48, () => {}, true);
+      this.animateParcel(
+        this.player.x + 18 * this.player.direction,
+        this.player.y + 11,
+        0.48,
+        () => {},
+        true,
+      );
     } else {
       this.carriedArt.setPosition(this.player.x + 18 * this.player.direction, this.player.y + 11);
     }
   }
 
-  private animateParcel(x: number, y: number, scale: number, finish: () => void, follow = false): void {
+  private animateParcel(
+    x: number,
+    y: number,
+    scale: number,
+    finish: () => void,
+    follow = false,
+  ): void {
     const art = this.carriedArt;
     if (!art) return;
     this.cat.setFrame(9);
@@ -832,20 +861,37 @@ export class LobbyScene extends GameScene {
       if (settled) return;
       settled = true;
       this.tweens.killTweensOf(start);
-      art.setPosition(follow ? this.player.x + 18 * this.player.direction : x,
-        follow ? this.player.y + 11 : y).setScale(scale);
+      art
+        .setPosition(
+          follow ? this.player.x + 18 * this.player.direction : x,
+          follow ? this.player.y + 11 : y,
+        )
+        .setScale(scale);
       this.settleParcel = undefined;
       finish();
       this.cat.setFrame(0);
     };
     this.settleParcel = complete;
     if (settings.reducedFx) complete();
-    else this.tweens.add({ targets: start, progress: 1,
-      duration: 320, ease: 'Sine.easeInOut', onComplete: complete,
-      onUpdate: () => art.setPosition(
-        Phaser.Math.Linear(start.x, follow ? this.player.x + 18 * this.player.direction : x, start.progress),
-        Phaser.Math.Linear(start.y, follow ? this.player.y + 11 : y, start.progress),
-      ).setScale(Phaser.Math.Linear(start.scale, scale, start.progress)) });
+    else
+      this.tweens.add({
+        targets: start,
+        progress: 1,
+        duration: 320,
+        ease: 'Sine.easeInOut',
+        onComplete: complete,
+        onUpdate: () =>
+          art
+            .setPosition(
+              Phaser.Math.Linear(
+                start.x,
+                follow ? this.player.x + 18 * this.player.direction : x,
+                start.progress,
+              ),
+              Phaser.Math.Linear(start.y, follow ? this.player.y + 11 : y, start.progress),
+            )
+            .setScale(Phaser.Math.Linear(start.scale, scale, start.progress)),
+      });
   }
 
   private deliver(index: number): void {
@@ -960,7 +1006,10 @@ export class LobbyScene extends GameScene {
                 ]
               : [],
           ),
-        { portrait: portraits.ifti[round === 0 ? 0 : 1], content: lobbyChallengeView('ledger', round) },
+        {
+          portrait: portraits.ifti[round === 0 ? 0 : 1],
+          content: lobbyChallengeView('ledger', round),
+        },
       );
       return;
     }
@@ -1029,7 +1078,7 @@ export class LobbyScene extends GameScene {
         t('stairsReady'),
       ],
       [
-        { label:t('stairsNext'),run:()=>void this.enterStairs() },
+        { label: t('stairsNext'), run: () => void this.enterStairs() },
         { label: t('back'), run: () => this.scene.start(SCENES.TITLE) },
         {
           label: t('practiceAgain'),
@@ -1049,19 +1098,31 @@ export class LobbyScene extends GameScene {
 
   private stairLoading = false;
   private async enterStairs(): Promise<void> {
-    if(this.stairLoading)return;
-    this.stairLoading=true;
+    if (this.stairLoading) return;
+    this.stairLoading = true;
     khadokProgress.beginStairs();
     input.releaseAll();
-    this.ui.showPanel(t('chapterThree'),[t('stairsTransition')],[]);
-    try{
-      const [{StairScene}]=await Promise.all([import('./StairScene'),new Promise(resolve=>this.time.delayedCall(settings.reducedFx?0:600,resolve))]);
-      if(!this.scene.isActive())return;
-      if(!this.scene.manager.keys[STAIR_SCENE])this.scene.manager.add(STAIR_SCENE,StairScene);
-      this.scene.start(STAIR_SCENE,{portalArrival:true});
-    }catch{
-      this.stairLoading=false;
-      if(this.scene.isActive())this.ui.showPanel(t('loadError'),[],[{label:t('retry'),run:()=>void this.enterStairs()},{label:t('back'),run:()=>this.showEnding()}]);
+    this.ui.showPanel(t('chapterThree'), [t('stairsTransition')], []);
+    try {
+      const [{ StairScene }] = await Promise.all([
+        import('./StairScene'),
+        new Promise((resolve) => this.time.delayedCall(settings.reducedFx ? 0 : 600, resolve)),
+      ]);
+      if (!this.scene.isActive()) return;
+      if (!this.scene.manager.keys[STAIR_SCENE]) this.scene.manager.add(STAIR_SCENE, StairScene);
+      sceneHandoff(this, STAIR_SCENE, t('chapterThree'));
+      this.scene.start(STAIR_SCENE, { portalArrival: true });
+    } catch {
+      this.stairLoading = false;
+      if (this.scene.isActive())
+        this.ui.showPanel(
+          t('loadError'),
+          [],
+          [
+            { label: t('retry'), run: () => reloadChapter('KhadokStairs') },
+            { label: t('back'), run: () => this.showEnding() },
+          ],
+        );
     }
   }
 
@@ -1079,7 +1140,12 @@ export class LobbyScene extends GameScene {
     else if (!this.paperwork) this.ui.updateObjective(t('lobbyPaperwork'));
     else if (!this.opened) this.ui.updateObjective(t('lobbyBell'));
     else if (this.carried !== undefined)
-      this.ui.updateObjective(t('lobbyCarryToShelf', { label: t(parcels[this.carried].label), symbol: ['◆','●','✦'][this.carried] }));
+      this.ui.updateObjective(
+        t('lobbyCarryToShelf', {
+          label: t(parcels[this.carried].label),
+          symbol: ['◆', '●', '✦'][this.carried],
+        }),
+      );
     else if (this.sorted.size < parcels.length)
       this.ui.updateObjective(t('lobbySort', { count: this.sorted.size, total: parcels.length }));
     else this.ui.updateObjective(t('lobbyInspect'));
@@ -1091,7 +1157,10 @@ export class LobbyScene extends GameScene {
   }
 
   private closePanel(): void {
-    if(this.health.remaining===0){this.healthRecovery();return;}
+    if (this.health.remaining === 0) {
+      this.healthRecovery();
+      return;
+    }
     this.dialog = false;
     this.paused = false;
     this.activeModal = this.pausedModal = undefined;
@@ -1139,8 +1208,14 @@ export class LobbyScene extends GameScene {
   }
 
   private escapePanel(): void {
-    if(this.health.remaining===0&&this.ui.root.dataset.view!=='settings'){this.scene.start(SCENES.TITLE);return;}
-    if (this.settleParcel) { this.settleParcel(); return; }
+    if (this.health.remaining === 0 && this.ui.root.dataset.view !== 'settings') {
+      this.scene.start(SCENES.TITLE);
+      return;
+    }
+    if (this.settleParcel) {
+      this.settleParcel();
+      return;
+    }
     if (this.ui.root.dataset.view === 'settings') this.showPause();
     else if (this.paused) this.resumePanel();
     else if (this.completed) this.scene.start(SCENES.TITLE);
@@ -1162,13 +1237,25 @@ export class LobbyScene extends GameScene {
       ],
     );
   }
-  private healthRecovery():void{
-    this.beginModal(()=>this.healthRecovery());
-    this.ui.setExitAction(()=>this.scene.start(SCENES.TITLE));
-    this.ui.showPanel(t('bossGameOver'),[],[
-      {label:t('retryCheckpoint'),run:()=>{this.health.refill();this.ui.updateLives(3);this.saveCheckpoint();this.closePanel();}},
-      {label:t('menuReturn'),run:()=>this.scene.start(SCENES.TITLE)},
-    ]);
+  private healthRecovery(): void {
+    this.beginModal(() => this.healthRecovery());
+    this.ui.setExitAction(() => this.scene.start(SCENES.TITLE));
+    this.ui.showPanel(
+      t('bossGameOver'),
+      [],
+      [
+        {
+          label: t('retryCheckpoint'),
+          run: () => {
+            this.health.refill();
+            this.ui.updateLives(3);
+            this.saveCheckpoint();
+            this.closePanel();
+          },
+        },
+        { label: t('menuReturn'), run: () => this.scene.start(SCENES.TITLE) },
+      ],
+    );
   }
 
   private showSettings(): void {
@@ -1211,10 +1298,11 @@ export class LobbyScene extends GameScene {
       this.showSettings();
     });
     action(t('lobbyReset'), () => this.restartPuzzle());
-    if (!this.completed) action(t('hint'), () => {
-      this.closePanel();
-      this.hint();
-    });
+    if (!this.completed)
+      action(t('hint'), () => {
+        this.closePanel();
+        this.hint();
+      });
     if (this.practice && !this.completed) action(t('practiceSkip'), () => this.finishPractice());
     view.append(extras);
     this.ui.showPanel(
@@ -1240,7 +1328,7 @@ export class LobbyScene extends GameScene {
     return writeLobbyCheckpoint(lobbyStorage(), {
       version: 1,
       paperwork: this.paperwork,
-      lives:this.health.remaining,
+      lives: this.health.remaining,
       opened: this.opened,
       sorted: [...this.sorted],
       carried: this.carried,

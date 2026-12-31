@@ -1,3 +1,5 @@
+import { sceneHandoff } from './sceneHandoff';
+import { t } from './localization';
 import type Phaser from 'phaser';
 import { khadokProgress } from './progress';
 import { RUNNER_SCENE, freshRunner } from './runnerState';
@@ -12,6 +14,7 @@ export async function enterPartTwo(scene: Phaser.Scene, restart = false) {
   const { RunnerScene } = await import('./RunnerScene');
   if (!scene.scene.isActive()) return false;
   if (!scene.scene.manager.keys[RUNNER_SCENE]) scene.scene.manager.add(RUNNER_SCENE, RunnerScene);
+  sceneHandoff(scene, RUNNER_SCENE, t('partTwoPlay'));
   scene.scene.start(RUNNER_SCENE);
   return true;
 }

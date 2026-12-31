@@ -1,6 +1,12 @@
 import { test, expect, devices } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
-import { freshRunner, CHASE_MS, HELICOPTER, runnerRow } from '../../src/khadok/runnerState';
+import {
+  freshRunner,
+  CHASE_MS,
+  HELICOPTER,
+  runnerRow,
+  planeRows,
+} from '../../src/khadok/runnerState';
 const url =
   '/?' +
   (process.env.DECODIFY_E2E_CANVAS === '1'
@@ -499,12 +505,12 @@ test('midnight arrival, keyboard duel and saved shared ending', async ({ page })
 });
 
 test('paper plane boards both cats and restores the flight on Continue', async ({ page }) => {
-  const row = runnerRow(43, 44);
+  const row = runnerRow(43, planeRows(43)[0]);
   await open(page, {
     ...freshRunner(43),
     stage: 'chase',
     elapsed: row.at - 1300,
-    lastRow: 43,
+    lastRow: row.id - 1,
     lane: row.safe,
   });
   await expect.poll(async () => (await read(page)).takeoff).toBe(row.at);

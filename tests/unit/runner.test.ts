@@ -90,8 +90,9 @@ test('adapted abilities resolve only their marked hazards and jump/duck avoid re
         },
         unlocked,
       );
+      m.graceMs = 0;
       while (m.state.elapsed < row.at) {
-        if (defend && m.state.elapsed === row.at - 400) kind === 'box' ? m.jump() : m.duck();
+        if (defend && row.at - m.state.elapsed <= 400) kind === 'box' ? m.jump() : m.duck();
         m.step(20);
       }
       if (defend) expect(m.state.pressure).toBeLessThan(23);
@@ -358,18 +359,18 @@ test('helicopter is the only threat, shots hit marked lanes and never generate f
           elapsed: row.at - 2700,
           lastRow: id - 1,
           lane,
-          takeoff: runnerRow(45, 44).at,
         },
         unlocked,
       );
-      for (let tick = 0; tick < 135; tick++) m.step(20);
+      m.graceMs = 0;
+      while (m.state.elapsed < row.at) m.step(20);
       expect(m.state.pressure > 20).toBe(lane !== row.safe);
       expect(m.state.fish).toBe(0);
     }
   }
 });
 
-test('a defeat saves a playable harbour checkpoint and keeps plane, fish and lane', () => {
+test('a defeat saves a playable harbour checkpoint and keeps fish and lane while retiring an old long-flight save', () => {
   const model = new RunnerModel(
     {
       ...freshRunner(43),
@@ -386,7 +387,8 @@ test('a defeat saves a playable harbour checkpoint and keeps plane, fish and lan
   model.step(20);
   expect(model.failed).toBe(true);
   const cp = validateRunner(model.checkpoint())!;
-  expect(cp).toMatchObject({ elapsed: 150000, takeoff: 135900, pressure: 15, fish: 50, lane: -1 });
+  expect(cp).toMatchObject({ elapsed: 150000, pressure: 15, fish: 50, lane: -1 });
+  expect(cp.takeoff).toBeUndefined();
   expect(model.state.pressure).toBe(100);
   const restored = new RunnerModel(cp, unlocked);
   restored.lane(1);
@@ -489,4 +491,53 @@ test('holding back turns the dash into an evasive step with the same cooldown', 
   m.step(20);
   expect(f.cat).toBeLessThan(0.29);
   expect(f.cooldown.dash).toBeGreaterThan(0);
+});
+
+test('plane boost is brief, lands before the helicopter and returns to obstacle play without losing rewards', () => {
+  const row = runnerRow(73, planeRows(73)[0]);
+  const m = new RunnerModel(
+    {
+      ...freshRunner(73),
+      stage: 'chase',
+      elapsed: row.at - 20,
+      lastRow: row.id - 1,
+      lane: row.safe,
+      fish: 19,
+    },
+    unlocked,
+  );
+  m.step(20);
+  expect(m.state.takeoff).toBe(row.at);
+  const start = m.state.elapsed;
+  let flightTime = 0;
+  while (m.state.takeoff && flightTime < 10000) {
+    m.step(20);
+    flightTime += 20;
+  }
+  expect(m.state.takeoff).toBeUndefined();
+  expect(flightTime).toBeLessThan(6000);
+  expect(m.state.elapsed - start).toBeGreaterThan(17000);
+  expect(m.state.elapsed).toBeLessThan(HELICOPTER.start - 10000);
+  expect(m.state.fish).toBe(19);
+  expect(m.upcoming().some((r) => !r.helicopter && !r.gap && r.lanes.length > 0)).toBe(true);
+  expect(validateRunner(m.snapshot())).toBeDefined();
+});
+
+test('missing every plane still reaches the helicopter quickly and the midnight arena without another long road', () => {
+  const m = new RunnerModel({ ...freshRunner(24), stage: 'chase' }, unlocked);
+  let realMs = 0,
+    heliAt = 0;
+  while (m.state.stage === 'chase' && realMs < 180000) {
+    const row = m.upcoming().find((r) => r.at > m.state.elapsed);
+    const target = row?.plane ? (row.safe === 1 ? 0 : 1) : (row?.safe ?? 0);
+    if (m.state.lane !== target) m.lane(target - m.state.lane);
+    m.step(20);
+    realMs += 20;
+    if (!heliAt && m.state.elapsed >= HELICOPTER.start) heliAt = realMs;
+  }
+  expect(m.failed).toBe(false);
+  expect(heliAt).toBeLessThan(90000);
+  expect(realMs).toBeLessThan(125000);
+  expect(m.state.stage).toBe('rescue');
+  expect(m.state.takeoff).toBeUndefined();
 });

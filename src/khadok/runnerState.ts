@@ -5,6 +5,9 @@ import { VanishState } from './vanish';
 
 export const RUNNER_SCENE = 'KhadokPartTwo';
 export const CHASE_MS = 270000;
+export const FLIGHT_MS = 18000;
+export const RUN_SPEED = 1.8;
+export const MONTAGE_MS = 16000;
 export const HELICOPTER = { start: 145000, end: 200000 };
 export type RunnerStage = 'montage' | 'intro' | 'chase' | 'rescue' | 'finale' | 'ending';
 export type HazardKind =
@@ -75,7 +78,9 @@ export function validateRunner(raw: unknown): RunnerSave | undefined {
     (r.stage !== 'chase' ||
       r.takeoff > r.elapsed ||
       r.elapsed >= HELICOPTER.end ||
-      !planeRows(r.seed).some((id) => 10500 + id * 2850 === r.takeoff))
+      ![...planeRows(r.seed), 37, 38, 39, 40, 41, 42, 44].some(
+        (id) => 10500 + id * 2850 === r.takeoff,
+      ))
   )
     return;
   if (typeof r.montageSeen !== 'boolean' || !['rumour', 'shared'].includes(r.meat)) return;
@@ -148,7 +153,7 @@ function hash(seed: number, n: number) {
   return (x ^ (x >>> 16)) >>> 0;
 }
 export function planeRows(seed: number) {
-  return [37 + (hash(seed, 321) % 6), 44];
+  return [27 + (hash(seed, 321) % 6), 33];
 }
 export const inPursuit = (ms: number) => ms >= HELICOPTER.start - 4000 && ms < HELICOPTER.end;
 export interface RunnerRow {
@@ -157,12 +162,13 @@ export interface RunnerRow {
   id: number;
   at: number;
   safe: number;
-  lanes: { lane: number; kind: HazardKind }[];
+  lanes: { lane: number; kind: HazardKind; fromLane?: number }[];
   fishLane: number;
   bonus: boolean;
   helicopter: boolean;
 }
-/** Each row has an empty lane, >=2.7s between decisions and >6s preview.
+/** Each row has an empty lane and 2.85 route-seconds between decisions.
+ * At the faster pace, players see roughly 3.9 seconds ahead.
  * Moving cast stays inside its marked lane; crossing is visual only. */
 export function runnerRow(seed: number, id: number): RunnerRow {
   const at = 10500 + id * 2850,
@@ -196,6 +202,9 @@ export function runnerRow(seed: number, id: number): RunnerRow {
     lanes: blocked.slice(0, count).map((lane, i) => ({
       lane,
       kind: helicopter ? 'foam' : kinds[((roll >>> 7) + id + i) % kinds.length],
+      ...(!helicopter && id > 6 && ((roll >>> 7) + id + i) % kinds.length === 4
+        ? { fromLane: lane === 0 ? -1 : 0 }
+        : {}),
     })),
     plane,
     gap,
@@ -256,6 +265,9 @@ export class RunnerModel {
     this.x = this.companionX = state.lane;
     for (const id of state.resolved ?? []) this.resolved.add(id);
     state.collected ??= [];
+    // Older long-flight saves land safely before the helicopter-only encounter.
+    if (state.takeoff && (state.elapsed - state.takeoff >= FLIGHT_MS || inPursuit(state.elapsed)))
+      delete state.takeoff;
     if (state.cooldowns) {
       this.echoCooldown = state.cooldowns.echo;
       this.pounce.cooldownMs = state.cooldowns.pounce;
@@ -264,11 +276,12 @@ export class RunnerModel {
     }
   }
   lane(direction: number) {
-    if (this.state.stage !== 'chase' && this.state.stage !== 'finale') return;
+    if (this.state.takeoff || (this.state.stage !== 'chase' && this.state.stage !== 'finale'))
+      return;
     this.state.lane = Math.max(-1, Math.min(1, this.state.lane + Math.sign(direction)));
   }
   jump() {
-    if (this.state.stage === 'chase' && !this.jumpMs) {
+    if (this.state.stage === 'chase' && !this.state.takeoff && !this.jumpMs) {
       this.jumpMs = 850;
       this.duckMs = 0;
       return true;
@@ -276,7 +289,7 @@ export class RunnerModel {
     return false;
   }
   duck() {
-    if (this.state.stage === 'chase' && !this.duckMs) {
+    if (this.state.stage === 'chase' && !this.state.takeoff && !this.duckMs) {
       this.duckMs = 950;
       this.jumpMs = 0;
       return true;
@@ -294,7 +307,7 @@ export class RunnerModel {
     );
   }
   ability(name: 'echo' | 'pounce' | 'punch' | 'vanish') {
-    if (this.state.stage !== 'chase') return false;
+    if (this.state.stage !== 'chase' || this.state.takeoff) return false;
     let ok = false;
     if (name === 'echo' && this.unlocked.echo && !this.echoCooldown) {
       this.echoCooldown = 3000;
@@ -353,14 +366,14 @@ export class RunnerModel {
         : s.stage === 'finale'
           ? (s.clock + Math.round(ms)) % 58500
           : Math.min(60000, s.clock + Math.round(ms));
-    if (s.stage === 'montage' && s.clock >= 24000) {
+    if (s.stage === 'montage' && s.clock >= MONTAGE_MS) {
       s.stage = 'intro';
       s.clock = 0;
       s.montageSeen = true;
     } else if (s.stage === 'intro' && s.clock >= 4500) {
       s.stage = 'chase';
       s.clock = 0;
-    } else if (s.stage === 'rescue' && s.clock >= 12000) {
+    } else if (s.stage === 'rescue' && s.clock >= 8000) {
       s.stage = 'finale';
       s.clock = 0;
       s.pressure = 0;
@@ -370,10 +383,25 @@ export class RunnerModel {
       const previous = s.elapsed;
       s.elapsed = Math.min(
         CHASE_MS,
-        s.elapsed + Math.round(ms * (this.pounce.active ? 1.15 : this.slowMs ? 0.75 : 1)),
+        s.elapsed +
+          Math.round(
+            ms * RUN_SPEED * (s.takeoff ? 2 : this.pounce.active ? 1.15 : this.slowMs ? 0.75 : 1),
+          ),
       );
       this.distance += s.elapsed - previous;
-      if (s.elapsed >= HELICOPTER.end) delete s.takeoff;
+      if (s.takeoff && (s.elapsed - s.takeoff >= FLIGHT_MS || inPursuit(s.elapsed))) {
+        s.lane = (hash(s.seed, s.takeoff) % 3) - 1;
+        delete s.takeoff;
+        this.graceMs = 1700;
+        this.lastOutcome = 'landing';
+        this.outcomeId++;
+      }
+      if (previous < HELICOPTER.end && s.elapsed >= HELICOPTER.end) {
+        delete s.takeoff;
+        s.elapsed = CHASE_MS - 10000;
+        s.lastRow = Math.floor((s.elapsed - 10500) / 2850);
+        this.graceMs = 6000;
+      }
       for (let id = Math.max(0, s.lastRow + 1); id <= 180; id++) {
         const r = runnerRow(s.seed, id);
         if (r.at > s.elapsed) break;
@@ -403,7 +431,11 @@ export class RunnerModel {
           this.vanish.active ||
           this.graceMs > 0;
         const collected =
-          !r.helicopter && !h && Math.abs(this.x - r.fishLane) < 0.5 && !s.collected!.includes(id);
+          !s.takeoff &&
+          !r.helicopter &&
+          !h &&
+          Math.abs(this.x - r.fishLane) < 0.5 &&
+          !s.collected!.includes(id);
         if (collected) {
           s.fish += r.bonus ? 6 : 3;
           s.collected!.push(id);

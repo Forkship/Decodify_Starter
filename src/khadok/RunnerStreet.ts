@@ -4,11 +4,11 @@ import { CHASE_GROUND_SPEED } from './runnerCamera';
 import { rendererChoice } from '@/config/renderer';
 type Point = (lane: number, z: number) => { x: number; y: number; scale: number };
 export const chattogramPosters = [
-  ['চাটগাঁর আড্ডা', 0x204f44],
-  ['মুরগি উৎসব', 0x9a4c32],
+  ['টাইগারপাস মোড়', 0x204f44],
+  ['কাজীর দেউড়ি', 0x9a4c32],
   ['বন্দর রোড', 0x274e60],
-  ['মেজবান ক্লাব', 0x6d453c],
-  ['আঁরার চাটগাঁ', 0x466343],
+  ['আন্দরকিল্লা মোড়', 0x6d453c],
+  ['লালখান বাজার', 0x466343],
   ['চা হইব নাকি?', 0x755427],
 ] as const;
 /** Moving original street dressing and one projected three-lane ground plane. */

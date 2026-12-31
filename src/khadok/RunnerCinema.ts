@@ -1,3 +1,4 @@
+import smokeArt from './art/lady-don-smoke.png';
 import Phaser from 'phaser';
 import market from './art/market-chapter-one-hd.webp';
 import lobby from './art/lobby-panorama.webp';
@@ -18,6 +19,8 @@ const places = { market, lobby, stairs, lift, kitchen, roof };
  * No flattened screenshots, gameplay capture textures, HUD or timed tweens. */
 export class RunnerCinema {
   static preload(scene: Phaser.Scene) {
+    if (!scene.textures.exists('cinema.smoke'))
+      scene.load.spritesheet('cinema.smoke', smokeArt, { frameWidth: 627, frameHeight: 627 });
     for (const [name, url] of Object.entries(places))
       if (!scene.textures.exists('cinema.' + name)) scene.load.image('cinema.' + name, url);
     if (!scene.textures.exists('cinema.saiful'))
@@ -35,6 +38,7 @@ export class RunnerCinema {
   readonly background: Phaser.GameObjects.Image;
   readonly actors: Phaser.GameObjects.Sprite[] = [];
   readonly effects: Phaser.GameObjects.Graphics;
+  readonly contacts: Phaser.GameObjects.Graphics;
   readonly title: Phaser.GameObjects.Text;
   shot = '';
   constructor(private scene: Phaser.Scene) {
@@ -66,6 +70,7 @@ export class RunnerCinema {
     }
     this.background = scene.add.image(0, 0, 'cinema.market');
     this.effects = scene.add.graphics();
+    this.contacts = scene.add.graphics();
     for (let i = 0; i < 8; i++)
       this.actors.push(scene.add.sprite(0, 0, chapterOneCast.mimo.key, 0).setOrigin(0.5, 1));
     this.title = scene.add
@@ -78,7 +83,7 @@ export class RunnerCinema {
       })
       .setOrigin(0.5);
     this.root = scene.add
-      .container(0, 0, [this.background, ...this.actors, this.effects, this.title])
+      .container(0, 0, [this.background, this.contacts, ...this.actors, this.effects, this.title])
       .setDepth(100)
       .setVisible(false);
   }
@@ -86,18 +91,20 @@ export class RunnerCinema {
     this.root.setVisible(visible);
   }
   paint(clock: number, w: number, h: number, reduced: boolean) {
-    const shot = cinemaShot(clock),
-      p = Math.max(0, Math.min(1, (clock - shot.at) / (shot.end - shot.at))),
+    const editorialClock = clock * 1.5;
+    const shot = cinemaShot(editorialClock),
+      p = Math.max(0, Math.min(1, (editorialClock - shot.at) / (shot.end - shot.at))),
       ease = p * p * (3 - 2 * p);
     this.shot = shot.id;
     this.root.setVisible(true);
     this.actors.forEach((a) => a.setVisible(false).setAlpha(1).setAngle(0).setFlipX(false));
     this.effects.clear();
+    this.contacts.clear();
     this.title.setVisible(false);
     this.background.setTexture('cinema.' + shot.place, '__BASE');
     const ratio =
       Math.max(w / this.background.frame.width, h / this.background.frame.height) *
-      (shot.id === 'paw' ? 1.6 : 1.12 + (reduced ? 0 : ease * 0.08));
+      (shot.id === 'paw' ? 1.12 : 1.06 + (reduced ? 0 : ease * 0.055));
     this.background
       .setDisplaySize(this.background.frame.width * ratio, this.background.frame.height * ratio)
       .setPosition(w / 2 + (reduced ? 0 : (p - 0.5) * w * 0.055), h / 2)
@@ -115,15 +122,46 @@ export class RunnerCinema {
       y: number,
       width: number,
       aspect: number,
-    ) =>
-      this.actors[i]
+    ) => {
+      const pixelWidth = Math.min(w * width * (w < h ? 1.35 : 1), (h * 0.76) / aspect);
+      const catActor = key === chapterOneCast.mimo.key || key === 'runner.tuki-side';
+      const floor = catActor ? h * 0.92 : h * y,
+        shrink = catActor ? Math.max(0.4, 1 - Math.max(0, floor - h * y) / h) : 1;
+      this.contacts
+        .fillStyle(0x17221d, 0.22 * shrink)
+        .fillEllipse(w * x, floor, pixelWidth * 0.61 * shrink, pixelWidth * 0.07 * shrink);
+      return this.actors[i]
         .setVisible(true)
+        .setCrop()
         .setTexture(key, frame)
         .setPosition(w * x, h * y)
-        .setDisplaySize(w * width * (w < h ? 1.6 : 1), w * width * aspect * (w < h ? 1.6 : 1));
-    const step = Math.floor(clock / 100) % 4;
-    const cat = (i: number, x: number, y: number, size = 0.18, friend = false) =>
-      actor(i, friend ? 'runner.tuki-side' : chapterOneCast.mimo.key, step, x, y, size, 0.625);
+        .setDisplaySize(pixelWidth, pixelWidth * aspect);
+    };
+    const cat = (i: number, x: number, y: number, size = 0.18, friend = false) => {
+      const moving =
+        !['mother', 'shaon', 'title'].includes(shot.id) && !(shot.id === 'together' && !friend);
+      const air = y < 0.85;
+      const frame = friend
+        ? moving
+          ? 1 + (Math.floor((x * w) / 22) % 2)
+          : 5
+        : air
+          ? p < 0.5
+            ? 6
+            : 7
+          : moving
+            ? 2 + (Math.floor((x * w) / 15) % 4)
+            : 0;
+      return actor(
+        i,
+        friend ? 'runner.tuki-side' : chapterOneCast.mimo.key,
+        reduced ? 0 : frame,
+        x,
+        y,
+        size,
+        0.625,
+      );
+    };
     const spark = (x: number, y: number, r: number, color = 0xffd38b) =>
       this.effects.lineStyle(3, color, 0.9).strokeCircle(w * x, h * y, r);
     const stone = (x: number, y: number, size: number) => {
@@ -145,35 +183,16 @@ export class RunnerCinema {
     };
     switch (shot.id) {
       case 'paw':
-        cat(0, 0.2 + ease * 0.65, 0.88, 0.65);
+        cat(0, 0.14 + ease * 0.43, 0.89, 0.29);
         this.background.setX(w * 0.35);
         break;
       case 'saiful':
         actor(1, 'cinema.saiful', Math.floor(p * 3) % 3, 0.68, 0.92, 0.23, 2);
         cat(0, 0.15 + ease * 0.33, 0.91, 0.22);
         break;
-      case 'echo':
-        actor(1, 'runner.props', 2, 0.62, 0.85, 0.37, 1);
-        cat(0, 0.22, 0.92, 0.32);
-        for (let i = 0; i < 3; i++) spark(0.4, 0.64, ((p + i / 3) % 1) * w * 0.36, 0xb9e4c9);
-        break;
       case 'lobby':
         actor(1, 'cinema.keeper', Math.floor(p * 3) % 3, 0.7, 0.94, 0.22, 2);
         cat(0, 0.08 + ease * 0.45, 0.92, 0.22);
-        break;
-      case 'parcel':
-        actor(3, 'cinema.ifti', Math.floor(p * 3) % 3, 0.72, 0.94, 0.21, 2);
-        cat(4, 0.1 + ease * 0.23, 0.94, 0.18);
-        for (let i = 0; i < 3; i++)
-          actor(
-            i,
-            'runner.props',
-            i === 1 ? 7 : 0,
-            0.24 + i * 0.25,
-            0.78 - Math.sin((p + i * 0.2) * Math.PI) * 0.16,
-            0.2,
-            1,
-          ).setAngle(reduced ? 0 : (p - 0.5) * 35);
         break;
       case 'pounce':
         cat(0, 0.1 + ease * 0.8, 0.89 - Math.sin(p * Math.PI) * 0.35, 0.25);
@@ -191,10 +210,6 @@ export class RunnerCinema {
         actor(1, 'cinema.shaon', Math.floor(p * 3) % 3, 0.76, 0.93, 0.35, 1);
         cat(0, 0.22, 0.92 - Math.sin(p * Math.PI) * 0.23, 0.22);
         stone(0.8 - ease * 0.65, 0.55 + ease * 0.35, 0.035);
-        break;
-      case 'dodge':
-        cat(0, 0.26 + ease * 0.48, 0.88 - Math.sin(p * Math.PI) * 0.3, 0.4);
-        stone(0.8 - p * 0.95, 0.55 + p * 0.24, 0.065);
         break;
       case 'lift': {
         actor(1, 'runner.tanisha', p < 0.4 ? 1 : 0, 0.68, 0.94, 0.19, 2);
@@ -222,20 +237,21 @@ export class RunnerCinema {
           .fillTriangle(w * 0.72, h * 0.3, w * 0.3, h * 0.92, w * 0.95, h * 0.92);
         break;
       case 'mother':
-        actor(1, 'boli.lady.v2', 1, 0.67, 0.98, 0.38, 1);
+        actor(1, 'boli.lady.v2', 1, 0.67, 0.98, 0.38, 1).setCrop(12, 0, 488, 512);
         cat(0, 0.2, 0.93, 0.19);
         this.effects.fillStyle(0x141815, 0.16).fillRect(0, 0, w, h);
         break;
       case 'rescue':
-        cat(0, 0.28 + ease * 0.5, 0.9 - Math.sin(p * Math.PI) * 0.12, 0.22);
-        cat(1, ease * 0.48, 0.92 - Math.sin(p * Math.PI) * 0.15, 0.21, true);
-        for (let i = 0; i < 7; i++)
+        actor(3, 'cinema.smoke', p < 0.35 ? 1 : 2, 0.8, 0.98, 0.32, 1);
+        cat(0, 0.2 + ease * 0.4, 0.92 - Math.sin(p * Math.PI) * 0.055, 0.2);
+        cat(1, 0.07 + ease * 0.38, 0.92 - Math.sin(p * Math.PI) * 0.04, 0.19, true);
+        for (let i = 0; i < 5; i++)
           this.effects
-            .fillStyle(0xbce5cd, (1 - p) * 0.25)
+            .fillStyle(0xd4dfd1, (1 - p) * 0.18)
             .fillCircle(
-              w * (0.15 + i * 0.09),
-              h * (0.55 + Math.sin(i) * 0.09),
-              h * (0.08 + p * 0.1),
+              w * (0.72 + (i % 3) * 0.035 - p * 0.035),
+              h * (0.55 + Math.floor(i / 3) * 0.055 - p * 0.04),
+              h * (0.022 + p * 0.03),
             );
         break;
       case 'together':
@@ -267,12 +283,37 @@ export class RunnerCinema {
           .setWordWrapWidth(w * 0.84);
         break;
     }
+    if (shot.id !== 'title') {
+      this.effects.fillStyle(0x0a2020, 0.06).fillRect(0, 0, w, h);
+      const caption =
+        shot.id === 'paw'
+          ? 'cinemaBeatStreet'
+          : shot.id === 'fridge'
+            ? 'cinemaBeatChicken'
+            : shot.id === 'together'
+              ? 'cinemaBeatTogether'
+              : undefined;
+      if (caption)
+        this.title
+          .setVisible(true)
+          .setText(t(caption))
+          .setPosition(w * 0.5, h * 0.16)
+          .setFontSize(Math.min(w * 0.033, h * 0.045))
+          .setWordWrapWidth(w * 0.8);
+      if (!reduced)
+        for (let i = 0; i < 24; i++) {
+          const x = (i * 193 + Math.floor(clock / 90) * 29) % Math.max(1, w),
+            y = (i * 317) % Math.max(1, h);
+          this.effects.fillStyle(0xfff2cf, 0.035).fillRect(x, y, 1, 1);
+        }
+    }
     // Restrained editorial framing; a shutter cut replaces any flashing white frame.
     const bar = h * (w < h ? 0.055 : 0.075);
     this.effects
       .fillStyle(0x07130f, 1)
       .fillRect(0, 0, w, bar)
       .fillRect(0, h - bar, w, bar);
-    if (!reduced && p < 0.055) this.effects.fillStyle(0x06130f, 1 - p / 0.055).fillRect(0, 0, w, h);
+    if (!reduced && p < 0.055)
+      this.effects.fillStyle(0x06130f, (1 - p / 0.055) * 0.45).fillRect(0, 0, w, h);
   }
 }

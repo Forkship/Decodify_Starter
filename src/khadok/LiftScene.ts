@@ -1,3 +1,4 @@
+import { sceneHandoff, reloadChapter } from './sceneHandoff';
 import Phaser from 'phaser';
 import { GameScene } from '@/scenes/GameScene';
 import { SCENES } from '@/config/game';
@@ -113,7 +114,7 @@ export class LiftScene extends GameScene {
       return;
     }
     this.modal = false;
-    this.kitchenOpening=false;
+    this.kitchenOpening = false;
     this.paused = false;
     this.view = 'world';
     this.reopen = undefined;
@@ -879,7 +880,7 @@ export class LiftScene extends GameScene {
       return;
     }
     if (this.state.stage === 3) {
-      if(this.player.x>950)void this.enterKitchen();
+      if (this.player.x > 950) void this.enterKitchen();
       else this.sense();
       return;
     }
@@ -965,6 +966,7 @@ export class LiftScene extends GameScene {
     );
   }
   private completion() {
+    this.ui.root.dataset.completion = 'lift';
     this.doors.forEach((d) => d.setVisible(false));
     this.doorPanels.forEach((d) => d.setVisible(false));
     this.cutaway.clear();
@@ -980,7 +982,7 @@ export class LiftScene extends GameScene {
       t('liftComplete'),
       [t(this.state.quiz ? 'quizArrivedTogether' : 'liftIfteeLine'), t('liftScentReward')],
       [
-        {label:t('enterKitchen'),run:()=>void this.enterKitchen()},
+        { label: t('enterKitchen'), run: () => void this.enterKitchen() },
         {
           label: t('liftExplore'),
           run: () => {
@@ -1013,13 +1015,38 @@ export class LiftScene extends GameScene {
     );
     this.ui.updateCollectibles(this.state.keepsake ? t('liftKeepsakeSaved') : '');
   }
-  private kitchenOpening=false;
-  private async enterKitchen(){
-    if(this.kitchenOpening)return;this.kitchenOpening=true;this.save();input.releaseAll();this.ui.clearMovement();
-    if(!khadokProgress.beginKitchen()){this.kitchenOpening=false;this.ui.say(t('loadError'));return;}
-    this.show(t('chapterFive'),[t('kitchenTransition')],[]);
-    try{const{KitchenScene}=await import('./KitchenScene');const{KITCHEN_SCENE}=await import('./kitchenState');if(!this.scene.isActive())return;if(!this.scene.manager.keys[KITCHEN_SCENE])this.scene.manager.add(KITCHEN_SCENE,KitchenScene);this.scene.start(KITCHEN_SCENE);}
-    catch{this.kitchenOpening=false;this.show(t('loadError'),[],[{label:t('retry'),run:()=>void this.enterKitchen()},{label:t('menuReturn'),run:()=>this.scene.start(SCENES.TITLE)}]);}
+  private kitchenOpening = false;
+  private async enterKitchen() {
+    if (this.kitchenOpening) return;
+    this.kitchenOpening = true;
+    this.save();
+    input.releaseAll();
+    this.ui.clearMovement();
+    if (!khadokProgress.beginKitchen()) {
+      this.kitchenOpening = false;
+      this.ui.say(t('loadError'));
+      return;
+    }
+    this.show(t('chapterFive'), [t('kitchenTransition')], []);
+    try {
+      const { KitchenScene } = await import('./KitchenScene');
+      const { KITCHEN_SCENE } = await import('./kitchenState');
+      if (!this.scene.isActive()) return;
+      if (!this.scene.manager.keys[KITCHEN_SCENE])
+        this.scene.manager.add(KITCHEN_SCENE, KitchenScene);
+      sceneHandoff(this, KITCHEN_SCENE, t('chapterFive'));
+      this.scene.start(KITCHEN_SCENE);
+    } catch {
+      this.kitchenOpening = false;
+      this.show(
+        t('loadError'),
+        [],
+        [
+          { label: t('retry'), run: () => reloadChapter('KhadokKitchen') },
+          { label: t('menuReturn'), run: () => this.scene.start(SCENES.TITLE) },
+        ],
+      );
+    }
   }
   private damage(force = false) {
     if (!this.health.hurt(force)) return;
@@ -1048,7 +1075,10 @@ export class LiftScene extends GameScene {
     this.save();
     this.scene.restart();
   }
-  protected override onHardLanding():void{this.music.fallVoice();this.damage(true);}
+  protected override onHardLanding(): void {
+    this.music.fallVoice();
+    this.damage(true);
+  }
   protected override onFall() {
     this.music.fallVoice();
     this.damage(true);
@@ -1076,10 +1106,11 @@ export class LiftScene extends GameScene {
     (this.player as KhadokPlayer).cancelAbilities();
     this.player.body.setVelocity(0, 0);
     this.reopen = () => this.show(title, lines, actions);
-    this.ui.setExitAction(() => this.close());
+    this.ui.setExitAction(title === t('liftComplete') ? undefined : () => this.close());
     this.ui.showPanel(title, lines, actions);
   }
   private close() {
+    delete this.ui.root.dataset.completion;
     if (this.health.remaining === 0) {
       this.gameOver();
       return;

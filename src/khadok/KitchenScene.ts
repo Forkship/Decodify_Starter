@@ -1,3 +1,4 @@
+import { reloadChapter } from './sceneHandoff';
 import Phaser from 'phaser';
 import { GameScene } from '@/scenes/GameScene';
 import { SCENES } from '@/config/game';
@@ -912,7 +913,7 @@ export class KitchenScene extends GameScene {
         t('loadError'),
         [],
         [
-          { label: t('partTwoContinue'), run: () => void this.departRoof() },
+          { label: t('retry'), run: () => reloadChapter('KhadokPartTwo') },
           {
             label: t('roofExplore'),
             run: () => {

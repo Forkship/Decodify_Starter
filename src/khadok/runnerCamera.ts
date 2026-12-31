@@ -41,21 +41,18 @@ export function chasePair(width: number, height: number, lane: number) {
 }
 
 export const cinemaShots = [
-  { at: 0, end: 1200, id: 'paw', place: 'market', title: '' },
-  { at: 1200, end: 3000, id: 'saiful', place: 'market', title: '' },
-  { at: 3000, end: 4200, id: 'echo', place: 'market', title: '' },
-  { at: 4200, end: 5700, id: 'lobby', place: 'lobby', title: '' },
-  { at: 5700, end: 6900, id: 'parcel', place: 'lobby', title: '' },
-  { at: 6900, end: 8900, id: 'pounce', place: 'stairs', title: '' },
-  { at: 8900, end: 10300, id: 'shaon', place: 'stairs', title: '' },
-  { at: 10300, end: 11600, id: 'dodge', place: 'stairs', title: '' },
-  { at: 11600, end: 13300, id: 'lift', place: 'lift', title: '' },
-  { at: 13300, end: 14900, id: 'fridge', place: 'kitchen', title: '' },
-  { at: 14900, end: 16200, id: 'mother', place: 'kitchen', title: '' },
-  { at: 16200, end: 18200, id: 'rescue', place: 'kitchen', title: '' },
-  { at: 18200, end: 20400, id: 'together', place: 'roof', title: '' },
-  { at: 20400, end: 22000, id: 'pursuit', place: 'roof', title: '' },
-  { at: 22000, end: 24000, id: 'title', place: 'roof', title: 'partOneComplete' },
+  { at: 0, end: 1800, id: 'paw', place: 'market', title: '' },
+  { at: 1800, end: 3800, id: 'saiful', place: 'market', title: '' },
+  { at: 3800, end: 6000, id: 'lobby', place: 'lobby', title: '' },
+  { at: 6000, end: 8000, id: 'pounce', place: 'stairs', title: '' },
+  { at: 8000, end: 10200, id: 'shaon', place: 'stairs', title: '' },
+  { at: 10200, end: 12500, id: 'lift', place: 'lift', title: '' },
+  { at: 12500, end: 14900, id: 'fridge', place: 'kitchen', title: '' },
+  { at: 14900, end: 16700, id: 'mother', place: 'kitchen', title: '' },
+  { at: 16700, end: 19200, id: 'rescue', place: 'kitchen', title: '' },
+  { at: 19200, end: 21000, id: 'together', place: 'roof', title: '' },
+  { at: 21000, end: 22500, id: 'pursuit', place: 'roof', title: '' },
+  { at: 22500, end: 24000, id: 'title', place: 'roof', title: 'partOneComplete' },
 ] as const;
 export function cinemaShot(clock: number) {
   return cinemaShots.find((s) => clock >= s.at && clock < s.end) ?? cinemaShots.at(-1)!;

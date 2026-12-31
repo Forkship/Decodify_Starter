@@ -1,3 +1,4 @@
+import { reloadChapter } from './sceneHandoff';
 import type Phaser from 'phaser';
 import { settings } from '@/systems/Settings';
 import { SCENES } from '@/config/game';
@@ -44,6 +45,7 @@ export function mountKhadokEntry(title: Phaser.Scene): void {
     } catch (error) {
       opening = false;
       setStatus(t('loadError'));
+      status.append(button(t('retry'), () => reloadChapter('KhadokPartTwo')));
     }
   }
   const loading = document.createElement('section');

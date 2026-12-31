@@ -1,8 +1,8 @@
 import { devices, expect, test, type Page } from '@playwright/test';
 import type { GameScene } from '@/scenes/GameScene';
 import { startRhythm, rhythmTap } from './rhythm-driver';
-import {readFileSync}from'node:fs';
-const en=JSON.parse(readFileSync('src/khadok/locales/en.json','utf8'));
+import { readFileSync } from 'node:fs';
+const en = JSON.parse(readFileSync('src/khadok/locales/en.json', 'utf8'));
 
 async function enterStreet(page: Page): Promise<void> {
   await page.goto('/?renderer=canvas&lang=en');
@@ -204,7 +204,12 @@ test('keyboard playthrough clears chapter one offline and unlocks Echo Meow sepa
   await expect(page.getByText('Speak with Darwan Mama at the desk.').first()).toBeVisible();
   await page.reload();
   await page.getByRole('button', { name: 'Chapters' }).click();
-  await expect(page.getByText(/Echo Meow earned/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Play Chapter 2', exact: true })).toBeEnabled();
+  expect(
+    await page.evaluate(
+      () => JSON.parse(localStorage.getItem('khadok.progress.v1')!).chapterOneCleared,
+    ),
+  ).toBe(true);
   expect(hints).toEqual([]);
   expect(errors).toEqual([]);
 });

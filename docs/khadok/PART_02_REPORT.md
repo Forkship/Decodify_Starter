@@ -1,5 +1,11 @@
 # Mission Impossible Murgi — Part II
 
+## Shorter chase and transition-reliability revision ? 31 December 2026
+
+The owner requested a direct push to main after verification. Chapter handoffs now display a persistent scene snapshot/approved background and loading progress while assets load, with retry if loading stalls. The lift completion card is compact, the parcel/bonus shelf scene has refined ledges and crisp labels, and the 16-second montage uses twelve edited story beats with improved actor staging. The runner is shorter, with a brief optional automatic plane boost, a safe return to street obstacles, a larger following Lady Don, readable moving tom-toms, a stronger helicopter entrance and a short midnight approach to the arena. Existing save timelines, fish and skills are retained.
+
+Verification: 214 units and final production checks pass; 163 distinct browser scenarios are covered across the full run and documented corrections. See [the cinematic rework report](CINEMATIC_REWORK_2026-12-31.md) for exact run counts, original failures, corrected assertions, visual evidence and limits.
+
 ## Latest chapter locks and rooftop handoff ? 31 December 2026
 
 Later chapters now show explicit disabled locks and unlock in sequence; valid earned saves are preserved. The kitchen escape leads through a short rooftop breathing beat into the animated memories montage and chase automatically. Rooftop exploration can defer departure; the right-hand paw-print route starts it directly. Lady Don has matching smoke surprise, shielding, coughing and searching poses, plus consistent montage/interlude appearance. A Canvas text scaling defect found in the screenshot review was corrected and covered by a regression guard.

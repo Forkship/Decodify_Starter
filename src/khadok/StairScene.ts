@@ -1,4 +1,5 @@
-﻿import Phaser from 'phaser';
+import { sceneHandoff, reloadChapter } from './sceneHandoff';
+import Phaser from 'phaser';
 import { GameScene } from '@/scenes/GameScene';
 import { DEPTH, SCENES } from '@/config/game';
 import { input } from '@/systems/InputManager';
@@ -35,8 +36,8 @@ import shaonWelcome from './art/shaon-stairs-portrait-0.webp';
 import shaonCoach from './art/shaon-stairs-portrait-1.webp';
 import shaonProud from './art/shaon-stairs-portrait-2.webp';
 import shaonThrows from './art/shaon-arena-v2.webp';
-import {FadingSteps,fadingStepIndices} from './FadingSteps';
-import {LIFT_SCENE} from './liftState';
+import { FadingSteps, fadingStepIndices } from './FadingSteps';
+import { LIFT_SCENE } from './liftState';
 import { ThreeHearts } from './campaignStats';
 import { SummitEncounter } from './SummitEncounter';
 import './lobby.css';
@@ -74,10 +75,10 @@ export class StairScene extends GameScene {
   private health = new ThreeHearts();
   private encounter?: SummitEncounter;
   private fireKey?: Phaser.Input.Keyboard.Key;
-  private fadingSteps?:FadingSteps;
-  private firePoseMs=0;
-  private liftOpening=false;
-  private knockoutMotionMs=0;
+  private fadingSteps?: FadingSteps;
+  private firePoseMs = 0;
+  private liftOpening = false;
+  private knockoutMotionMs = 0;
   constructor() {
     super(STAIR_SCENE);
   }
@@ -97,7 +98,11 @@ export class StairScene extends GameScene {
         frameWidth: 320,
         frameHeight: 640,
       });
-    if(!this.textures.exists('khadok.shaon.throw'))this.load.spritesheet('khadok.shaon.throw',shaonThrows,{frameWidth:640,frameHeight:640});
+    if (!this.textures.exists('khadok.shaon.throw'))
+      this.load.spritesheet('khadok.shaon.throw', shaonThrows, {
+        frameWidth: 640,
+        frameHeight: 640,
+      });
     if (!this.textures.exists(chapterOneCast.mimo.key))
       this.load.spritesheet(chapterOneCast.mimo.key, chapterOneCast.mimo.url, {
         frameWidth: 384,
@@ -140,7 +145,9 @@ export class StairScene extends GameScene {
     this.state = khadokProgress.stairs ?? freshStairCheckpoint();
     this.health = new ThreeHearts(this.state.lives);
     this.encounter = undefined;
-    this.firePoseMs=0;this.liftOpening=false;this.knockoutMotionMs=0;
+    this.firePoseMs = 0;
+    this.liftOpening = false;
+    this.knockoutMotionMs = 0;
     if (this.state.boss?.defeated) this.state.stage = 8;
     this.modal = false;
     this.paused = false;
@@ -189,7 +196,7 @@ export class StairScene extends GameScene {
       }
     const g = this.add.graphics().setDepth(DEPTH.tiles + 1);
     for (const p of stairPlatforms) {
-      if(fadingStepIndices().some(i=>stairPlatforms[i]===p))continue;
+      if (fadingStepIndices().some((i) => stairPlatforms[i] === p)) continue;
       g.fillStyle(0xc8b992).fillRect(p.x, p.y, p.width, 20);
       g.fillStyle(0xf4e9cd).fillRect(p.x, p.y, p.width, 4);
       g.lineStyle(1, 0x8e8c78, 0.5);
@@ -199,13 +206,15 @@ export class StairScene extends GameScene {
     }
     const wallTexture = this.textures.get('khadok.stairs.wall');
     if (!wallTexture.has('marble')) wallTexture.add('marble', 0, 80, 850, 1370, 150);
-    for (const p of stairPlatforms.filter(p=>!fadingStepIndices().some(i=>stairPlatforms[i]===p)))
+    for (const p of stairPlatforms.filter(
+      (p) => !fadingStepIndices().some((i) => stairPlatforms[i] === p),
+    ))
       this.add
         .image(p.x, p.y + 4, 'khadok.stairs.wall', 'marble')
         .setOrigin(0)
         .setDisplaySize(p.width, 18)
         .setDepth(DEPTH.tiles + 2);
-    this.fadingSteps=new FadingSteps(this,73);
+    this.fadingSteps = new FadingSteps(this, 73);
     // Optional floating toy benches reuse the tested rider/collision adapter.
     new MovingPlatform(this, 870, 1765, { dx: 3, dy: -2, speed: 45 }).setTint(0xdacba4);
     new MovingPlatform(this, 1090, 1020, { dx: -3, dy: -2, speed: 40 }).setTint(0xdacba4);
@@ -339,11 +348,17 @@ export class StairScene extends GameScene {
       this.state.boss,
       {
         hurt: () => this.takeHit(),
-        landed:()=>this.soundscape.landingImpact(),
-        thrown:()=>this.soundscape.interaction('pounce'),
+        landed: () => this.soundscape.landingImpact(),
+        thrown: () => this.soundscape.interaction('pounce'),
         hit: () => {
           this.soundscape.interaction('stamp');
-          if((this.encounter?.model.hp??0)%2===1)this.ui.say(t(['arenaHit0','arenaHit1','arenaHit2'][(this.encounter?.model.hp??0)%3] as 'arenaHit0'|'arenaHit1'|'arenaHit2'));
+          if ((this.encounter?.model.hp ?? 0) % 2 === 1)
+            this.ui.say(
+              t(
+                ['arenaHit0', 'arenaHit1', 'arenaHit2'][(this.encounter?.model.hp ?? 0) % 3] as
+                  'arenaHit0' | 'arenaHit1' | 'arenaHit2',
+              ),
+            );
         },
         won: () => {
           khadokProgress.unlockSlidePunch();
@@ -404,7 +419,7 @@ export class StairScene extends GameScene {
     bind('H', () => this.ui.say(t('stairsHelp')));
     bind('P', () => this.pause());
     bind('ESC', () => {
-      if(this.liftOpening)return;
+      if (this.liftOpening) return;
       if (this.view === 'settings') this.showPause();
       else if (this.paused) this.resume();
       else if (this.modal && this.health.remaining === 0) this.scene.start(SCENES.TITLE);
@@ -427,11 +442,21 @@ export class StairScene extends GameScene {
   override update(time: number, delta: number) {
     if (this.failed || !this.ui) return;
     this.ui.tick(delta);
-    if(this.knockoutMotionMs>0&&this.modal&&!this.paused&&this.view==='world'&&!settings.reducedFx){
-      this.knockoutMotionMs=Math.min(1200,this.knockoutMotionMs+Math.min(delta,100));
-      const phase=this.knockoutMotionMs/1200;
-      this.shaon?.setAngle(Math.sin(phase*Math.PI)*3);
-      if(this.cat){this.cat.setFrame(0).setPosition(this.player.x,this.player.y+13-Math.sin(phase*Math.PI)*4);}
+    if (
+      this.knockoutMotionMs > 0 &&
+      this.modal &&
+      !this.paused &&
+      this.view === 'world' &&
+      !settings.reducedFx
+    ) {
+      this.knockoutMotionMs = Math.min(1200, this.knockoutMotionMs + Math.min(delta, 100));
+      const phase = this.knockoutMotionMs / 1200;
+      this.shaon?.setAngle(Math.sin(phase * Math.PI) * 3);
+      if (this.cat) {
+        this.cat
+          .setFrame(0)
+          .setPosition(this.player.x, this.player.y + 13 - Math.sin(phase * Math.PI) * 4);
+      }
     }
     this.soundscape.sync(
       this.paused
@@ -448,13 +473,21 @@ export class StairScene extends GameScene {
     const elapsed = this.advanceWorld(time, delta);
     const p = this.player as KhadokPlayer;
     this.health.step(elapsed);
-    this.firePoseMs=Math.max(0,this.firePoseMs-elapsed);
-    this.fadingSteps?.step(elapsed,p.x,p.y,p.body.blocked.down,()=>this.ui.say(t('stairsStepWarning')));
-    this.ui.updateSlidePunch(khadokProgress.slidePunch && this.state.boss?.defeated === true, p.slide.cooldownMs);
+    this.firePoseMs = Math.max(0, this.firePoseMs - elapsed);
+    this.fadingSteps?.step(elapsed, p.x, p.y, p.body.blocked.down, () =>
+      this.ui.say(t('stairsStepWarning')),
+    );
+    this.ui.updateSlidePunch(
+      khadokProgress.slidePunch && this.state.boss?.defeated === true,
+      p.slide.cooldownMs,
+    );
     if (this.fireKey?.isDown) this.fireFish();
     this.encounter?.step(elapsed);
-    this.ui.updateFishFire(this.encounter?.active === true, this.encounter?.model.fireCooldown ?? 0);
-    if(this.modal)return;
+    this.ui.updateFishFire(
+      this.encounter?.active === true,
+      this.encounter?.model.fireCooldown ?? 0,
+    );
+    if (this.modal) return;
     if (this.encounter?.active) this.ui.updateBoss(this.encounter.model.hp, this.encounter.cue());
     this.distance += Math.abs(this.player.x - oldX);
     this.cat
@@ -470,8 +503,10 @@ export class StairScene extends GameScene {
         ),
       )
       .setFlipX(p.flipX);
-    if(this.firePoseMs>0){this.cat.setFrame(8).setFlipX(false);if(!settings.reducedFx)this.cat.setAngle(-8*Math.sin(this.firePoseMs/220*Math.PI));}
-    else this.cat.setAngle(0);
+    if (this.firePoseMs > 0) {
+      this.cat.setFrame(8).setFlipX(false);
+      if (!settings.reducedFx) this.cat.setAngle(-8 * Math.sin((this.firePoseMs / 220) * Math.PI));
+    } else this.cat.setAngle(0);
     if (p.slide.active) this.cat.setFrame(9);
     this.cat.setAlpha(
       this.health.invulnerableMs > 0 && Math.floor(time / 100) % 2 === 0 ? 0.45 : 1,
@@ -493,7 +528,7 @@ export class StairScene extends GameScene {
       );
     } else camera.setFollowOffset(0, 0);
     this.ui.updatePounce(true, p.pounce.cooldownMs);
-    if (!this.encounter?.active&&!this.state.boss?.defeated)
+    if (!this.encounter?.active && !this.state.boss?.defeated)
       this.shaon?.setFrame(this.state.stage >= 8 ? 2 : this.state.stage >= 5 ? 1 : 0);
     this.ui.setEchoAvailable(this.encounter?.active === true);
     const nearby = this.proximity.update(
@@ -502,13 +537,19 @@ export class StairScene extends GameScene {
       150,
     );
     this.ui.setAmbientTarget(nearby);
-    if (!this.encounter?.active && nearby && this.ui.canShowAmbient && this.proximity.canSpeak(nearby, time))
+    if (
+      !this.encounter?.active &&
+      nearby &&
+      this.ui.canShowAmbient &&
+      this.proximity.canSpeak(nearby, time)
+    )
       this.ui.sayAmbient(t('stairsAmbient'), nearby, shaonWelcome);
     if (p.y > this.state.position.y + 240) {
       this.onFall();
       return;
     }
-    if (p.body.blocked.down && stairSurface(p.x, p.y)&&!this.fadingSteps?.isUnstable(p.x,p.y)) this.state.position = { x: p.x, y: p.y };
+    if (p.body.blocked.down && stairSurface(p.x, p.y) && !this.fadingSteps?.isUnstable(p.x, p.y))
+      this.state.position = { x: p.x, y: p.y };
     this.saved += Math.min(delta, 100);
     if (this.saved > 1400) {
       this.saved = 0;
@@ -551,14 +592,13 @@ export class StairScene extends GameScene {
       this.save();
       this.objective();
     }
-    if(this.encounter?.active)this.ui.setInteractionPrompt(undefined);
+    if (this.encounter?.active) this.ui.setInteractionPrompt(undefined);
     else if (this.state.stage === 4 && p.x < 400 && p.y < 1690) {
       this.ui.setInteractionPrompt(t('stairsTalk'));
     } else if (this.atSummit() && this.state.stage < 8 && !this.state.boss?.defeated) {
       this.bossIntro();
       this.ui.setInteractionPrompt(undefined);
-    }
-    else this.ui.setInteractionPrompt(undefined);
+    } else this.ui.setInteractionPrompt(undefined);
     if (this.state.stage === 5)
       this.flags.forEach((flag, i) => {
         if (
@@ -592,7 +632,8 @@ export class StairScene extends GameScene {
     }
   }
   private bossIntro() {
-    if (!this.encounter || this.encounter.active || this.encounter.model.phase === 'defeated') return;
+    if (!this.encounter || this.encounter.active || this.encounter.model.phase === 'defeated')
+      return;
     if (!this.state.boss?.started) this.health.refill();
     this.ui.updateLives(this.health.remaining);
     this.state.position = { x: 1450, y: 467 };
@@ -604,21 +645,30 @@ export class StairScene extends GameScene {
     this.soundscape.setBoss(true);
     this.hostLabel?.setVisible(false);
     this.ribbon?.setVisible(false);
-    for(const o of [...this.rings,...this.flags,...this.bells,...this.toyLabels])o.setVisible(false);
-    const lights=this.add.graphics().setDepth(-5);
-    lights.fillStyle(0xffd58b,.055).fillTriangle(1440,150,1310,480,1580,480).fillTriangle(1870,150,1720,480,2000,480);
-    lights.lineStyle(2,0xd9b577,.55).lineBetween(1320,478,1980,478);
+    for (const o of [...this.rings, ...this.flags, ...this.bells, ...this.toyLabels])
+      o.setVisible(false);
+    const lights = this.add.graphics().setDepth(-5);
+    lights
+      .fillStyle(0xffd58b, 0.055)
+      .fillTriangle(1440, 150, 1310, 480, 1580, 480)
+      .fillTriangle(1870, 150, 1720, 480, 2000, 480);
+    lights.lineStyle(2, 0xd9b577, 0.55).lineBetween(1320, 478, 1980, 478);
     this.close();
     this.save();
     this.objective();
-    this.ui.updateBoss(this.encounter.model.hp,this.encounter.cue());
-    this.ui.updateFishFire(true,this.encounter.model.fireCooldown);
-    this.ui.say(t(khadokProgress.snapshot.bestFish>0?'fishBossIntro':'fishBossLoan'));
+    this.ui.updateBoss(this.encounter.model.hp, this.encounter.cue());
+    this.ui.updateFishFire(true, this.encounter.model.fireCooldown);
+    this.ui.say(t(khadokProgress.snapshot.bestFish > 0 ? 'fishBossIntro' : 'fishBossLoan'));
   }
-  private atSummit() {return this.player.x>1400 && this.player.y>250 && this.player.y<510;}
+  private atSummit() {
+    return this.player.x > 1400 && this.player.y > 250 && this.player.y < 510;
+  }
   private fireFish() {
-    if(this.modal || !this.encounter?.active)return;
-    if(this.encounter.fire()){this.soundscape.interaction('pounce');this.firePoseMs=220;}
+    if (this.modal || !this.encounter?.active) return;
+    if (this.encounter.fire()) {
+      this.soundscape.interaction('pounce');
+      this.firePoseMs = 220;
+    }
   }
   private takeHit(force = false) {
     if (!this.health.hurt(force)) return;
@@ -693,7 +743,10 @@ export class StairScene extends GameScene {
   }
   private interact() {
     if (this.modal) return;
-    if (this.encounter?.active) {this.fireFish();return;}
+    if (this.encounter?.active) {
+      this.fireFish();
+      return;
+    }
     if (this.state.stage === 4 && Math.hypot(this.player.x - 220, this.player.y - 1616) < 150) {
       this.show(
         t('stairsHost'),
@@ -790,9 +843,15 @@ export class StairScene extends GameScene {
     this.ui.showPanel(title, lines, actions, portrait ? { portrait } : undefined);
   }
   private close() {
-    if(this.liftOpening)return;
-    if(this.view==='chapterFour'){this.ending();return;}
-    if(this.health.remaining===0){this.gameOver();return;}
+    if (this.liftOpening) return;
+    if (this.view === 'chapterFour') {
+      this.ending();
+      return;
+    }
+    if (this.health.remaining === 0) {
+      this.gameOver();
+      return;
+    }
     if (this.state.stage === 0) {
       this.state.stage = 1;
       this.save();
@@ -864,25 +923,39 @@ export class StairScene extends GameScene {
   }
   private ending() {
     this.soundscape.setBoss(false);
-    this.view='world';
+    this.view = 'world';
     this.ui.updateBoss(undefined);
-    this.ui.updateFishFire(false,0);
+    this.ui.updateFishFire(false, 0);
     this.encounter?.stop();
     this.soundscape.gateChime(3);
     this.show(
       t(this.state.boss?.defeated ? 'bossDefeated' : 'stairsRibbon'),
       [
         t(this.state.boss?.defeated ? 'bossWon' : 'stairsEnding'),
-        ...(this.state.boss?.defeated?[t('bossCompleteReward')]:[]),
+        ...(this.state.boss?.defeated ? [t('bossCompleteReward')] : []),
         t('stairsUpcoming'),
       ],
       [
-        ...(this.state.boss?.defeated?[{label:t('chapterFourGo'),run:()=>this.chapterFourTransition()}]:[]),
-        ...(!this.state.boss?[{label:t('bossChallenge'),run:()=>{
-          this.state.stage=7;this.state.position={x:1640,y:467};this.state.lives=3;
-          this.health.refill();this.encounter?.stop();this.encounter=undefined;
-          this.save();this.scene.restart();
-        }}]:[]),
+        ...(this.state.boss?.defeated
+          ? [{ label: t('chapterFourGo'), run: () => this.chapterFourTransition() }]
+          : []),
+        ...(!this.state.boss
+          ? [
+              {
+                label: t('bossChallenge'),
+                run: () => {
+                  this.state.stage = 7;
+                  this.state.position = { x: 1640, y: 467 };
+                  this.state.lives = 3;
+                  this.health.refill();
+                  this.encounter?.stop();
+                  this.encounter = undefined;
+                  this.save();
+                  this.scene.restart();
+                },
+              },
+            ]
+          : []),
         {
           label: t('replay'),
           run: () => {
@@ -890,30 +963,59 @@ export class StairScene extends GameScene {
             this.state = freshStairCheckpoint();
             this.state.tokens = tokens;
             this.health.refill();
-            this.encounter?.stop();this.encounter=undefined;
+            this.encounter?.stop();
+            this.encounter = undefined;
             this.save();
             this.scene.restart();
           },
         },
         { label: t('menuReturn'), run: () => this.scene.start(SCENES.TITLE) },
       ],
-      this.state.boss?.defeated?undefined:shaonProud,
+      this.state.boss?.defeated ? undefined : shaonProud,
     );
-    if(this.state.boss?.defeated){this.shaon?.setTexture('khadok.shaon.throw',2).setAngle(0).clearTint();this.knockoutMotionMs=1;this.ui.showKnockout();}
+    if (this.state.boss?.defeated) {
+      this.shaon?.setTexture('khadok.shaon.throw', 2).setAngle(0).clearTint();
+      this.knockoutMotionMs = 1;
+      this.ui.showKnockout();
+    }
   }
   private async chapterFourTransition() {
-    if(this.liftOpening||!khadokProgress.liftUnlocked)return;
-    this.liftOpening=true;this.modal=true;this.ui.clearMovement();input.releaseAll();this.player.body.setVelocity(0,0);
-    this.soundscape.gateChime(2);this.ui.setExitAction(undefined);
-    this.ui.showPanel(t('chapterFourArrival'),[t('liftHandoff')],[]);
-    try{
-      const [{LiftScene}]=await Promise.all([import('./LiftScene'),new Promise(resolve=>setTimeout(resolve,settings.reducedFx?100:650))]);
-      if(!this.scene.isActive())return;
-      if(!this.scene.manager.keys[LIFT_SCENE])this.scene.manager.add(LIFT_SCENE,LiftScene);
-      khadokProgress.beginLift();this.scene.start(LIFT_SCENE,{portalArrival:true});
-    }catch{this.liftOpening=false;this.show(t('loadError'),[t('liftRetryHandoff')],[{label:t('retry'),run:()=>void this.chapterFourTransition()},{label:t('returnReward'),run:()=>this.ending()}]);}
+    if (this.liftOpening || !khadokProgress.liftUnlocked) return;
+    this.liftOpening = true;
+    this.modal = true;
+    this.ui.clearMovement();
+    input.releaseAll();
+    this.player.body.setVelocity(0, 0);
+    this.soundscape.gateChime(2);
+    this.ui.setExitAction(undefined);
+    this.ui.showPanel(t('chapterFourArrival'), [t('liftHandoff')], []);
+    try {
+      const [{ LiftScene }] = await Promise.all([
+        import('./LiftScene'),
+        new Promise((resolve) => setTimeout(resolve, settings.reducedFx ? 100 : 650)),
+      ]);
+      if (!this.scene.isActive()) return;
+      if (!this.scene.manager.keys[LIFT_SCENE]) this.scene.manager.add(LIFT_SCENE, LiftScene);
+      khadokProgress.beginLift();
+      sceneHandoff(this, LIFT_SCENE, t('chapterFour'));
+      this.scene.start(LIFT_SCENE, { portalArrival: true });
+    } catch {
+      this.liftOpening = false;
+      this.show(
+        t('loadError'),
+        [t('liftRetryHandoff')],
+        [
+          { label: t('retry'), run: () => reloadChapter('KhadokLift') },
+          { label: t('returnReward'), run: () => this.ending() },
+        ],
+      );
+    }
   }
-  protected override onHardLanding():void{this.soundscape.fallVoice();this.takeHit(true);if(!settings.reducedFx)this.cameras.main.shake(150,.004);}
+  protected override onHardLanding(): void {
+    this.soundscape.fallVoice();
+    this.takeHit(true);
+    if (!settings.reducedFx) this.cameras.main.shake(150, 0.004);
+  }
   protected override onFall() {
     this.soundscape.fallVoice();
     this.takeHit(true);

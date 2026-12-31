@@ -1,3 +1,4 @@
+import planeArt from './art/paper-plane-v2.png';
 import ladyV2 from './art/lady-don-actions-v2.png';
 import ladyGiftV2 from './art/lady-don-reference-v2.png';
 import { pauseFact } from './pauseFact';
@@ -27,6 +28,7 @@ import {
   freshRunner,
   CHASE_MS,
   HELICOPTER,
+  FLIGHT_MS,
   inPursuit,
   routeSection,
   type HazardKind,
@@ -42,7 +44,7 @@ import children from './art/runner-children-v1.webp';
 import tomtom from './art/runner-tanim-v1.webp';
 import helicopter from './art/kuni-cockpit.png';
 import harbour from './art/chittagong-port.jpg';
-import { paperPlane, volley, pier } from './runnerFlight';
+import { volley, pier } from './runnerFlight';
 import mother from './art/lady-don-v1.webp';
 import tanisha from './art/tanisha-lift-v2.webp';
 import d0 from './art/runner-roof-v3.webp';
@@ -79,6 +81,8 @@ export class RunnerScene extends Phaser.Scene {
   private tuki!: Phaser.GameObjects.Sprite;
   private lady!: Phaser.GameObjects.Sprite;
   private rescuer!: Phaser.GameObjects.Sprite;
+  private planeInk!: Phaser.GameObjects.Graphics;
+  private plane!: Phaser.GameObjects.Image;
   private heli!: Phaser.GameObjects.Image;
   private pool: Phaser.GameObjects.Image[] = [];
   cinema!: RunnerCinema;
@@ -124,6 +128,7 @@ export class RunnerScene extends Phaser.Scene {
     this.load.on('loaderror', fail);
     this.load.once('complete', () => this.load.off('loaderror', fail));
     RunnerCinema.preload(this);
+    if (!this.textures.exists('runner.plane')) this.load.image('runner.plane', planeArt);
     if (!this.textures.exists('boli.gift'))
       this.load.spritesheet('boli.gift', ladyGiftV2, { frameWidth: 887, frameHeight: 887 });
     if (!this.textures.exists('boli.lady.v2'))
@@ -221,6 +226,12 @@ export class RunnerScene extends Phaser.Scene {
     this.tuki = this.add.sprite(0, 0, 'runner.cats', 4).setOrigin(0.5, 0.96).setDepth(29);
     this.lady = this.add.sprite(0, 0, 'runner.lady', 0).setOrigin(0.5, 1).setDepth(8);
     this.rescuer = this.add.sprite(0, 0, 'runner.tanisha', 0).setOrigin(0.5, 1).setDepth(10);
+    this.planeInk = this.add.graphics().setDepth(28);
+    this.plane = this.add
+      .image(0, 0, 'runner.plane')
+      .setOrigin(0.5, 0.7)
+      .setDepth(27)
+      .setVisible(false);
     this.heli = this.add.image(0, 0, 'runner.heli').setDepth(12);
     this.street = new RunnerStreet(this);
     this.cinema = new RunnerCinema(this);
@@ -608,9 +619,15 @@ export class RunnerScene extends Phaser.Scene {
       const outcome = this.model.lastOutcome;
       if (outcome === 'takeoff') {
         this.music.interaction('paper');
+        this.music.landingImpact();
+        if (!settings.reducedFx) this.cameras.main.shake(220, 0.004);
         this.save();
         this.say(t('runnerFly'));
         this.banterMs = 9000;
+      } else if (outcome === 'landing') {
+        this.music.landingImpact();
+        this.say(t('runnerLand'));
+        this.save();
       } else if (outcome === 'fish' || outcome === 'bonus') {
         this.music.interaction('parcel');
         this.fishFxMs = 650;
@@ -748,7 +765,7 @@ export class RunnerScene extends Phaser.Scene {
       image = this.add.image(0, 0, key, frame).setOrigin(0.5, 1);
       this.pool[index] = image;
     }
-    image.setVisible(true).setTexture(key, frame);
+    image.setVisible(true).setTexture(key, frame).setOrigin(0.5, 1).setAngle(0);
     return image;
   }
   private paint(delta: number) {
@@ -766,6 +783,8 @@ export class RunnerScene extends Phaser.Scene {
     if (this.root.dataset.cinematic !== String(cinematic))
       this.root.dataset.cinematic = String(cinematic);
     if (['rescue', 'finale', 'ending'].includes(s.stage)) {
+      this.plane.setVisible(false);
+      this.planeInk.clear();
       if (s.stage !== 'ending' || s.clock < 9600 || !this.film) this.paintRing(w, h, reduced, fx);
       if (s.stage === 'ending' && s.clock >= 8000) {
         this.caption.hidden = true;
@@ -795,7 +814,11 @@ export class RunnerScene extends Phaser.Scene {
     const altitude = flight
       ? reduced
         ? 1
-        : Math.min(1, (s.elapsed - s.takeoff!) / 1500, (HELICOPTER.end - s.elapsed) / 1100)
+        : Math.min(
+            1,
+            (s.elapsed - s.takeoff!) / 1500,
+            (FLIGHT_MS - (s.elapsed - s.takeoff!)) / 2500,
+          )
       : 0;
     const art =
       flight || aerial
@@ -860,10 +883,6 @@ export class RunnerScene extends Phaser.Scene {
     }
     if (flight) {
       this.gfx.fillStyle(0x071d34, 0.18).fillRect(0, 0, w, h);
-      for (const divider of [-0.5, 0.5]) {
-        const p = this.point(divider, 0.96);
-        this.gfx.lineStyle(2, 0xd9ffff, 0.35).lineBetween(w * 0.5, h * 0.32, p.x, p.y);
-      }
       if (!reduced)
         for (let i = 0; i < 32; i++) {
           const z = ((i * 191 + s.elapsed * 0.0006) % 32) / 32;
@@ -879,7 +898,7 @@ export class RunnerScene extends Phaser.Scene {
       (1 - Math.exp(-Math.min(100, Math.max(0, delta)) / 180));
     const sealBlend = Math.max(0, Math.min(1, (0.82 - this.companionDepth) / 0.27));
     const companionScale = 1 - sealBlend * 0.42;
-    const pair = chasePair(w, h, m.x);
+    const pair = chasePair(w, h, flight && !reduced ? m.x * (1 - altitude) : m.x);
     if (aerial && !flight) pier(this.gfx, w, h, pair.laneWidth, s.elapsed);
     const hero = chaseView ? pair.mimo : this.point(m.x, 0.91),
       friend = this.point(m.companionX, this.companionDepth);
@@ -895,16 +914,37 @@ export class RunnerScene extends Phaser.Scene {
         : Math.floor((run ? s.elapsed : s.clock) / 85) % 4
       : 0;
     const jump =
-      m.jumpHeight * (flight ? h * 0.14 : Math.max(h * 0.11, w * 0.15)) + altitude * h * 0.065;
+      m.jumpHeight * (flight ? h * 0.14 : Math.max(h * 0.11, w * 0.15)) + altitude * h * 0.2;
+    this.planeInk.clear();
+    this.plane.setVisible(flight);
     if (flight) {
-      const bank = reduced ? 0 : (s.lane - m.x) * 0.17 + Math.sin(s.elapsed / 460) * 0.045;
-      paperPlane(
-        this.gfx,
-        (pair.mimo.x + pair.tuki.x) / 2,
-        hero.y - jump,
-        pair.laneWidth * (0.65 + altitude * 0.54),
-        bank,
-      );
+      const width = pair.laneWidth * (0.8 + altitude * 0.65);
+      this.plane
+        .setPosition((pair.mimo.x + pair.tuki.x) / 2, hero.y - jump)
+        .setDisplaySize(width, (width * this.plane.frame.height) / this.plane.frame.width)
+        .setAngle(reduced ? 0 : Math.sin(s.elapsed / 460) * 2.5);
+    }
+    if (flight) {
+      this.planeInk
+        .fillStyle(0x3a4037, 0.19)
+        .fillEllipse(pair.mimo.x, hero.y - jump, pair.catWidth * 0.65, pair.catWidth * 0.14)
+        .fillEllipse(pair.tuki.x, pair.tuki.y - jump, pair.catWidth * 0.52, pair.catWidth * 0.12);
+    }
+    if (flight && !reduced) {
+      const age = s.elapsed - s.takeoff!;
+      const launch = Math.max(0, 1 - age / 4200);
+      this.gfx.fillStyle(0xffd798, launch * 0.14).fillRect(0, 0, w, h);
+      for (let i = 0; i < 12; i++) {
+        const t = (s.elapsed / 310 + i / 12) % 1;
+        this.gfx
+          .fillStyle(i % 2 ? 0xffc46c : 0xffefd0, (1 - t) * 0.55)
+          .fillEllipse(
+            w * 0.5 + Math.sin(i * 2.4) * w * 0.05 * t,
+            hero.y - jump + h * (0.05 + t * 0.28),
+            w * (0.008 + 0.015 * t),
+            h * (0.025 + 0.05 * t),
+          );
+      }
     }
     const catWidth = chaseView ? pair.catWidth : w * 0.12;
     const stride = run && !flight && !reduced && !m.jumpMs && !m.duckMs ? catWidth * 0.034 : 0;
@@ -942,6 +982,14 @@ export class RunnerScene extends Phaser.Scene {
         ((catWidth * 5) / 6) * companionScale,
         ((catWidth * 25) / 24) * companionScale,
       );
+    if (m.duckMs && !flight) {
+      this.mimo.setDisplaySize(catWidth * 1.16, catWidth * 0.7).setY(hero.y + catWidth * 0.06);
+      this.tuki.setDisplaySize(catWidth * 0.98, catWidth * 0.59).setY(friendY + catWidth * 0.04);
+      if (!reduced)
+        this.gfx
+          .lineStyle(2, 0xe4cfaa, 0.4)
+          .lineBetween(hero.x - catWidth * 0.5, hero.y, hero.x + catWidth * 0.4, hero.y);
+    }
     if (!chaseView) {
       this.mimo
         .setTexture(chapterOneCast.mimo.key, s.stage === 'intro' ? 2 : 0)
@@ -968,7 +1016,7 @@ export class RunnerScene extends Phaser.Scene {
       .setAlpha(1);
     if (s.stage === 'chase') {
       const approach = s.pressure / 100;
-      const size = Math.min(h * (0.235 + approach * 0.065), w * (0.32 + approach * 0.065));
+      const size = Math.min(h * (0.48 + approach * 0.08), w * (0.65 + approach * 0.08));
       this.pursuerSide +=
         (m.x - this.pursuerSide) * (1 - Math.exp(-Math.min(100, Math.max(0, delta)) / 360));
       this.lady
@@ -978,9 +1026,9 @@ export class RunnerScene extends Phaser.Scene {
           w / 2 +
             this.pursuerSide * pair.laneWidth +
             (reduced ? 0 : Math.sin(s.elapsed / 57) * size * 0.013),
-          h * (h > w ? 0.9 : 1.045) - h * approach * 0.045,
+          h * (h > w ? 1.2 : 1.28) - h * approach * 0.045,
         )
-        .setDisplaySize(size * 0.6, size)
+        .setDisplaySize(size * 0.75, size)
         .setDepth(28)
         .setAngle(reduced ? 0 : (m.x - this.pursuerSide) * 6)
         .setAlpha(1);
@@ -1019,11 +1067,11 @@ export class RunnerScene extends Phaser.Scene {
       this.setText(
         this.caption,
         t(
-          s.clock < 6900
+          s.clock < 4600
             ? 'cinemaHunger'
-            : s.clock < 16200
+            : s.clock < 10800
               ? 'cinemaTrouble'
-              : s.clock < 20400
+              : s.clock < 13600
                 ? 'cinemaTogether'
                 : 'cinemaPursuit',
         ),
@@ -1042,19 +1090,33 @@ export class RunnerScene extends Phaser.Scene {
         if (row.gap || aerial || row.helicopter) continue;
         if (row.plane && !flight) {
           const p = this.point(row.safe, z);
-          paperPlane(
-            this.gfx,
-            p.x,
-            p.y,
-            w * 0.15 * p.scale,
-            reduced ? 0 : Math.sin(s.elapsed / 320) * 0.13,
-          );
+          const width = w * 0.14 * p.scale;
+          this.poolImage(used++, 'runner.plane', '__BASE')
+            .setOrigin(0.5, 0.7)
+            .setPosition(p.x, p.y)
+            .setDisplaySize(width, width * 0.92)
+            .setAngle(reduced ? 0 : Math.sin(s.elapsed / 320) * 7)
+            .setDepth(12 + p.scale * 14);
           if (remaining < 4200 && remaining > 0) noticeText = t('runnerPlane');
           continue;
         }
+        if (flight) continue;
         if (!flight)
           for (const hazard of row.lanes) {
-            const p = this.point(hazard.lane, z);
+            const shift =
+              hazard.fromLane === undefined
+                ? hazard.lane
+                : hazard.fromLane +
+                  (hazard.lane - hazard.fromLane) *
+                    Phaser.Math.Clamp((7000 - remaining) / 3800, 0, 1);
+            const p = this.point(shift, z);
+            if (hazard.fromLane !== undefined && remaining > 3000) {
+              const end = this.point(hazard.lane, z);
+              this.gfx.lineStyle(2, 0xffdb8e, 0.7).lineBetween(p.x, p.y, end.x, end.y);
+              this.gfx
+                .fillStyle(0xffdb8e, 0.9)
+                .fillTriangle(end.x, end.y, end.x - 5, end.y - 8, end.x + 5, end.y - 8);
+            }
             if (!m.resolved.has(row.id))
               this.drawHazard(hazard.kind, p.x, p.y, p.scale, used++, remaining);
             else if (['babushka', 'shehzad', 'sayhan'].includes(hazard.kind))
@@ -1100,8 +1162,22 @@ export class RunnerScene extends Phaser.Scene {
       this.rescuer.setPosition(w * 0.24, h * 0.68).setAlpha(1);
     }
 
+    if (!aerial) this.cameras.main.setScroll(0, 0);
     this.heli.setVisible(aerial);
     if (aerial) {
+      const reveal = Math.max(0, 1 - Math.abs(s.elapsed - HELICOPTER.start) / 3400);
+      if (!reduced && reveal > 0) {
+        this.cameras.main.setScroll(
+          Math.sin(s.elapsed * 0.037) * 4 * reveal,
+          Math.cos(s.elapsed * 0.029) * 3 * reveal,
+        );
+        for (let i = 0; i < 6; i++) {
+          const rise = (s.elapsed * 0.002 + i * 0.37) % 1;
+          this.gfx
+            .fillStyle(i % 2 ? 0xd78642 : 0xffca77, (1 - rise) * reveal * 0.45)
+            .fillEllipse((w * i) / 5, h * (1 - rise * 0.17), w * 0.035, h * 0.09);
+        }
+      } else this.cameras.main.setScroll(0, 0);
       const u = (s.elapsed - HELICOPTER.start) / 1000,
         arrival = reduced ? 1 : Math.min(1, Math.max(0, (u + 4) / 2.5)),
         hx = w * 0.5 + (reduced ? 0 : Math.sin(u * 0.3) * w * 0.16 + (1 - arrival) ** 2 * w * 0.7),
@@ -1179,7 +1255,11 @@ export class RunnerScene extends Phaser.Scene {
       const ability = ['echo', 'pounce', 'punch', 'vanish'].includes(a);
       const locked = ability && !m.unlocked[a as keyof typeof m.unlocked];
       const hidden =
-        cinematic || s.stage === 'ending' || locked || (a === 'duo' && s.stage !== 'finale');
+        cinematic ||
+        flight ||
+        s.stage === 'ending' ||
+        locked ||
+        (a === 'duo' && s.stage !== 'finale');
       if (b.hidden !== hidden) b.hidden = hidden;
       const cd =
         a === 'echo'
@@ -1237,7 +1317,10 @@ export class RunnerScene extends Phaser.Scene {
             (settings.reducedFx
               ? 0
               : Math.sin(remaining * 0.003) * (kind === 'sayhan' ? size * 0.2 : size * 0.07)),
-          y,
+          y - (settings.reducedFx ? 0 : Math.abs(Math.sin(remaining * 0.008)) * size * 0.025),
+        )
+        .setAngle(
+          settings.reducedFx ? 0 : Math.sin(remaining * 0.003) * (kind === 'tanim' ? 3 : 1.5),
         )
         .setDisplaySize(
           kind === 'tanim' ? size * 2.2 : size * 1.65,
