@@ -8,6 +8,7 @@ const attacks = {
 export class BoliFight {
   private queued?: Move;
   private buffered = 0;
+  perfectGuard = 0;
   assist = 0;
   helped = false;
   private previous: Move | '' = '';
@@ -81,6 +82,15 @@ export class BoliFight {
       return false;
     }
     if (this.move === 'guard' && this.counter && move !== 'guard') this.move = '';
+    if (
+      (this.move === 'jab' || this.move === 'kick') &&
+      this.chain &&
+      this.hit === 'lady' &&
+      this.age >= attacks[this.move].wind + 90 &&
+      (move === 'jab' || move === 'kick' || move === 'slide')
+    ) {
+      this.move = '';
+    }
     // Allow defence during follow-through, never before the strike connects.
     if (
       this.move &&
@@ -143,6 +153,7 @@ export class BoliFight {
     this.walk = Math.max(0, this.walk - ms);
     this.recovery = Math.max(0, this.recovery - ms);
     this.counter = Math.max(0, this.counter - ms);
+    this.perfectGuard = Math.max(0, this.perfectGuard - ms);
     this.impact = Math.max(0, this.impact - ms);
     this.hurt = Math.max(0, this.hurt - ms);
     this.stagger = Math.max(0, this.stagger - ms);
@@ -163,7 +174,7 @@ export class BoliFight {
             : this.walk && !move
               ? this.direction * 0.52
               : 0;
-      this.cat = Math.max(0.14, Math.min(this.lady - 0.115, this.cat + (speed * ms) / 1000));
+      this.cat = Math.max(0.14, Math.min(this.lady - 0.15, this.cat + (speed * ms) / 1000));
     }
     this.follower +=
       (Math.max(0.064, Math.min(0.34, this.cat - 0.15)) - this.follower) *
@@ -171,11 +182,11 @@ export class BoliFight {
     if (
       !this.recovery &&
       !this.stagger &&
-      this.gap > 0.148 &&
+      this.gap > 0.173 &&
       (!this.warning || this.heavy || (this.rush && this.next < 380))
     )
       this.lady = Math.max(
-        this.cat + 0.145,
+        this.cat + 0.17,
         this.lady - ms * (this.rush && this.warning ? 0.00042 : 0.00013 + this.phase * 0.000035),
       );
     if (move === 'jab' || move === 'kick' || move === 'slide') {
@@ -204,8 +215,11 @@ export class BoliFight {
     } else if (this.age >= (move === 'dash' ? 220 : move === 'vanish' ? 850 : 600)) this.move = '';
     if (this.next <= 0) {
       const blocked = this.move === 'guard' && this.age <= this.guardWindow;
-      if (this.gap > this.reach || this.move === 'vanish' || blocked) {
-        this.counter = blocked && this.age <= 180 ? 1100 : 840;
+      const slipped = this.move === 'dash' && this.age >= 40 && this.age <= 170;
+      if (this.gap > this.reach || this.move === 'vanish' || blocked || slipped) {
+        const precise = blocked && this.age <= 180;
+        this.perfectGuard = precise ? 750 : 0;
+        this.counter = precise ? 1100 : 840;
         this.mark('guard');
       } else {
         this.life = Math.max(0, this.life - (this.heavy ? 30 : 16 + this.phase * 2));

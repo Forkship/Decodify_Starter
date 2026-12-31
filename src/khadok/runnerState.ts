@@ -8,6 +8,7 @@ export const CHASE_MS = 270000;
 export const FLIGHT_MS = 18000;
 export const RUN_SPEED = 1.8;
 export const MONTAGE_MS = 16000;
+export const ARENA_ARRIVAL_MS = 11500;
 export const HELICOPTER = { start: 145000, end: 200000 };
 export type RunnerStage = 'montage' | 'intro' | 'chase' | 'rescue' | 'finale' | 'ending';
 export type HazardKind =
@@ -373,7 +374,7 @@ export class RunnerModel {
     } else if (s.stage === 'intro' && s.clock >= 4500) {
       s.stage = 'chase';
       s.clock = 0;
-    } else if (s.stage === 'rescue' && s.clock >= 8000) {
+    } else if (s.stage === 'rescue' && s.clock >= ARENA_ARRIVAL_MS) {
       s.stage = 'finale';
       s.clock = 0;
       s.pressure = 0;

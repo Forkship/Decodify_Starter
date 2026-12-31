@@ -191,6 +191,7 @@ export class RunnerScene extends Phaser.Scene {
     this.ended = false;
     this.film = undefined;
     this.cheered = false;
+    this.arrivalPlayed = false;
     this.endingStarted = false;
     this.held = 0;
     this.accumulator = this.savedMs = 0;
@@ -1339,6 +1340,7 @@ export class RunnerScene extends Phaser.Scene {
 
   private hitInk!: Phaser.GameObjects.Graphics;
   private lastStrike = 0;
+  private arrivalPlayed = false;
   private ringWidth = 0;
   private ringHeight = 0;
   private paintRing(w: number, h: number, reduced: boolean, fx: boolean) {
@@ -1347,6 +1349,10 @@ export class RunnerScene extends Phaser.Scene {
       intro = s.stage === 'rescue',
       end = s.stage === 'ending',
       won = end || !!f.victory;
+    if (intro) {
+      this.paintArenaArrival(w, h, reduced);
+      return;
+    }
     if (this.back.texture.key !== 'boli.ring' || w !== this.ringWidth || h !== this.ringHeight) {
       this.ringWidth = w;
       this.ringHeight = h;
@@ -1387,7 +1393,7 @@ export class RunnerScene extends Phaser.Scene {
     }
     if (f.move === 'guard')
       ink
-        .lineStyle(3, 0xffdf96, 0.9)
+        .lineStyle(f.perfectGuard ? 5 : 3, f.perfectGuard ? 0xffdf96 : 0x9ce0c1, 0.9)
         .beginPath()
         .arc(cat, floor - unit * 0.11, unit * 0.14, -1.1, 0.55)
         .strokePath();
@@ -1495,7 +1501,8 @@ export class RunnerScene extends Phaser.Scene {
     if (!reduced && !intro && !won) {
       if (f.move === 'kick')
         this.mimo.setAngle(
-          (f.style === 'wheel' ? 360 : f.style === 'rising' ? -24 : 12) * Math.min(1, f.age / 590),
+          (f.style === 'wheel' ? -24 : f.style === 'rising' ? -16 : 9) *
+            Math.sin(Math.PI * Math.min(1, f.age / 590)),
         );
       if (f.move === 'jab')
         this.mimo.setAngle((f.style === 'hook' ? -17 : 9) * Math.sin((Math.PI * f.age) / 320));
@@ -1504,6 +1511,22 @@ export class RunnerScene extends Phaser.Scene {
       if (f.warning && f.feint && f.next > 400) this.lady.setFrame(3);
       if (!f.warning && !f.stagger && !swing && f.gap > 0.15)
         this.lady.y -= Math.abs(Math.sin(time / 98)) * unit * 0.009;
+    }
+    if (!won && fx && ['jab', 'kick', 'slide'].includes(f.move)) {
+      const duration = f.move === 'jab' ? 320 : f.move === 'kick' ? 590 : 620;
+      const strike = Math.sin(Math.PI * Math.min(1, f.age / duration));
+      if (strike > 0.25)
+        ink
+          .lineStyle(f.move === 'kick' ? 4 : 3, 0xffe4b6, strike * 0.48)
+          .beginPath()
+          .arc(
+            cat + unit * 0.05,
+            floor - unit * (f.move === 'kick' ? 0.16 : 0.12),
+            unit * (f.move === 'kick' ? 0.14 : 0.1),
+            -1.2,
+            -1.2 + strike * 1.65,
+          )
+          .strokePath();
     }
     if (!intro && !won && f.warning) {
       const x = lady - span * f.reach;
@@ -1597,11 +1620,13 @@ export class RunnerScene extends Phaser.Scene {
                     : f.feint
                       ? 'coxFeint'
                       : 'boliSweep'
-              : f.counter
-                ? 'boliCounter'
-                : f.gap > 0.177
-                  ? 'boliClose'
-                  : 'boliCombo',
+              : f.perfectGuard
+                ? 'arenaPerfectGuard'
+                : f.counter
+                  ? 'boliCounter'
+                  : f.gap > 0.177
+                    ? 'boliClose'
+                    : 'boliCombo',
       ),
     );
     if (!intro && !won && !f.warning && !f.counter && f.chain > 0 && f.combo >= 2)
@@ -1647,6 +1672,152 @@ export class RunnerScene extends Phaser.Scene {
       const seconds = cd ? String(Math.ceil(cd / 1000)) : '';
       if (b.dataset.seconds !== seconds) b.dataset.seconds = seconds;
     }
+  }
+  private paintArenaArrival(w: number, h: number, reduced: boolean) {
+    const clock = this.model.state.clock,
+      unit = Math.min(h, w * 0.95),
+      floor = h * (h > w ? 0.69 : 0.775);
+    const blend = Phaser.Math.Clamp((clock - 1900) / 1800, 0, 1);
+    this.cinema.setVisible(false);
+    this.heli.setVisible(false);
+    this.rescuer.setVisible(false);
+    this.street.hide();
+    this.pool.forEach((i) => i.setVisible(false));
+    const plate = (image: Phaser.GameObjects.Image, key: string, alpha: number) => {
+      image
+        .setTexture(key, '__BASE')
+        .setVisible(alpha > 0)
+        .setAlpha(alpha);
+      const fit = Math.max(w / image.frame.width, h / image.frame.height);
+      image
+        .setDisplaySize(image.frame.width * fit, image.frame.height * fit)
+        .setPosition((w - image.displayWidth) / 2, (h - image.displayHeight) * 0.78);
+    };
+    plate(this.back, 'runner.plate.6', 1);
+    plate(this.previousBack, 'boli.ring', blend);
+    const walk = Phaser.Math.Easing.Sine.Out(Math.min(1, clock / 2400));
+    const span = Math.min(w, unit * 1.18),
+      offset = ((w - span) * (this.model.fight.cat + this.model.fight.lady)) / 2;
+    const ready = Phaser.Math.Clamp((clock - 9700) / 1800, 0, 1);
+    const catX = Phaser.Math.Linear(
+        w * (0.13 + walk * 0.2),
+        offset + span * this.model.fight.cat,
+        ready,
+      ),
+      friendX = Phaser.Math.Linear(
+        catX - unit * 0.16,
+        offset + span * this.model.fight.follower,
+        ready,
+      );
+    const cough =
+      !reduced && clock > 2500 && clock < 5700
+        ? Math.max(0, Math.sin((clock - 2500) / 210)) *
+          Math.sin((Math.min(1, (clock - 2500) / 350) * Math.PI) / 2)
+        : 0;
+    const ink = this.gfx.clear();
+    this.hitInk.clear();
+    ink
+      .fillStyle(0x1e2319, 0.28)
+      .fillEllipse(catX, floor, unit * 0.17, unit * 0.025)
+      .fillEllipse(friendX, floor, unit * 0.14, unit * 0.022);
+    if (clock < 2400)
+      this.mimo
+        .setTexture(chapterOneCast.mimo.key, reduced ? 0 : 2 + (Math.floor(walk * 14) % 4))
+        .setOrigin(0.5, 0.96)
+        .setDisplaySize(unit * 0.26, unit * 0.1625);
+    else
+      this.mimo
+        .setTexture('boli.cat', clock >= 10700 ? 0 : 5)
+        .setOrigin(0.5, clock >= 10700 ? 0.91 : 0.65)
+        .setDisplaySize(
+          unit * (clock >= 10700 ? 0.266 : 0.28),
+          unit * ((clock >= 10700 ? 0.266 : 0.28) - cough * 0.009),
+        );
+    this.mimo
+      .setVisible(true)
+      .setFlipX(false)
+      .setAlpha(1)
+      .setAngle(cough * 3)
+      .setPosition(catX, floor + cough * unit * 0.006);
+    this.tuki
+      .setVisible(true)
+      .setTexture('runner.tuki-side', clock < 2500 ? 1 + (Math.floor(walk * 12) % 2) : 5)
+      .setOrigin(0.5, 0.96)
+      .setDisplaySize(unit * 0.22, unit * 0.1375)
+      .setPosition(friendX, floor - unit * 0.06 * ready)
+      .setFlipX(false)
+      .setAngle(0)
+      .setAlpha(1);
+    if (clock >= 2500 && clock < 6200 && !this.arrivalPlayed) {
+      this.arrivalPlayed = true;
+      this.music.arrivalCough();
+    }
+    const enter = Phaser.Math.Easing.Sine.InOut(Phaser.Math.Clamp((clock - 6200) / 2300, 0, 1));
+    const ladyX = Phaser.Math.Linear(
+      w * (1.12 - enter * 0.39),
+      offset + span * this.model.fight.lady,
+      ready,
+    );
+    this.lady
+      .setVisible(clock >= 6200)
+      .setAlpha(1)
+      .setAngle(0)
+      .setPosition(ladyX, floor);
+    if (enter < 1)
+      this.lady
+        .setTexture('runner.lady-run', reduced ? 0 : Math.floor(clock / 110) % 4)
+        .setOrigin(0.5, 1)
+        .setDisplaySize(unit * 0.38, unit * 0.51);
+    else
+      this.lady
+        .setTexture('boli.lady.v2', clock > 9800 ? 1 : 0)
+        .setOrigin(0.5, 0.955)
+        .setDisplaySize(unit * 0.5, unit * 0.5);
+    if (clock >= 6200)
+      ink.fillStyle(0x24190f, 0.25).fillEllipse(ladyX, floor, unit * 0.2, unit * 0.03);
+    if (cough > 0)
+      for (let i = 0; i < 3; i++)
+        ink
+          .fillStyle(0xd7c8ac, cough * 0.1)
+          .fillCircle(
+            catX + unit * (0.09 + i * 0.018),
+            floor - unit * (0.11 + i * 0.018),
+            unit * (0.006 + i * 0.002),
+          );
+    this.setText(
+      this.notice,
+      t(
+        clock < 2400
+          ? 'arenaArrivalRoad'
+          : clock < 6200
+            ? 'arenaArrivalRest'
+            : clock < 9500
+              ? 'arenaArrivalLady'
+              : 'arenaArrivalReady',
+      ),
+    );
+    this.setText(
+      this.caption,
+      t(
+        clock < 2500
+          ? 'arenaArrivalBreath'
+          : clock < 6200
+            ? 'arenaArrivalTuki'
+            : clock < 9500
+              ? 'arenaArrivalChallenge'
+              : 'arenaArrivalReply',
+      ),
+    );
+    this.caption.hidden = !chapterPreferences().captions;
+    for (const button of this.actions.values()) button.hidden = true;
+    const bar = h * (h > w ? 0.035 : 0.045);
+    ink
+      .fillStyle(0x091a15, 0.95)
+      .fillRect(0, 0, w, bar)
+      .fillRect(0, h - bar, w, bar);
+    // The next frame returns to the arena renderer, so it must rebuild its backdrop.
+    this.ringWidth = 0;
+    this.ringHeight = 0;
   }
   private save() {
     if (this.model) khadokProgress.savePartTwo(this.model.checkpoint());

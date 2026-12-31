@@ -1,3 +1,4 @@
+import arrivalCoughUrl from './audio/mimo-arrival-cough.wav';
 import { t } from './localization';
 import fallUrl from './audio/mimo-fall.wav';
 let fallingVoice: HTMLAudioElement | undefined;
@@ -46,6 +47,13 @@ export class StreetAudio {
     this.forcedTheme = theme;
   }
   private cheers?: HTMLAudioElement;
+  private arrivalClip?: HTMLAudioElement;
+  arrivalCough() {
+    if (settings.muted || !levels.effects || this.arrivalClip) return;
+    const clip = (this.arrivalClip = new Audio(arrivalCoughUrl));
+    clip.volume = levels.effects * 0.46;
+    void clip.play().catch(() => {});
+  }
   cheer() {
     if (settings.muted || !levels.effects) return;
     const clip = (this.cheers = new Audio(crowdUrl));
@@ -107,6 +115,10 @@ export class StreetAudio {
   }
 
   sync(state: StreetAudio['state']): void {
+    if (this.arrivalClip) {
+      this.arrivalClip.volume = settings.muted ? 0 : levels.effects * 0.46;
+      if (state === 'paused' || document.hidden) this.arrivalClip.pause();
+    }
     if (fallingVoice) {
       fallingVoice.volume = settings.muted ? 0 : levels.effects * 0.78;
       if (document.hidden) fallingVoice.pause();
@@ -276,6 +288,8 @@ export class StreetAudio {
   }
 
   destroy(): void {
+    this.arrivalClip?.pause();
+    this.arrivalClip = undefined;
     this.cheers?.pause();
     campaignMusic.release(this);
     this.fadeScore();

@@ -1,5 +1,11 @@
 # Khadok development progress - 30 December 2026
 
+## Arena arrival and combat refinement ? 31 December 2026
+
+Mimo now slows from the road into an 11.5-second protected arrival, catches his breath and coughs beside Tuktuki, then faces Lady Don entering the Jabbarer Boli Khela arena. Character positions ease into the live fight. Connected strike chains, timed-dash avoidance, perfect-guard feedback, wider collision separation and grounded kick motion refine combat. Mobile controls retain eight clear actions and at least 44px targets. Original cough audio honors effects volume, mute and pause.
+
+Verified: 218 unit tests and 24 browser checks covering desktop, landscape/portrait mobile emulation, muted/reduced-motion Continue, keyboard/touch wins and the ending. See [the arena arrival report](ARENA_ARRIVAL_COMBAT_2026-12-31.md). Physical-device and new hardware-WebGL testing are not claimed.
+
 ## Shorter chase and transition-reliability revision ? 31 December 2026
 
 The owner requested a direct push to main after verification. Chapter handoffs now display a persistent scene snapshot/approved background and loading progress while assets load, with retry if loading stalls. The lift completion card is compact, the parcel/bonus shelf scene has refined ledges and crisp labels, and the 16-second montage uses twelve edited story beats with improved actor staging. The runner is shorter, with a brief optional automatic plane boost, a safe return to street obstacles, a larger following Lady Don, readable moving tom-toms, a stronger helicopter entrance and a short midnight approach to the arena. Existing save timelines, fish and skills are retained.

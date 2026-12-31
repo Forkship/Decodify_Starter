@@ -631,5 +631,14 @@
   "handoffSlow": "This is taking longer. Your save is safe—reload to continue.",
   "cinemaBeatStreet": "One neighbourhood. One Mimo.",
   "cinemaBeatChicken": "All this. For one piece of chicken.",
-  "cinemaBeatTogether": "Two cats. One way out."
+  "cinemaBeatTogether": "Two cats. One way out.",
+  "arenaArrivalRoad": "Laldighi ahead · slowing to a walk",
+  "arenaArrivalRest": "Catch your breath, Mimo",
+  "arenaArrivalLady": "Jabbarer Boli Khela · Lady Don arrives",
+  "arenaArrivalReady": "Paws up. Face to face.",
+  "arenaArrivalBreath": "Mimo: I’m out of breath… cough, cough! All this running for chicken!",
+  "arenaArrivalTuki": "Tuktuki: Easy breaths. I’m here. Look—the boli khela ground!",
+  "arenaArrivalChallenge": "Lady Don: Finished running? Time for a little broom-side boli khela!",
+  "arenaArrivalReply": "Mimo: Fine, Ammu… but that chicken is the prize!",
+  "arenaPerfectGuard": "Perfect guard! Counter with a paw!"
 }

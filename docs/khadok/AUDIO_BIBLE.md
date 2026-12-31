@@ -39,3 +39,7 @@ Saiful and Mimo have refreshed close-ups from their existing reference-based art
 The timed Bangla keyboard playthrough started from the title, completed all seven normal-difficulty rhythm inputs and reached the final door. An instrumented desktop Chromium run saw the UI cue and oscillator scheduling within 15.7 ms for all seven sampled beats. That figure is browser dispatch timing. Speaker output latency depends on the device. The emulated Pixel 7 conversation had zero horizontal overflow. The captured exploration excerpt peaked at -21.1 dBFS in the browser recording. Dialogue voices and instruments are synthesized.
 
 [Opening](score-qa/01-opening-mimo.jpg) · [Saiful and Mimo](score-qa/02-portrait-encounter.jpg) · [Rhythm cue](score-qa/03-rhythm-cue.jpg) · [Courtyard ending](score-qa/04-courtyard-ending.jpg) · [Mobile portrait](score-qa/05-portrait-mobile.jpg) · [Tune excerpt](score-qa/chapter-tune-preview.webm)
+
+## Arena arrival cough
+
+A 3.2-second original nonverbal cough/breath effect was generated with Sound and exported to src/khadok/audio/mimo-arrival-cough.wav. Runtime normalization avoids clipping and playback uses 46% of the effects mix. It is triggered once in the protected arrival, suppressed by mute, paused with gameplay and stopped on scene shutdown. Source/state files stay local in the ignored QA folder. Exact prompt and verification: ARENA_ARRIVAL_COMBAT_2026-12-31.md.
