@@ -193,7 +193,7 @@ test('mobile arena holds movement while a second thumb attacks, then releases on
 }) => {
   await page.setViewportSize(landscape);
   await runner(page, 'finale');
-  await targets(page, '.runner-controls button:visible', 8);
+  await targets(page, '.runner-controls button:visible', 9);
   const cdp = await page.context().newCDPSession(page);
   const point = async (action: string, id: number) => {
     const r = (await page.locator('[data-action="' + action + '"]').boundingBox())!;

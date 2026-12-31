@@ -492,6 +492,7 @@ export class RunnerScene extends Phaser.Scene {
     }
     if (this.modal) return;
     if (this.model.state.stage === 'finale') {
+      if (e.code === 'ArrowUp' || e.code === 'KeyW') { e.preventDefault(); this.act('duo'); return; }
       const action = (
         { KeyJ: 'echo', KeyK: 'jump', KeyL: 'duck', Space: 'duck' } as Record<string, Action>
       )[e.code];
@@ -535,9 +536,9 @@ export class RunnerScene extends Phaser.Scene {
     if (this.modal || this.model.failed) return;
     if (this.model.state.stage === 'finale') {
       const f = this.model.fight;
+      if (a === 'duo') { f.leap(); return; }
       if (a === 'left' || a === 'right') f.stepToward(a === 'left' ? -1 : 1);
       else if (
-        a !== 'duo' &&
         f.act(
           (
             {
@@ -1451,7 +1452,8 @@ export class RunnerScene extends Phaser.Scene {
         ? Math.sin(Math.min(1, (f.age - 120) / 470) * Math.PI) * unit * 0.09
         : 0;
     const size = unit * (pose === 3 || pose === 5 ? 0.31 : 0.266);
-    const catY = floor - lift;
+    const leapHeight = f.jumpMs ? Math.sin((1-f.jumpMs/720)*Math.PI)*unit*.2 : 0;
+    const catY = floor - lift - leapHeight;
     g.fillStyle(0x281606, 0.37);
     for (const [x, y, r] of [
       [cat, floor, 0.205],
@@ -1463,7 +1465,7 @@ export class RunnerScene extends Phaser.Scene {
       .setVisible(true)
       .setAngle(0)
       .setAlpha(f.move === 'vanish' ? 0.22 : 1);
-    if ((walk && !intro && !won) || end)
+    if ((walk && !intro && !won && !f.jumpMs) || (end && s.clock > 4800))
       this.mimo
         .setTexture(
           chapterOneCast.mimo.key,
@@ -1514,14 +1516,14 @@ export class RunnerScene extends Phaser.Scene {
       .setVisible(true)
       .setTexture(
         'boli.lady.v2',
-        won ? 5 : f.stagger ? 4 : swing ? 2 : f.warning ? (f.heavy ? 3 : 1) : 0,
+        won ? (end && s.clock > 2200 ? 0 : 5) : f.stagger ? 4 : swing ? 2 : f.warning ? (f.heavy ? 3 : 1) : 0,
       )
       .setOrigin(0.5, 0.955)
       .setAlpha(1)
       .setAngle(0)
       .setPosition(lady - (swing ? unit * 0.06 : 0), floor)
       .setDisplaySize(unit * 0.5, unit * (0.5 + breath * (intro ? 0.009 : 0.003)));
-    if (end) {
+    if (end && s.clock > 4800) {
       this.lady
         .setTexture('boli.gift', 1)
         .setPosition(lady, floor)
@@ -1670,7 +1672,7 @@ export class RunnerScene extends Phaser.Scene {
     if (intro)
       this.setText(this.caption, t(s.clock < 6000 ? 'runnerRescueLine' : 'runnerRescueAfter'));
     if (end || f.assist > 0) {
-      this.setText(this.caption, t(end ? (s.clock < 4200 ? 'coxGift' : 'coxReply') : 'coxAssist'));
+      this.setText(this.caption, t(end ? (s.clock < 2400 ? 'arenaYield' : s.clock < 4800 ? 'arenaRespect' : s.clock < 6500 ? 'coxGift' : 'coxReply') : 'coxAssist'));
     } else if (!intro && this.captionMs > 0 && f.helped)
       this.setText(this.caption, t('runnerFinaleHelp'));
     const keys = {
@@ -1685,10 +1687,10 @@ export class RunnerScene extends Phaser.Scene {
       duo: 'runnerDuo',
     } as const;
     for (const [a, b] of this.actions) {
-      const visible = !intro && !won && a !== 'duo';
+      const visible = !intro && !won;
       if (b.hidden === visible) b.hidden = !visible;
       if (!visible) continue;
-      const label = t(keys[a]);
+      const label = a === 'duo' ? t('arenaJump') : t(keys[a]);
       this.setText(b, this.controlLabel(label));
       if (b.title !== label) b.title = label;
       if (b.getAttribute('aria-label') !== label) b.setAttribute('aria-label', label);

@@ -8,6 +8,12 @@ const attacks = {
 export class BoliFight {
   private queued?: Move;
   private buffered = 0;
+  jumpMs = 0;
+  leap() {
+    if (this.victory || !this.life || this.jumpMs || this.hurt || this.move === 'slide') return false;
+    this.jumpMs = 720;
+    return true;
+  }
   perfectGuard = 0;
   assist = 0;
   helped = false;
@@ -141,6 +147,7 @@ export class BoliFight {
       return;
     }
     if (!this.life) return;
+    this.jumpMs = Math.max(0, this.jumpMs - ms);
     this.time += ms;
     this.assist = Math.max(0, this.assist - ms);
     if (this.queued && this.buffered > 0 && !this.move && !this.hurt) {
@@ -216,7 +223,7 @@ export class BoliFight {
     if (this.next <= 0) {
       const blocked = this.move === 'guard' && this.age <= this.guardWindow;
       const slipped = this.move === 'dash' && this.age >= 40 && this.age <= 170;
-      if (this.gap > this.reach || this.move === 'vanish' || blocked || slipped) {
+      if (this.gap > this.reach || this.move === 'vanish' || blocked || slipped || (this.jumpMs > 140 && this.jumpMs < 570 && !this.heavy)) {
         const precise = blocked && this.age <= 180;
         this.perfectGuard = precise ? 750 : 0;
         this.counter = precise ? 1100 : 840;

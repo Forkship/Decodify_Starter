@@ -194,8 +194,16 @@ export class RunnerCinema {
         actor(1, 'cinema.keeper', Math.floor(p * 3) % 3, 0.7, 0.94, 0.22, 2);
         cat(0, 0.08 + ease * 0.45, 0.92, 0.22);
         break;
-      case 'pounce':
-        cat(0, 0.1 + ease * 0.8, 0.89 - Math.sin(p * Math.PI) * 0.35, 0.25);
+      case 'pounce': {
+        const startX=w*.1, endX=w*.76, startY=h*.89, endY=h*.53;
+        // Visible landings establish the height and destination of the jump.
+        for (const [x,y,width] of [[startX-w*.05,startY,w*.3],[endX-w*.12,endY,w*.32]]) {
+          this.effects.fillStyle(0x897956).fillRect(x,y,width,h*.045);
+          this.effects.fillStyle(0xe7d7aa).fillRect(x,y,width,h*.009);
+          this.effects.lineStyle(1,0x493b27,.7).lineBetween(x,y+h*.045,x+width,y+h*.045);
+        }
+        const travel=Math.max(0,Math.min(1,(p-.12)/.76));
+        cat(0, .1+travel*.66, .89-travel*.36-Math.sin(travel*Math.PI)*.23, .25);
         for (let i = 0; i < 5; i++)
           this.effects
             .lineStyle(2, 0xffe3aa, 0.6)
@@ -206,6 +214,7 @@ export class RunnerCinema {
               h * (0.8 + i * 0.015),
             );
         break;
+      }
       case 'shaon':
         actor(1, 'cinema.shaon', Math.floor(p * 3) % 3, 0.76, 0.93, 0.35, 1);
         cat(0, 0.22, 0.92 - Math.sin(p * Math.PI) * 0.23, 0.22);

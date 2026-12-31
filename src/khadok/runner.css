@@ -753,3 +753,4 @@
   .khadok-runner[data-stage='finale'] .runner-controls { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .khadok-runner[data-stage='rescue'] .runner-caption { bottom: calc(var(--edge-bottom) + 14px); }
 }
+.khadok-runner[data-stage='finale'] .runner-controls { grid-template-columns: repeat(9,minmax(0,1fr)); } @media(max-width:690px) and (orientation:portrait){.khadok-runner[data-stage='finale'] .runner-controls{grid-template-columns:repeat(3,minmax(0,1fr))}}
