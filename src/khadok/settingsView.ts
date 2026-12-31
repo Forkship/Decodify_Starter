@@ -2,7 +2,7 @@ import { settings } from '@/systems/Settings';
 import { StreetAudio, mixChannels } from './StreetAudio';
 import { language, setLanguage, t } from './localization';
 import { chapterPreferences, setChapterPreference } from './preferences';
-import { cycleDifficulty, getDifficulty } from './difficulty';
+import { cycleDifficulty, getDifficulty, setDifficulty, difficultyModes } from './difficulty';
 
 /** Shared functional settings; does not own or resume the underlying scene. */
 export function settingsView(
@@ -14,11 +14,13 @@ export function settingsView(
   // boundary on phones. Keep the semantic fieldsets inside a normal scroller.
   const root = document.createElement('div');
   root.className = 'khadok-settings';
+  root.setAttribute('aria-label', t('settingsIntro'));
   const section = (title: string) => {
     const group = document.createElement('fieldset'),
       legend = document.createElement('legend');
     legend.textContent = title;
     group.append(legend);
+    group.className = 'khadok-setting-card';
     root.append(group);
     return group;
   };
@@ -27,6 +29,7 @@ export function settingsView(
     b.type = 'button';
     b.textContent = label + ' · ' + t(checked ? 'stateOn' : 'stateOff');
     b.setAttribute('aria-pressed', String(checked));
+    b.className = 'khadok-setting-toggle';
     b.onclick = run;
     group.append(b);
   };
@@ -38,12 +41,16 @@ export function settingsView(
     slider.type = 'range';
     slider.min = '0';
     slider.max = '100';
+    slider.step = '1';
+    slider.setAttribute('aria-label', t(channel));
     slider.value = String(Math.round(audio.getLevel(channel) * 100));
     const output = document.createElement('output');
     output.textContent = slider.value + '%';
+    slider.setAttribute('aria-valuetext', output.textContent);
     slider.oninput = () => {
       audio.setLevel(channel, Number(slider.value) / 100);
       output.textContent = slider.value + '%';
+      slider.setAttribute('aria-valuetext', output.textContent);
     };
     label.append(slider, output);
     sound.append(label);
@@ -90,6 +97,22 @@ export function settingsView(
       redraw();
     };
     languages.append(difficulty);
+    const choices = document.createElement('div');
+    choices.className = 'khadok-difficulty-choices';
+    choices.setAttribute('role', 'group');
+    choices.setAttribute('aria-label', t('difficultyOptions'));
+    for (const mode of difficultyModes) {
+      const choice = document.createElement('button');
+      choice.type = 'button';
+      choice.textContent = t(mode);
+      choice.setAttribute('aria-pressed', String(getDifficulty() === mode));
+      choice.onclick = () => {
+        setDifficulty(mode);
+        redraw();
+      };
+      choices.append(choice);
+    }
+    languages.append(choices);
   }
   const controls = section(t('movement'));
   const text = document.createElement('p');
@@ -98,6 +121,7 @@ export function settingsView(
     t('tutorialJump'),
     t('tutorialTalk'),
     t('settingsControls'),
+    t('settingsAbilityControls'),
   ].join(' ');
   controls.append(text);
   return root;

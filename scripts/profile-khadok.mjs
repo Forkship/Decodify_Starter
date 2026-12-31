@@ -12,7 +12,7 @@ const results = [];
 try {
   for (const renderer of ['canvas', 'auto']) {
     for (const mobile of [false, true]) {
-      for (const campaign of ['chapter-one', 'chapter-two']) {
+      for (const campaign of ['chapter-one', 'chapter-two', ...(process.argv[4]==='include-stairs'?['chapter-three']:[])]) {
         const context = await browser.newContext(mobile ? devices['Pixel 7'] : { viewport: { width: 1440, height: 810 } });
         const page = await context.newPage();
         const errors = [];
@@ -27,7 +27,7 @@ try {
           return route.continue();
         });
         await page.addInitScript(() => localStorage.setItem('khadok.progress.v1', JSON.stringify({
-          version: 1, chapterOneCleared: true, bestFish: 0, story: { helpedLocalCat: false },
+          version: 1, chapterOneCleared: true, chapterTwoCleared:true, bestFish: 0, story: { helpedLocalCat: false },
         })));
         const url = new URL(base);
         url.searchParams.set('lang', 'en');
@@ -35,15 +35,15 @@ try {
         await page.goto(url.href);
         await page.waitForFunction(() => window.__DECODIFY__?.scene.isActive('Title'));
         const titleMs = await page.evaluate(() => performance.now());
-        const key = campaign === 'chapter-one' ? 'Khadok' : 'KhadokLobby';
+        const key = campaign === 'chapter-one' ? 'Khadok' : campaign==='chapter-three'?'KhadokStairs':'KhadokLobby';
         const chapterStarted = Date.now();
         if (campaign === 'chapter-one') {
           await page.getByRole('button', { name: 'New Game', exact: true }).click();
           await page.getByRole('button', { name: 'Skip opening' }).click();
         } else {
           await page.getByRole('button', { name: 'Chapters', exact: true }).click();
-          await page.getByRole('button', { name: 'Play Chapter 2', exact: true }).click();
-          await page.getByRole('button', { name: 'Enter the lobby' }).click();
+          await page.getByRole('button', { name: campaign==='chapter-three'?'Play Chapter 3':'Play Chapter 2', exact: true }).click();
+          await page.getByRole('button', { name: campaign==='chapter-three'?'Enter the stair hall':'Enter the lobby' }).click();
         }
         await page.waitForFunction(key => window.__DECODIFY__?.scene.getScene(key)?.player?.body.blocked.down, key);
         const chapterReadyMs = Date.now() - chapterStarted;

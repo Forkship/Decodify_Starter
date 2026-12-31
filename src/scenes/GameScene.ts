@@ -1,3 +1,4 @@
+import { LandingDamage } from '@/khadok/landingDamage';
 import Phaser from 'phaser';
 import { DEPTH, GAME, SCENES } from '@/config/game';
 import { TUNING } from '@/config/physics';
@@ -84,9 +85,16 @@ export class GameScene extends Phaser.Scene {
     return createPlayer(this, x, y);
   }
 
+  private landingDamage = new LandingDamage();
+  private landingPlayer?: Player;
+  protected onHardLanding(): void {}
   protected advanceWorld(time: number, delta: number): number {
     if (!this.level || !this.player) return 0;
 
+    if (this.landingPlayer !== this.player) {
+      this.landingPlayer = this.player;
+      this.landingDamage.reset(this.player.y);
+    }
     const world = this.physics.world;
     world.gravity.y = TUNING.gravity;
     this.stepRemainder += Math.min(delta, MAX_FRAME_MS);
@@ -104,6 +112,16 @@ export class GameScene extends Phaser.Scene {
         elapsed += STEP_MS;
       }
       world.postUpdate();
+      if (
+        this.sys.settings.key.startsWith('Khadok') &&
+        !this.finished &&
+        !this.dying &&
+        this.landingDamage.step(this.player.y, this.player.body.blocked.down)
+      ) {
+        this.onHardLanding();
+        break;
+      }
+
       if (!this.finished && !this.dying && this.player.y > this.level.heightPx + 120) {
         this.onFall();
         break;

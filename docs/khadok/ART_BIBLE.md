@@ -1,5 +1,12 @@
 # Khadok art bible
 
+## Current continuous Part II contract — 30 December 2026
+
+Part II retains the approved Mimo/Tuktuki identities and warm textured Bangladeshi art direction. Eight individually refined 1672 × 941 environment plates replace softer initial atlas crops without deleting them. Rear gaits and anatomical jump/crouch frames retain coat/collar details. Keep both silhouettes readable in either outside lane; project Tuktuki onto the actual cooperative seal with smooth depth and scale changes. Preserve true human/vehicle atlas aspect and readable scale. Desktop leaps visually clear boxes. Canvas and software-renderer AUTO measured about 60 FPS; explicit WebGL remains tested. [Provenance](asset-sources/PART_02_PROVENANCE.md).
+
+Earlier specifications and verification records below are historical where they conflict with this owner-authorized structure.
+
+
 ## Current Chapter 2 likeness revision
 
 Use the versioned homely keeper/Iftee atlases and matching portraits for Chapter 2. Preserve the earlier editions on disk. The keeper's kind expression/ledger and Iftee's supplied face, glasses, wavy hair and black-sweater outfit share the existing scale, warm tint, ground anchors and counter occlusion. Badges/lanyards and reference backgrounds are omitted. [Provenance and actual game captures](CHAPTER_02_HOMELY_REVIEW.md).
@@ -42,3 +49,11 @@ The current 960 × 540 gameplay canvas uses a slow-moving painted façade contai
 ## Interface and export
 
 Georgia anchors titles, system text handles captions, and brass edges identify focused and primary controls. Buttons use a 44 px minimum target, with text or shape redundant to color. Keep captions over an opaque dark surface and avoid in-image words. Opaque environment plates ship as metadata-free WebP at about 1440 px width for the current canvas. Keep alpha sprites in compact atlas textures. Review at native and mobile scale before adding density.
+
+## Chase camera and authored-film revision — 30 December
+
+Use the elevated reciprocal-depth three-lane projection for the chase, with high-detail v3 environment siblings, moving paving and original Bangla poster textures. Keep the existing courtyard projection for the end-fight review. New rear cat gait and Lady Don running atlases preserve authorized identity and use true alpha, aligned feet and stable scale. The opening contains separately animated actors/scenery/props; flattened gameplay screenshot memories remain historical assets only. Portrait film framing is larger, with subtitles in the lower letterbox. [Current provenance](asset-sources/RUNNER_CINEMA_PROVENANCE.md), [actual verification](RUNNER_CINEMA_REPORT_2026-12-30.md).
+
+## Shared-lane correction
+
+Rear running/action atlases must point straight along the road, with the spine vertical in the source cell. Keep both complete cat silhouettes inside one selected lane, including the outside lanes, using the same projection as obstacles. Smaller cats should retain natural gait/contact and individual shadows. Nearby poster text must be high contrast and large enough to read, without faded fine print. Rooftop rest/dance dressing belongs to the roof; kitchen escape presentation stays focused on leaving. [Provenance](asset-sources/LANE_ROOF_PROVENANCE.md).

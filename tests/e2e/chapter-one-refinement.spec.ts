@@ -194,7 +194,7 @@ test('mobile credits retain exact hierarchy and a single shared affiliation', as
     'Md. Iftee Raiyan',
     'Alongside',
     'Mohd. Omor Faruk',
-    'Ahnaf Choudhury',
+    'Ahnaf Chowdhury',
     'Apurbo Kumar Shill',
     'Department of Computer Science and Engineering',
     'East West University',

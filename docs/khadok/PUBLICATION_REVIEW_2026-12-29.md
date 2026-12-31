@@ -1,5 +1,9 @@
 # Chapters 1–2 publication review — 29 December 2026
 
+## Chapters 1?2 milestone preserved; Chapter 3 authorized locally
+
+Verified Chapters 1?2 were committed and pushed to origin/feature/khadok as **06c86f68ee3c5f3527797efbeb4950c4e799cdc7** after the owner supplied the repository-local Git identity and explicitly instructed the push. The remote hash matches. Chapter 3 is excluded from that commit and all subsequent Chapter 3 work remains local/uncommitted. Main is unchanged; no deployment was performed. Earlier no-push/no-Chapter-3 statements below describe historical stages. [Chapter 3 implementation and current verification](CHAPTER_03_REPORT.md).
+
 ## Current milestone authorization ? 29 December 2026
 
 The owner explicitly approves Chapter 2 and authorizes a verified Chapters 1?2 milestone followed by local Chapter 3 development. Public push remains withheld because starter redistribution and human-likeness publication permissions are unresolved; the owner explicitly permits a local milestone fallback. Parcel pickup/placement now animate without blocking movement and preserve inventory through interruption. [Current scope, preservation and verification](MILESTONE_2026-12-29.md). Older statements below about absent commit/Chapter 3 authorization are historical.

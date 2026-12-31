@@ -1,5 +1,12 @@
 # Journey of Mimo Tuktuki Khadok — Season One: Operation Meat
 
+## Current continuous Part II contract — 30 December 2026
+
+The authorized campaign is **five Part I chapters followed by one continuous Part II duo runner and a three-phase Lady Don battle of wits**. There are no player-facing Chapters 6–10. A chronological 24-second actual-game montage and reunion lead into the 510-second rooftop/neighbourhood/market/avenue/harbour/rain/night chase, including a 55-second fictional helicopter encounter. Skeleton Tanisha’s shield rescue leads to a cooperative finale and shared meal. Echo Meow, Pounce/Sprint, Slide Punch and Vanish retain their real earned controls. Current implementation and four complete normal-time native-input runs are documented in [PART_02_REPORT.md](PART_02_REPORT.md).
+
+Earlier specifications and verification records below are historical where they conflict with this owner-authorized structure.
+
+
 ## Creative contract
 Two cats, one absurdly important meal. Mimo starts in a fictional neighborhood street, reaches a fifth-floor home, obtains legendary meat in a comedic kitchen encounter, and reunites with Tuktuki. They escape toward a fantasy rooftop skyline, descend via impossible cartoon cloud/cushion platforms, reach a fictional street, board a stationary fantasy bus at its stop and arrive at a brick courtyard followed by a lakeside epilogue. Exactly 10 campaign levels, 1–5 solo, 6–10 duo, one authored ending. Future endings are explicitly out of scope, but record choice flags separately from completion. All hazardous-looking sequences are fantastical game-only challenges, not realistic rooftop routes or traffic stunts. No animal cruelty, graphic harm, realistic private access or security layouts. Use consented stylized character likenesses and fictionalize addresses, signage and layouts.
 

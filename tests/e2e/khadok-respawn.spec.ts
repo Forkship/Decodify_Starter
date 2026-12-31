@@ -17,6 +17,10 @@ async function enterYard(page: Page): Promise<void> {
 async function verifyRepeatedFalls(page: Page, context: BrowserContext, touch: boolean): Promise<void> {
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
   const recoveries: unknown[] = [];
+  await page.addInitScript(()=>{
+    const play=HTMLMediaElement.prototype.play;(window as any).__fallCalls=[];
+    HTMLMediaElement.prototype.play=function(){if(this.src.includes('mimo-fall'))(window as any).__fallCalls.push(this.volume);return play.call(this)};
+  });
   await enterYard(page);
   const cdp = touch ? await context.newCDPSession(page) : undefined;
   const down = async (direction='right') => {
@@ -43,10 +47,13 @@ async function verifyRepeatedFalls(page: Page, context: BrowserContext, touch: b
       await expect(page.getByRole('heading',{name:'Out of hearts',exact:true})).toBeVisible();
       await expect(page.locator('.khadok-lives svg[data-filled="true"]')).toHaveCount(0);
       // The third death has an explicit recovery, and reload must retain it.
-      await page.reload();await page.getByRole('button',{name:'Continue',exact:true}).click();
+      const fallCalls=await page.evaluate(()=>(window as any).__fallCalls as number[]);
+  expect(fallCalls.length).toBeGreaterThan(0);expect(fallCalls.length).toBeLessThanOrEqual(5);
+  expect(fallCalls.every(v=>v>0&&v<=1)).toBe(true);
+  await page.reload();await page.getByRole('button',{name:'Continue',exact:true}).click();
       await expect(page.getByRole('heading',{name:'Out of hearts',exact:true})).toBeVisible();
       await page.getByRole('button',{name:'Retry checkpoint',exact:true}).click();
-      await page.waitForFunction(()=>(window.__DECODIFY__!.scene.getScene('Khadok') as any).mode==='playing');
+      await page.waitForFunction(()=>(window.__DECODIFY__?.scene.getScene('Khadok') as any)?.mode==='playing');
     }
     const state = await page.evaluate(() => {
       const scene = window.__DECODIFY__!.scene.getScene('Khadok') as any;
@@ -81,7 +88,7 @@ async function verifyRepeatedFalls(page: Page, context: BrowserContext, touch: b
   await fs.mkdir('docs/khadok/respawn-qa', { recursive: true });
   await page.screenshot({ path: `docs/khadok/respawn-qa/${touch ? 'mobile' : 'desktop'}-after-five-falls-${process.env.KHADOK_RESPAWN_RENDERER ?? 'canvas'}.png` });
   await page.reload(); await page.getByRole('button', { name: 'Continue', exact: true }).click();
-  await page.waitForFunction(() => (window.__DECODIFY__!.scene.getScene('Khadok') as any).mode === 'playing');
+  await page.waitForFunction(() => (window.__DECODIFY__?.scene.getScene('Khadok') as any)?.mode === 'playing');
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('khadok.street-checkpoint.v1')!))).toMatchObject({
     tile: { x: 139, y: 13 }, fish: [0, 1], solvedRhythm: true, gateOpened: true, bells: 1, lives:1,
   });

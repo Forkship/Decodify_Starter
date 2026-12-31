@@ -6,6 +6,7 @@ export function saveTransferView(onImported: () => void): HTMLFieldSetElement {
   const group = document.createElement('fieldset'),
     legend = document.createElement('legend');
   legend.textContent = t('saveTransfer');
+  group.className='khadok-setting-card khadok-save-transfer';
   const help = document.createElement('p');
   help.textContent = t('saveTransferHelp');
   const status = document.createElement('p');

@@ -1,5 +1,12 @@
 # Character bible
 
+## Current continuous Part II contract — 30 December 2026
+
+Part II preserves Mimo, Tuktuki, Lady Don and **Skeleton Tanisha**. Tuktuki follows naturally, shares avoidance and visibly holds an opposite seal after T, with a minimum 500 ms settling time. Bhombola Tanim’s decorative tom-tom and guardian-authorized Shehzad Chotu, Sayhan and Babushka use respectful derived artwork, readable warnings and harmless consequences. Skeleton Tanisha’s shield breaks without injury; her final call confirms safety. The goggled helicopter pilot is fictional because no separate pilot photo was attached. [Source/permission mapping](asset-sources/PART_02_PROVENANCE.md).
+
+Earlier specifications and verification records below are historical where they conflict with this owner-authorized structure.
+
+
 <!-- chapter-one-refinement:start -->
 ## Current Chapter 1 sprite standard
 

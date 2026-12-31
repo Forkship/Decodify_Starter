@@ -1,0 +1,8 @@
+import {chromium} from '@playwright/test';import fs from 'node:fs/promises';
+const b=await chromium.launch(),p=await b.newPage({viewport:{width:1280,height:720}}),result=[];
+try{
+ await p.addInitScript(()=>localStorage.setItem('khadok.progress.v1',JSON.stringify({version:1,chapterOneCleared:true,chapterTwoCleared:true,shaonDefeated:true,slidePunch:true,chapterFourCleared:true,chapterFiveCleared:true,vanish:true,bestFish:11,story:{helpedLocalCat:true},partTwo:{version:1,stage:'chase',clock:0,elapsed:70000,seed:43,lane:0,fish:27,pressure:20,lastRow:20,bossPhase:0,bossTargets:0,meat:'rumour',montageSeen:true}})));
+ await p.goto('http://localhost:5210/?renderer=webgl&lang=en');await p.getByRole('button',{name:'Continue',exact:true}).click();await p.locator('.khadok-runner').waitFor();await p.evaluate(()=>{const s=window.__DECODIFY__.scene.getScene('KhadokPartTwo');s.model.graceMs=60000;});
+ for(const floor of [true,false]){if(!floor)await p.evaluate(()=>{window.__DECODIFY__.scene.getScene('KhadokPartTwo').street.paint=()=>{};});const trial=await p.evaluate(()=>new Promise(resolve=>{const values=[];let last=performance.now();function step(now){values.push(now-last);last=now;if(values.length<35)requestAnimationFrame(step);else{values.sort((a,b)=>a-b);resolve({median:values[17],p95:values[33],fps:window.__DECODIFY__.loop.actualFps});}}requestAnimationFrame(step);}));result.push({floor,...trial});}
+ await fs.writeFile('docs/khadok/runner-cinema-qa/webgl-floor-diagnosis'+(process.argv[2]==='after'?'-after':'')+'.json',JSON.stringify(result,null,2));console.log(result);
+}finally{await b.close();}

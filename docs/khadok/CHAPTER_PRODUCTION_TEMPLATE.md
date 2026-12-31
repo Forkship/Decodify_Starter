@@ -1,5 +1,84 @@
 # Chapter production template
 
+## Current continuous Part II contract — 30 December 2026
+
+The Part II review milestone passed **187 unit tests, five maps/build, 136 distinct Canvas cases across broad/final runs, 29 AUTO checks, 13 forced-WebGL checks, installed Firefox and four complete normal-time native-input journeys**. Separate model schedules, seeded layouts and real-time playthroughs in every report. Keep a reachable safe lane in all 176 authored rows, filter previews beyond the chase boundary, retain fish deduplication/cooldowns and show appropriate help on checkpoint restore. Test the companion’s visible floor-seal position as well as its model flag. Check live language refresh, status-region mutation frequency, portrait display aspect, 44 px targets, renderer/software fallback, independent audio and phase saves. Keep recording/encoding separate from performance benchmarks. Capture spoiler-safe trailers from actual footage; preserve source masters and compare old assets/physics against a private pre-task archive. Final publication still requires owner approval. [Evidence/limits](PART_02_REPORT.md).
+
+Earlier specifications and verification records below are historical where they conflict with this owner-authorized structure.
+
+
+## Companion movement and scenery follow-up — 30 December
+
+Tuktuki now accelerates/brakes, turns toward actual travel, uses distance-driven strides and makes a small following hop. The rescue hands control back without snapping the cats to new positions. Mimo has an optional B/touch paw-step and hop celebration, plus the correct Slide Punch pose. Eleven varied bilingual banter pairs add everyday Bangladeshi humour. Replayed/paused kitchens retain full scenery scale. [Implementation and limits](COMPANION_POLISH_2026-12-30.md).
+
+Verified: 176 unit tests, five maps, TypeScript and production build; affected Chapter 5 Canvas 16/16, AUTO 15/15 plus the final rescue/native-route checks 2/2. Desktop, portrait and landscape Bangla motion/layout captures pass. All 510 pre-task files remain present; 99 existing art files, both music files and base movement physics are unchanged. No new commit, push or deployment. Earlier verification sections below are historical.
+
+
+## Current revision: Lady Don, Tuktuki and the rooftop (30 December)
+
+Chapter 5 now follows the lift into Lady Don’s kitchen: fridge approach, harder jharu arena, scripted setback, Tuktuki rescue, permanently saved Vanish, safe practice and rooftop escape with Tuktuki following. Lady Don remains undefeated. Settings use readable responsive cards. Chapter 6 gameplay remains deferred. [Implementation, verification and limits](CHAPTER_05_REPORT.md).
+
+Verified: 172 unit tests (including 1,000 pure encounter trials), five valid maps, TypeScript and normal production build. All 121 distinct Canvas cases pass across the broad/corrected final runs; final Chapter 5 Canvas 14/14 and AUTO 14/14 (tracing off on software WebGL). Native Chromium and installed Firefox complete Chapter 5. Bangla desktop/portrait/landscape screens are reviewed. All 94 earlier art files, both supplied tracks and base player/physics are unchanged. New work remains local/uncommitted. Earlier sections below are historical.
+
+
+## Escape-boss and companion acceptance
+
+- Separate combat outcome from enemy defeat. A scripted rescue must not zero the boss's health or set a victory flag. Keep the player's ordinary three-hit game-over/retry route distinct from the authored setback.
+- Persist the earned ability before safe practice; carry permanent rewards through replay/import. Bound restored invisibility time and cooldown separately from movement bursts, which must be cancelled at restart.
+- Save destination before scene handoff. Exercise chapter selection, Continue, interrupted loading and every cinematic checkpoint. Restore the speaker's actual story line and grounded character pose.
+- Release held movement and fire on pause, orientation change, retry and scene exit. Verify a fresh press is required after resuming. Keep essential cues readable with effects, audio or reduced motion disabled.
+- Give the companion its own pose atlas, bounded following and shared escape feedback. Inspect desktop and both phone orientations; hide inactive gameplay controls behind modal cards. Show exactly one selected settings choice.
+- Keep a natural native playthrough separate from seeded layout fixtures and protected rendering benchmarks. Report software-renderer/tracing overhead, physical-device limits, measured mix targets and subjective listening limits explicitly.
+
+Chapter 5 applies this checklist in [the actual report](CHAPTER_05_REPORT.md). Earlier application records below describe historical builds.
+
+## Current revision: Skeleton Tanisha and the adda questionnaire (30 December)
+
+Verified locally: 164 unit tests, four valid maps, final production build, all 107 distinct Canvas cases passing across the full/final focused runs, and all 12 automatic-renderer cases across the full/corrected runs. Every saved/new question, reply and hint was checked in both languages at small portrait and landscape sizes. Desktop/mobile visual routes and native Firefox completed; all 94 earlier art files and base movement physics remain unchanged. See the current report for the full run history and platform limits.
+
+The character name is Skeleton Tanisha / স্কেলেটন তানিশা. New rides use Bangladeshi everyday humour and meta/chat prompts, a speech bubble and three reply buttons. Earlier general-knowledge IDs remain only for old-save restoration. Language and route instructions through Chapter 4 are reviewed; Chapter 5 remains unstarted. [Actual work and checks](ADDA_FINAL_REPORT_2026-12-30.md).
+
+
+## Current revision: Chapter 4 likeness and lift polish (30 December)
+
+Tanisha uses the latest face references and a four-pose kurta sprite. Opaque eased doors lead into an interior lift view; the speaker is a recessed brass panel. Fresh rides mix cultural and meta/chat questions, with saved optional wobble, signal, cat-cam and tea events. Existing fish, hearts, saves, backgrounds and physics are preserved. Chapter 5 is not started. [Implementation, provenance and verification](LIFT_POLISH_REPORT_2026-12-30.md).
+
+Verified: 163 unit tests, four valid maps, production build, all 106 distinct Canvas cases passing across full/corrected focused runs, 11/11 automatic-renderer cases, desktop/mobile visual review and native Firefox completion. Earlier art, physics, hearts and fish are preserved. Details and limitations are recorded in the linked report.
+
+## Current revision: Tanisha's randomized lift ride and animated K.O.
+
+Verified locally: 162 unit tests, four valid maps, final production build, all 105 distinct Canvas cases passing across the full/corrected focused runs, and 10/10 automatic-renderer cases. Desktop/portrait/landscape visual review and a native Firefox 162.0.2 Bangla ride completed without runtime errors. All 92 earlier art files and base movement physics are unchanged. Full run history, remaining platform limits and final backup paths are in the linked report.
+
+Chapter 3 now has a compact animated K.O. impact/radial payoff and refined recoil/projectile motion. Chapter 4 follows Mimo and owner-referenced Tanisha inside the lift: boarding, closing doors, upward travel, three randomized Bangladeshi-themed questions hosted by Tanjo, then fifth-floor arrival. Questions and answers shuffle per new ride, while reload preserves the current deck/progress. Wrong answers are safe; Tanisha offers hints. The quiz uses a compact desktop/mobile card, keyboard/touch input and the existing saved campaign architecture. [Actual implementation, art provenance and verification](TANISHA_QUIZ_REPORT_2026-12-29.md). Older fixed-riddle/trolley reports below describe earlier builds. Chapter 5 remains unimplemented; new work stays local/uncommitted.
+
+
+## Current revision: produced Shaon arena and playable Chapter 4
+
+Shaon now uses anticipation/release/K.O. poses, aimed arcing/bouncing/paired stones, Mimo fish-throw animation, stylized hit feedback and a compact edge HUD. Warned intermediate stair steps cycle safely without disappearing under occupied paws. The owner's supplied boss track plays only during combat; the supplied pets track covers general play with bass reduction, quiet gains, pause/mute and independent settings. Victory leads directly into playable Chapter 4: intercom riddle, saved untimed symbols, animated doors, three Slide Punch trolley encounters and a fifth-floor Scent Sense reward. Earlier art, fish and abilities are preserved. Chapter 5 remains unimplemented; new work remains local/uncommitted. [Actual implementation and verification](ARENA_LIFT_REPORT_2026-12-29.md). Verified: 155 unit tests, all 102 distinct Canvas browser cases across full/final reruns, production build, four valid maps and installed Firefox boss-to-lift completion. AUTO passed 12/13; software-WebGL timed trolley limitation is recorded. Older Chapter 4 boundary statements below are historical.
+
+
+## Campaign collection and automatic combat standard
+
+Display three SVG hearts, the earned Chapter 1 fish collection and current difficulty. Money is no longer a gameplay system. Keep optional old wallet fields compatible with portable archives without spawning pickups or showing a balance. Preserve saved difficulty choices; Normal is the fresh-game default.
+
+Reaching a boss arena starts the encounter once, with an immediate readable goal and matching keyboard/touch controls. Optional practice flags must never silently block a fight. Telegraph stones in text and graphics; support jumping, responsive fish firing, damage recovery, frozen pause clocks and a saved zero-heart retry. Fish firing must not erase the campaign collection or leave zero-fish saves unable to win. Grant Slide Punch after victory, preserving powers already earned in earlier revisions. Test victory, midway absence of the reward, reload, retry, portable saves and old summit checkpoints independently.
+
+Review actual desktop, portrait and short-landscape play. Keep HUD/captions off the characters and show the primary combat actions clearly. A Chapter 4 entrance panel must explicitly state that gameplay is not implemented; do not register a fake playable level. [Current fish-fight implementation and evidence](FISH_BOSS_FIX_2026-12-29.md). Current acceptance: 95 full Canvas browser cases, six final focused cases, 12 AUTO cases, 148 unit tests and the ordinary production build. Installed Firefox and the native full stair route also complete the fight.
+
+## Chapter 3 application and reusable findings
+
+Keep new chapters outside the approved previous-chapter Git milestone. Chapter 3 uses the shared fixed-step world, KhadokPlayer, HD Mimo atlas, StreetOverlay, input ownership, settings and safe audio cleanup. Its map/platform drawing agreement has explicit coverage. Preserve the approved cat origin **(0.5, 0.96)** as well as scale; copied scale alone does not preserve foot alignment. Normalize human source padding against the visible feet and inspect genuine RGBA pixels before interpreting an image-tool preview as an opaque background.
+
+Store a chapter's checkpoint and achievements together with its earned campaign prerequisites where a single-record transaction suffices. Keep the portable archive compatible, reject impossible/future checkpoint schemas, preserve correct challenge work through mistakes, and give failed chapter assets a retry that returns to the same earned chapter. Continue must prefer a valid latest-chapter checkpoint; replay must retain earned achievements.
+
+Vertical courses need readable surfaces, eased look-ahead, safe fall recovery, untimed main progression and actual moving-platform rider tests. Freeze decorative/optional-platform tweens alongside modal gameplay. Native input drivers must wait for DOM transitions and account for a platform carrying the player; do not inject success flags to hide timing assumptions. Keep optional shortcuts separate from required objectives and give the current objective in short localized text.
+
+Chapter 3 verification: full Canvas **87/87**, final chapter checks **6/6** (89 distinct cases verified across runs), actual AUTO chapter checks **6/6**, five shared AUTO checks, **141 unit tests**, three valid maps and ordinary build. Installed Firefox completes the native Bangla course. Final desktop/portrait/landscape controls and corrected foot alignment were reviewed. Canvas medians match Chapters 1–2 at 16.7ms; software-WebGL and physical-device limits are explicit in the [actual Chapter 3 report](CHAPTER_03_REPORT.md). Chapter 4 remains unimplemented.
+
+## Chapters 1?2 milestone preserved; Chapter 3 authorized locally
+
+Verified Chapters 1?2 were committed and pushed to origin/feature/khadok as **06c86f68ee3c5f3527797efbeb4950c4e799cdc7** after the owner supplied the repository-local Git identity and explicitly instructed the push. The remote hash matches. Chapter 3 is excluded from that commit and all subsequent Chapter 3 work remains local/uncommitted. Main is unchanged; no deployment was performed. Earlier no-push/no-Chapter-3 statements below describe historical stages. [Chapter 3 implementation and current verification](CHAPTER_03_REPORT.md).
+
 ## Current owner authorization and parcel transactions ? 29 December 2026
 
 The owner has approved Chapter 2 and authorized a Chapters 1?2 local Git milestone, followed by Chapter 3 development. Earlier approval-status notes below are historical. Keep Chapter 3 outside the Chapters 1?2 milestone and keep Chapter 4 unimplemented. Animated interactions must retain logical inventory until placement commits, follow the live carry anchor, leave movement responsive and settle safely on pause/cancel/reload. [Milestone verification](MILESTONE_2026-12-29.md).
@@ -114,3 +193,15 @@ Implemented `PounceState` / `KhadokPlayer` (500 px/s, 180 ms burst, 950 ms recov
 Verification and reviewed screenshots are recorded in [the Chapter 2 report](CHAPTER_02_REPORT.md). Chapter 3 remains outside this task and requires explicit owner approval.
 
 Observed completion evidence: six maps with zero warnings, TypeScript, 100 unit tests and production build passed; the complete Canvas suite passed 48/48 in 4.9 minutes; AUTO checks passed 8/8 in 1.6 minutes; strengthened Canvas Pounce checks passed 4/4 again. Recorded 24 production samples and reviewed Bangla portrait/landscape play and pause. The final orientation assertions show zero overflow and no caption/actor overlap. Canvas remained approximately 60 FPS; software WebGL remains below the presentation target. Final device/listening/editorial/art acceptance belongs to owner review, not the automated gate.
+
+## Randomized ride acceptance
+
+Keep each new run randomized while preserving a loaded checkpoint exactly. Store question/option order, correct-work count and animation phase atomically. Reject invalid/future decks; never reshuffle on wrong input, pause or reload. Preserve previous completion and migratable correct work. Offer hints and safe retries, use short local-language questions, avoid audio-only cues, and test keyboard/touch answer transactions, duplicate presses, pause/resume, imports and replay variety. Keep full-screen modal text out of the main ride; show characters, door states and floor motion together with a bounded quiz region. Reduced motion must retain immediate readable success and all controls.
+
+## Authored-film and chase-camera acceptance
+
+For a trailer-like opening, animate separate scenery, actors and props; do not count zoomed gameplay screenshots as new cinematic animation. Keep a deterministic saved timeline, pause/skip/reload behaviour, reduced-effects presentation and readable portrait framing. Film subtitles must not cover character feet or action. For a three-lane chase, align every obstacle, ground marking and street prop to one ground projection and world speed; show the pursuer's gait and smooth side movement. Verify lane visibility, native key/touch/swipe responses, rotation pause/resume, readable warnings, all existing campaign connections and unchanged end-fight saves. Review staged screens and normal-time recordings separately; record exact test/performance results and physical-device limits in the current revision report.
+
+## Shared-lane and story-context acceptance
+
+Check full sprite bounds against lane dividers at rest and during steering; checking centers alone can miss a companion outside the road. Review source orientation alongside game motion. Verify large-text street boards at actual desktop and phone scale. Keep celebration and location-specific dialogue in the correct story phase; verify fresh unlocks separately from permanent rewards on replay. Check rooftop rest, pause/rotation, dance cancellation and onward handoff without clearing the owner's save.

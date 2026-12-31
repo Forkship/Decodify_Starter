@@ -1,5 +1,17 @@
 # Chapter 1 · The Smell of Destiny
 
+## Latest chapter locks and rooftop handoff ? 31 December 2026
+
+Later chapters now show explicit disabled locks and unlock in sequence; valid earned saves are preserved. The kitchen escape leads through a short rooftop breathing beat into the animated memories montage and chase automatically. Rooftop exploration can defer departure; the right-hand paw-print route starts it directly. Lady Don has matching smoke surprise, shielding, coughing and searching poses, plus consistent montage/interlude appearance. A Canvas text scaling defect found in the screenshot review was corrected and covered by a regression guard.
+
+Verified: 212 unit tests, five maps, TypeScript and production build; 155/155 full browser cases, 9/9 targeted follow-ups and the final 1/1 rooftop-label regression (156 distinct scenarios overall). Desktop and rotated-phone Bangla captures have no page errors or horizontal overflow. No physical-device or new hardware-WebGL benchmark is claimed. No commit, push or deployment. See [the final handoff review](ROOFTOP_HANDOFF_REVIEW_2026-12-31.md) for evidence, limits and the verified launch command.
+
+
+## Language and connection review - 30 December
+
+Chapters 1-4 received a local language/connection regression review. Chapter 4 now uses the exact Skeleton Tanisha identity, everyday Bangladeshi humour and a compact speech/reply interface. Earlier mandatory flag/bell wording was corrected to describe optional practice. No earlier art or base movement physics changed; Chapter 5 remains unstarted. [Current implementation and actual checks](ADDA_FINAL_REPORT_2026-12-30.md).
+
+
 ## Firefox PC root cause and visible lives — 29 December 2026
 
 Verified: **79/79** Chromium browser regressions, **136** unit tests and production build; installed **Firefox 162.0.2** passed the fresh New Game/native mouse/keyboard, pause, three deaths, zero-heart reload and checkpoint retry route with no browser errors.

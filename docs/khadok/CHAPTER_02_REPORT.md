@@ -1,5 +1,51 @@
 # Chapter 2 definitive playable — Darwan Mama’s Department
 
+## Latest chapter locks and rooftop handoff ? 31 December 2026
+
+Later chapters now show explicit disabled locks and unlock in sequence; valid earned saves are preserved. The kitchen escape leads through a short rooftop breathing beat into the animated memories montage and chase automatically. Rooftop exploration can defer departure; the right-hand paw-print route starts it directly. Lady Don has matching smoke surprise, shielding, coughing and searching poses, plus consistent montage/interlude appearance. A Canvas text scaling defect found in the screenshot review was corrected and covered by a regression guard.
+
+Verified: 212 unit tests, five maps, TypeScript and production build; 155/155 full browser cases, 9/9 targeted follow-ups and the final 1/1 rooftop-label regression (156 distinct scenarios overall). Desktop and rotated-phone Bangla captures have no page errors or horizontal overflow. No physical-device or new hardware-WebGL benchmark is claimed. No commit, push or deployment. See [the final handoff review](ROOFTOP_HANDOFF_REVIEW_2026-12-31.md) for evidence, limits and the verified launch command.
+
+
+## Death, KO and chapter route correction
+
+The defeat card now enters from the bottom with a vector cat ghost and balloon, adapting the supplied visual reference to the existing Bangla controls. KO uses orange outlined lettering with a brief impact animation and radial streaks. Both support reduced motion. These are original interface adaptations, rather than imported book-cover or game screenshots.
+
+Earlier chapter replays now hide and reject later abilities. Chapter 1 does not expose Pounce or Slide Punch. The lobby cannot use Slide Punch. The stair course retains its existing Chapter 2 Pounce prerequisite. Slide Punch is hidden and rejected before the local Shaon defeat. Earned save flags remain intact. Echo Meow is hidden on the stair climb and available during the boss encounter. Vanish remains tied to the Tuktuki rescue.
+
+On the fifth floor, the right-hand interaction now opens Chapter 5 and initializes its checkpoint. G still provides scent guidance. The objective explicitly directs the player to walk past Iftee and press E. Both the completion button and the walking doorway passed browser tests.
+
+The ending retains the detailed four-pose sprite animation. Contact shadows, footprints and a softer reflection improve grounding. It remains a 2D cinematic rather than a fully rigged 3D sequence. Six death/KO layout fixtures were visually reviewed in desktop, portrait and landscape sizes. The screenshots use seeded layout fixtures, while separate browser tests verify actual combat death and retry behavior.
+
+Production check passed with 210 unit tests. Eighteen chapter, lift and Shaon browser cases passed. Both Chapter 5 handoff cases passed. Logs are in boli-qa/impact-final.log, impact-browser.log and doorway.log. All work remains local and uncommitted.
+
+
+## Visual and progression review
+
+The ending now uses four detailed cat poses with a transparent background, carrying the chicken and holding paws. The software rig remains as a loading fallback. These are generated 2D sprites. Desktop, portrait and landscape screenshots are in boli-qa/.
+
+Ability controls now respect hidden attributes above all later layout rules. The activation code still checks earned progress. Chapter selection already gates Chapters 2 through Part II by campaign rewards. Existing earned abilities remain available on replay. No saved rewards were removed.
+
+Chapter 2 has a marked interactive exit at the far end of Pounce practice. It opens the completion screen and direct Chapter 3 transition. Native movement and interaction passed the new browser test. Street signs now use 3x text raster resolution and slightly larger type. Lobby labels use the same density. Sound trail choices have compact cards, current-step highlighting and a mobile landscape layout. Ifti's inspection shows the current parcel symbol on a table beside a paw cue.
+
+Verification includes the production check and 210 unit tests, 17 initial progression and ability browser tests, desktop and mobile sound-trail screenshots, and the new walking-exit test. Phone checks use emulation. Local changes remain uncommitted.
+
+
+## Language and connection review - 30 December
+
+Chapters 1-4 received a local language/connection regression review. Chapter 4 now uses the exact Skeleton Tanisha identity, everyday Bangladeshi humour and a compact speech/reply interface. Earlier mandatory flag/bell wording was corrected to describe optional practice. No earlier art or base movement physics changed; Chapter 5 remains unstarted. [Current implementation and actual checks](ADDA_FINAL_REPORT_2026-12-30.md).
+
+
+## Current revision: Tanisha's randomized lift ride and animated K.O.
+
+Verified locally: 162 unit tests, four valid maps, final production build, all 105 distinct Canvas cases passing across the full/corrected focused runs, and 10/10 automatic-renderer cases. Desktop/portrait/landscape visual review and a native Firefox 162.0.2 Bangla ride completed without runtime errors. All 92 earlier art files and base movement physics are unchanged. Full run history, remaining platform limits and final backup paths are in the linked report.
+
+Chapter 3 now has a compact animated K.O. impact/radial payoff and refined recoil/projectile motion. Chapter 4 follows Mimo and owner-referenced Tanisha inside the lift: boarding, closing doors, upward travel, three randomized Bangladeshi-themed questions hosted by Tanjo, then fifth-floor arrival. Questions and answers shuffle per new ride, while reload preserves the current deck/progress. Wrong answers are safe; Tanisha offers hints. The quiz uses a compact desktop/mobile card, keyboard/touch input and the existing saved campaign architecture. [Actual implementation, art provenance and verification](TANISHA_QUIZ_REPORT_2026-12-29.md). Older fixed-riddle/trolley reports below describe earlier builds. Chapter 5 remains unimplemented; new work stays local/uncommitted.
+
+## Chapters 1?2 milestone preserved; Chapter 3 authorized locally
+
+Verified Chapters 1?2 were committed and pushed to origin/feature/khadok as **06c86f68ee3c5f3527797efbeb4950c4e799cdc7** after the owner supplied the repository-local Git identity and explicitly instructed the push. The remote hash matches. Chapter 3 is excluded from that commit and all subsequent Chapter 3 work remains local/uncommitted. Main is unchanged; no deployment was performed. Earlier no-push/no-Chapter-3 statements below describe historical stages. [Chapter 3 implementation and current verification](CHAPTER_03_REPORT.md).
+
 ## Current milestone authorization ? 29 December 2026
 
 The owner explicitly approves Chapter 2 and authorizes a verified Chapters 1?2 milestone followed by local Chapter 3 development. Public push remains withheld because starter redistribution and human-likeness publication permissions are unresolved; the owner explicitly permits a local milestone fallback. Parcel pickup/placement now animate without blocking movement and preserve inventory through interruption. [Current scope, preservation and verification](MILESTONE_2026-12-29.md). Older statements below about absent commit/Chapter 3 authorization are historical.

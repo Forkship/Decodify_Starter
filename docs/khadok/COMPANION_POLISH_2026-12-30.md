@@ -1,0 +1,21 @@
+# Chapter 5 scenery, banter and companion movement
+
+This local follow-up addresses the owner's stretched-background screenshot and requests for more expressive Mimo, spontaneous Bangladeshi banter and smoother Tuktuki movement. The Chapter 5 story and rooftop endpoint remain the same.
+
+The stretched scenery was reproducible on scene replay: the shared texture's cropped door frame could become its default first frame, so the new background calculated its display scale using the door dimensions. The background now selects `__BASE` at construction, before sizing, and maintains the authored 1280×540 display size. The new browser route enters combat, replays, pauses and asserts the actual full background frame and dimensions.
+
+`CompanionMotion` gives Tuktuki bounded acceleration, braking, a trailing-side target, direction based on actual travel, and a distance-driven grounded stride. Fast catching-up uses her running pose. A small bounded hop echoes Mimo's jump, then lands under its own visual gravity; it cannot move Mimo's collision body. Reduced motion suppresses the extra hop/bob. Pause freezes these clocks. At the rescue-to-practice handoff both cats now retain their actual positions, instead of snapping to new tutorial marks. Reload still reconstructs a safe companion position beside the saved Mimo checkpoint.
+
+Mimo's optional **B / “একটু নাচ হোক”** action is available during safe practice and rooftop exploration. Two short paw-step/crouch/spring/landing phrases use his approved atlas with a modest ground ring and highlight. Moving or jumping cancels the dance immediately. Reduced motion keeps a still pose and the readable caption. Slide Punch now explicitly uses the extended action pose. No original art, physics tuning or music file was changed.
+
+A strengthened short-jump check found that a clicked dance button retained focus, allowing Space to re-trigger the button instead of reaching the game. Pointer activation now returns focus to the canvas; keyboard activation preserves native button semantics. The corrected focused browser test verifies that a 20 ms jump tap cancels the dance.
+
+Eleven bilingual banter pairs cover the fridge approach, Lady Don fight and the two cats together. Examples include Mimo claiming to be an unpaid food tester and Lady Don asking why he can throw fish but cannot carry the shopping. A per-context selection excludes the immediately previous line. Intervals are 12–17 seconds after the first delay, respect ambient-caption settings and avoid cinematic phases. Damage feedback and phase changes defer optional lines; essential warnings remain in the separate HUD. Banter adds no modal/input lock. There is no new recorded voice or music.
+
+New tests exercise frame-rate-independent following, bounded travel, braking/reversal, one hop per leader jump, landing, reduced-motion dance, immediate banter non-repetition, replay scenery dimensions, dance cancellation and a continuous rescue handoff. The prior full regression record remains in the Chapter 5 report; this follow-up reruns the affected chapter and the complete unit/build check rather than claiming a fresh full campaign browser run.
+
+Verification details and local desktop/portrait/landscape motion captures are under `companion-polish-qa/`. Browser emulation is not a physical Android/iOS device test. All work stays local on feature/khadok; Chapter 6 gameplay is not started.
+
+Backup location: `F:/Khadok-Recovery/companion-polish-20261230/`. The pre-change archive preserves all existing tracked/untracked implementation files. The final archive includes the updated source, tests, scripts, art and reports. No Git commit, push or deployment is performed.
+
+Final verification: **176 unit tests / 27 files**, five maps, TypeScript and production build pass. Chapter 5 Canvas **16/16** passes; AUTO **15/15** and the final two rescue/native-route checks pass with tracing disabled on software WebGL. Desktop/portrait/landscape screenshots and browser motion recordings have no runtime errors or overflow. Preservation confirms 510 prior files still present, 99 earlier art files and two recordings unchanged, and base Player/physics hashes unchanged. The full campaign browser suite was not repeated for this scoped follow-up; its prior results remain in CHAPTER_05_REPORT.md.

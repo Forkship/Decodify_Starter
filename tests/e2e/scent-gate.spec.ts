@@ -10,7 +10,7 @@ async function approachGate(page: Page, language = 'en'): Promise<void> {
   });
   await page.goto('/?renderer=canvas&lang=' + language);
   await page.locator('.khadok-menu nav button').nth(1).click();
-  await page.waitForFunction(() => Boolean((window.__DECODIFY__!.scene.getScene('Khadok') as any).player?.body.blocked.down));
+  await page.waitForFunction(() => Boolean((window.__DECODIFY__?.scene.getScene('Khadok') as any)?.player?.body?.blocked.down));
   await walkTo(page, 3220);
 }
 

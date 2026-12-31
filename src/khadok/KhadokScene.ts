@@ -113,11 +113,8 @@ export class KhadokScene extends GameScene {
     return new KhadokPlayer(this, x, y, PLAYER_SPEC);
   }
 
-  private pounce(): void {
-    if (this.mode !== 'playing' || !(this.player as KhadokPlayer).requestPounce()) return;
-    this.streetAudio.pounce();
-    this.ui.say(t('pounceCaption'));
-  }
+  private pounce():void { /* Pounce is introduced in Chapter 2. */ }
+  private slide():void { /* Slide Punch belongs to the Shaon reward. */ }
 
   preload(): void {
     const loading = (this.sys.settings.data as { loading?: LoadingView }).loading;
@@ -236,7 +233,8 @@ export class KhadokScene extends GameScene {
     );
     this.ui.setEchoAvailable(this.run.solvedRhythm || khadokProgress.echoMeow);
     this.ui.addPounce(() => this.pounce());
-    this.ui.updatePounce(khadokProgress.pounce, 0);
+    this.ui.addSlidePunch(()=>this.slide());
+    this.ui.updatePounce(false,0);
     this.updateObjective();
     this.ui.updateFish(this.run.fish.size, pickups.length);
     this.ui.updateLives(this.run.lives);
@@ -282,7 +280,8 @@ export class KhadokScene extends GameScene {
     if (this.mode !== 'playing') return;
 
     this.advanceWorld(time, delta);
-    this.ui.updatePounce(khadokProgress.pounce, (this.player as KhadokPlayer).pounce.cooldownMs);
+    this.ui.updatePounce(false,0);
+    this.ui.updateSlidePunch(false,0);
     if (this.mode !== 'playing') return;
     this.updateStreetObstacles(delta);
     const talkTarget = this.nearbySpeaker();
@@ -375,6 +374,7 @@ export class KhadokScene extends GameScene {
         .setFlipX(this.player.flipX)
         .setScale(scale)
         .setAngle(0);
+      if((this.player as KhadokPlayer).slide.active)this.cat.setFrame(9);
       this.shadow.setPosition(this.player.x + 2, this.player.y + 13).setVisible(grounded);
     }
     if (this.mode !== 'playing') return;
@@ -391,8 +391,10 @@ export class KhadokScene extends GameScene {
     }
   }
 
+  protected override onHardLanding():void{this.onFall();}
   protected override onFall(): void {
     if (this.mode !== 'playing' || this.checkpointRestartPending) return;
+    this.streetAudio.fallVoice();
     this.run.loseLife();
     writeStreetCheckpoint(this.run.checkpoint);
     this.ui.updateLives(this.run.lives);
@@ -405,7 +407,7 @@ export class KhadokScene extends GameScene {
     this.dying = true;
     input.releaseAll();
     this.ui.clearMovement();
-    (this.player as KhadokPlayer).pounce.cancel();
+    (this.player as KhadokPlayer).cancelAbilities();
     const tile = this.run.checkpoint.tile;
     const spawn = this.level.tileToWorld(tile.x, tile.y);
     this.player.body.reset(spawn.x, spawn.y);
@@ -736,7 +738,8 @@ export class KhadokScene extends GameScene {
     const view = this.add
       .text(x, y, t(key), {
         fontFamily: language === 'bn' ? 'Noto Sans Bengali' : 'system-ui',
-        fontSize: '13px',
+        fontSize: '15px',
+        resolution: 3,
         fontStyle: 'bold',
         color: '#fff3d7',
         backgroundColor: '#49362b',
@@ -778,6 +781,7 @@ export class KhadokScene extends GameScene {
       this.events.once('shutdown', () => keys?.off(eventName, handler));
     };
     bind('E', () => this.interact());
+    bind('F',()=>this.slide());
     for (const [i, sound] of trailSounds.entries()) {
       bind(['ONE', 'TWO', 'THREE'][i], () => this.chooseTrailSound(sound));
       bind('NUMPAD_' + ['ONE', 'TWO', 'THREE'][i], () => this.chooseTrailSound(sound));
@@ -894,7 +898,7 @@ export class KhadokScene extends GameScene {
 
   private startMarketTalk(name: MarketConversation): void {
     input.releaseAll();
-    (this.player as KhadokPlayer).pounce.cancel();
+    (this.player as KhadokPlayer).cancelAbilities();
     this.player.body.setVelocity(0, 0);
     this.mode = 'dialogue';
     this.conversation = { name, index: 0 };
@@ -1148,7 +1152,7 @@ export class KhadokScene extends GameScene {
     this.resumeMode = this.mode;
     this.mode = 'paused';
     input.releaseAll();
-    (this.player as KhadokPlayer).pounce.cancel();
+    (this.player as KhadokPlayer).cancelAbilities();
     this.player.body.setVelocity(0, 0);
     this.showPause();
   }
@@ -1194,7 +1198,7 @@ export class KhadokScene extends GameScene {
         }
         this.showSettings();
       },
-      false,
+      true,
     );
     this.ui.showPanel(
       t('settings'),
@@ -1243,7 +1247,7 @@ export class KhadokScene extends GameScene {
     this.openingTimer = undefined;
     input.releaseAll();
     this.ui.clearMovement();
-    (this.player as KhadokPlayer).pounce.cancel();
+    (this.player as KhadokPlayer).cancelAbilities();
     this.player.body.stop();
     this.cameras.main.stopFollow();
     this.scene.restart({ checkpoint, respawn: true });
@@ -1310,7 +1314,7 @@ export class KhadokScene extends GameScene {
     this.mode = 'complete';
     this.player.body.setVelocity(0, 0);
     this.player.body.enable = false;
-    (this.player as KhadokPlayer).pounce.cancel();
+    (this.player as KhadokPlayer).cancelAbilities();
     input.releaseAll();
     const durable=khadokProgress.completeChapterOne(this.run.fish.size, this.run.helpedLocalCat, true);
     // Never discard the earlier durable checkpoint if the reward write fails.

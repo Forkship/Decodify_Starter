@@ -1,5 +1,12 @@
 # Audio bible
 
+## Current continuous Part II contract — 30 December 2026
+
+The supplied 211.44-second folk recording accompanies the memories; the supplied 63.869-second street beat accompanies Part II. Keep the established singleton, independent mix/mute, 120 Hz high-pass, −8 dB low shelf, compressor and 650 ms cross-theme fades. Street loops use .45-second trailing/.35-second leading gain envelopes. A restrained original rotor cue and brief music duck introduce the helicopter. Default effective folk/street gains are .1056/.1344 before filtering/compression. The local trailer edits these same supplied recordings; no imitation music or real-person voice is generated. Playback/mute and encoded trailer audio were verified; subjective listening and publication approval remain separate. [Audio/source details](asset-sources/PART_02_PROVENANCE.md).
+
+Earlier specifications and verification records below are historical where they conflict with this owner-authorized structure.
+
+
 ## Current Chapters 1–2 identity pass — 28 December 2026
 
 Dialogue is caption-led in Bangla with optional English; no speech recording or real-person voice imitation has been added. Normal rhythm now has 3+4+5 authored beats. Cue events layer a deterministic filtered-noise hand-drum transient with the established original pitched percussion. Exploration score, lobby fan/room tone, footfalls, paper/parcel/stamp cues, Pounce and reward sounds retain separate music/ambience/effects gains, pause fading and mute support. This continues the project's original procedural Web Audio composition workflow.

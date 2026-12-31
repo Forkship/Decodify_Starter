@@ -9,6 +9,9 @@ try {
 } catch { /* Storage can be unavailable during offline play. */ }
 
 export function getDifficulty(): Difficulty { return current; }
+export function setDifficulty(next:Difficulty):void{
+  current=next;try{localStorage.setItem(key,current);}catch{/* Preserve session choice. */}
+}
 
 export function cycleDifficulty(): void {
   current = difficultyModes[(difficultyModes.indexOf(current) + 1) % difficultyModes.length];

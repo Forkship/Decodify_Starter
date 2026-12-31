@@ -16,6 +16,7 @@ export interface LobbyCheckpoint {
   practiceHits?: number;
   pounceCooldown?: number;
   postcards?: number;
+  lives?:number;
   position?: { x: number; y: number };
 }
 
@@ -80,6 +81,7 @@ export function readLobbyCheckpoint(storage: StorageLike | null): LobbyCheckpoin
       !range(saved.practiceHits, 7) ||
       !range(saved.pounceCooldown, 950) ||
       !range(saved.postcards, 7) ||
+      !range(saved.lives,3) ||
       (saved.position !== undefined &&
         !validLobbyPosition({ opened: saved.opened, practice: saved.practice }, saved.position)) ||
       (saved.practice !== undefined && typeof saved.practice !== 'boolean') ||

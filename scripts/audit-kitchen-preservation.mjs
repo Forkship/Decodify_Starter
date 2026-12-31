@@ -1,0 +1,11 @@
+import fs from 'node:fs/promises';import path from 'node:path';import crypto from 'node:crypto';import assert from 'node:assert/strict';import {execFileSync} from 'node:child_process';
+const baseline=process.argv[2]??'F:/Khadok-Recovery/chapter-five-20261230/compare',dir=process.argv[3]??'docs/khadok/chapter-five-qa';
+async function walk(p){const files=[];for(const e of await fs.readdir(p,{withFileTypes:true})){const f=path.join(p,e.name);if(e.isDirectory())files.push(...await walk(f));else files.push(f);}return files;}
+const hash=async p=>crypto.createHash('sha256').update(await fs.readFile(p)).digest('hex'),git=(...args)=>execFileSync('git',args,{encoding:'utf8'}).trim();
+const art=await walk(path.join(baseline,'src/khadok/art')),audio=await walk(path.join(baseline,'src/khadok/audio'));
+const originalFiles=execFileSync('tar',['-tf',path.join(baseline,'../before.tar')],{encoding:'utf8'}).split(/\r?\n/).filter(p=>p&&!p.endsWith('/'));
+for(const file of originalFiles)await fs.access(file);
+for(const old of [...art,...audio,...['src/entities/Player.ts','src/config/physics.ts'].map(p=>path.join(baseline,p))])assert.equal(await hash(old),await hash(path.relative(baseline,old)),old);
+const bn=JSON.parse(await fs.readFile('src/khadok/locales/bn.json','utf8')),en=JSON.parse(await fs.readFile('src/khadok/locales/en.json','utf8'));assert.deepEqual(Object.keys(bn).sort(),Object.keys(en).sort());for(const key of Object.keys(bn)){assert(!bn[key].includes('\ufffd')&&!en[key].includes('\ufffd'),key);const slots=v=>(v.match(/\{[^}]+\}/g)??[]).sort();assert.deepEqual(slots(bn[key]),slots(en[key]),key);}
+assert.equal(git('branch','--show-current'),'feature/khadok');assert.equal(git('rev-parse','HEAD'),'06c86f68ee3c5f3527797efbeb4950c4e799cdc7');assert.equal(git('diff','--cached','--name-only'),'');
+const result={at:new Date().toISOString(),allPreTaskFilesPresent:originalFiles.length,earlierArtFilesUnchanged:art.length,userAudioFilesUnchanged:audio.length,basePlayerAndPhysicsUnchanged:true,localeKeys:Object.keys(bn).length,localeKeysAndInterpolationMatch:true,branch:git('branch','--show-current'),head:git('rev-parse','HEAD'),indexEmpty:true,newCommitPushDeploy:false};await fs.mkdir(dir,{recursive:true});await fs.writeFile(dir+'/preservation.json',JSON.stringify(result,null,2));console.log(JSON.stringify(result,null,2));

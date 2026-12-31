@@ -6,17 +6,21 @@ import { GAME } from '@/config/game';
 // Side-effect import: registers the M / V keys and unlocks audio on first input.
 import '@/systems/Audio';
 import { TUNING } from '@/config/physics';
+import { selectRenderer } from '@/config/renderer';
 import { BootScene, PreloadScene, TitleScene } from '@/scenes/BootScene';
 const sceneList: Phaser.Types.Scenes.SceneType[] = [BootScene, PreloadScene, TitleScene];
-if (import.meta.env.MODE === 'e2e' && new URLSearchParams(location.search).get('regression') === 'physics') {
+if (
+  import.meta.env.MODE === 'e2e' &&
+  new URLSearchParams(location.search).get('regression') === 'physics'
+) {
   const { fixtureScenes } = await import('../tests/harness/install');
   sceneList.splice(2, 1, ...fixtureScenes);
 }
 
-const useCanvas = new URLSearchParams(window.location.search).get('renderer') === 'canvas';
+const renderer = selectRenderer(new URLSearchParams(window.location.search).get('renderer'));
 
 const config: Phaser.Types.Core.GameConfig = {
-  type: useCanvas ? Phaser.CANVAS : Phaser.AUTO,
+  type: renderer === 'canvas' ? Phaser.CANVAS : renderer === 'webgl' ? Phaser.WEBGL : Phaser.AUTO,
   // Use elapsed time. Phaser's default smoothing substitutes a guessed delta for long frames.
   fps: { smoothStep: false },
   parent: 'game',

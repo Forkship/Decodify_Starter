@@ -51,7 +51,7 @@ async function screenshot(name) {
   const result = await send('browsingContext.captureScreenshot', { context, origin: 'viewport', format: { type: 'image/png' } });
   await fs.writeFile(`${dir}/${phase}-${name}.png`, Buffer.from(result.data, 'base64'));
 }
-const scene = `window.__DECODIFY__.scene.getScene('${phase==='lobby'?'KhadokLobby':'Khadok'}')`;
+const scene = `window.__DECODIFY__.scene.getScene('${(phase==='stairs'||phase==='boss')?'KhadokStairs':phase==='lobby'?'KhadokLobby':'Khadok'}')`;
 async function walk(target) {
   await key('\uE014', true); await wait(`${scene}.player.x>=${target}`); await key('\uE014', false);
 }
@@ -59,7 +59,34 @@ const states = [];
 try {
   await send('browsingContext.navigate', { context, url: `${base}/?renderer=canvas&lang=${language}`, wait: 'complete' });
   await wait(`document.querySelector('.khadok-menu nav button')`);
-  if(phase==='lobby'){
+  if(phase==='boss'){
+
+    await execute(`localStorage.setItem('khadok.progress.v1',JSON.stringify({version:1,chapterOneCleared:true,chapterTwoCleared:true,bestFish:5,story:{helpedLocalCat:true},stairs:{version:1,stage:7,slalom:7,bells:2,tokens:0,finalPounce:false,finalEcho:false,cooldown:0,lives:3,position:{x:1950,y:467}}}))`);
+    await send('browsingContext.reload',{context,wait:'complete'});await wait(`document.querySelector('.khadok-menu nav button')`);await click(strings.resumeGame);await wait(`document.querySelector('.khadok-boss-hud:not([hidden])')`);
+    const status=()=>read(`(()=>{const s=${scene},p=s.player,b=s.encounter.model;return {hp:b.hp,x:p.x,y:p.y,ground:p.body.blocked.down,modal:s.modal,lives:s.health.remaining,shots:b.projectiles.map(p=>({x:p.x,fish:p.fish}))}})()`);
+    await screenshot('start');await key('j',true);const start=Date.now();let midway=false;
+    while(Date.now()-start<30000){const v=await status();assert(v.lives>0);if(v.hp===0)break;
+      if(v.hp<=3&&!midway){assert.equal(await read(`JSON.parse(localStorage.getItem('khadok.progress.v1')).slidePunch??false`),false);midway=true;}
+      if(v.ground&&v.shots.some(p=>!p.fish&&p.x>v.x-12&&p.x<v.x+90)){await key('\uE00D',true);await evaluate('new Promise(r=>setTimeout(()=>r(true),80))');await key('\uE00D',false)}
+      await evaluate('new Promise(r=>setTimeout(()=>r(true),40))');
+    }
+    await key('j',false);const final=await status();assert.equal(final.hp,0);assert(midway);await screenshot('won');
+    const saved=await read(`JSON.parse(localStorage.getItem('khadok.progress.v1'))`);assert(saved.slidePunch&&saved.chapterThreeCleared);assert.equal(saved.bestFish,5);
+    await click(strings.chapterFourGo);const liftScene="window.__DECODIFY__.scene.getScene('KhadokLift')";await wait(`window.__DECODIFY__.scene.isActive('KhadokLift')&&${liftScene}.player`);await screenshot('lift-opening');await click(strings.liftEnter);await key('\uE014',true);await wait(`${liftScene}.player.x>=390`);await key('\uE014',false);await key('e',true);await key('e',false);await wait(`[...document.querySelectorAll('button')].some(b=>b.textContent===${JSON.stringify(strings.liftAnswer)})`);await click(strings.liftAnswer);for(const k of ['liftDiamond','liftCircle','liftStar'])await click(strings[k]);await click(strings.liftBoard);const liftStart=Date.now();while(Date.now()-liftStart<30000){const v=await read(`(()=>{const s=${liftScene};return {stage:s.state.stage,x:s.player.x,crate:s.ride.x,wait:s.ride.wait,ground:s.player.body.blocked.down,cool:s.player.slide.cooldownMs,lives:s.health.remaining}})()`);if(v.stage===3)break;assert(v.lives>0);if(v.wait===0&&Math.abs(v.x-v.crate)<150&&v.ground&&v.cool===0){await key('f',true);await evaluate('new Promise(r=>setTimeout(()=>r(true),80))');await key('f',false)}await evaluate('new Promise(r=>setTimeout(()=>r(true),40))')};await wait(`${liftScene}.state.stage===3`);await screenshot('lift-complete');const liftSaved=await read(`JSON.parse(localStorage.getItem('khadok.progress.v1'))`);assert(liftSaved.chapterFourCleared);assert.equal(liftSaved.bestFish,5);
+    const errors=events.filter(e=>e.method==='log.entryAdded'&&e.params.level==='error');assert.deepEqual(errors,[]);
+    await fs.writeFile(`${dir}/firefox-fish-boss-${language}.json`,JSON.stringify({capabilities:session.capabilities,final,saved,liftSaved,errors,automaticFight:true,nativeFishShooting:true,powerAfterVictory:true,priorObjectivesSeededOnly:true},null,2));
+  } else if(phase==='stairs'){
+
+    await execute(`localStorage.setItem('khadok.progress.v1',JSON.stringify({version:1,chapterOneCleared:true,chapterTwoCleared:true,bestFish:5,story:{helpedLocalCat:true}}))`);
+    await send('browsingContext.reload',{context,wait:'complete'});await wait(`document.querySelector('.khadok-menu nav button')`);await click(strings.chapters);await wait(`[...document.querySelectorAll('button')].some(b=>b.textContent===${JSON.stringify(strings.playChapterThree)})`);await click(strings.playChapterThree);await wait(`document.querySelector('.khadok-panel:not([hidden])')`);await click(strings.stairsEnter);
+    const press=async value=>{await key(value,true);await evaluate('new Promise(r=>setTimeout(()=>r(true),70))');await key(value,false)};
+    const move=async(target,jump=false,burst=false)=>{const right=(await read(`${scene}.player.x`))<target;const direction=right?'\uE014':'\uE012';await key(direction,true);if(jump)await key('\uE00D',true);if(burst){await evaluate('new Promise(r=>setTimeout(()=>r(true),120))');await press('\uE008')};await wait(`${scene}.player.x${right?'>=':'<='}${target}`);await key(direction,false);if(jump){await key('\uE00D',false);await wait(`${scene}.player.body.blocked.down`)}};
+    await move(530);await press('\uE008');await evaluate('new Promise(r=>setTimeout(()=>r(true),250))');
+    for(let f=0;f<5;f++){for(let i=0;i<6;i++){const target=f%2?1500-i*192:540+i*192;const at=await read(`${scene}.player.x`);if(Math.abs(at-target)>280)await move(f%2?target+190:target-190);await move(target,true,f===4&&i===3);if(f===3&&(i===0||i===4))await press('q')};await move(f%2?220:1740,true);await screenshot('landing-'+(f+1));if(f===0)await press('q');if(f===1){await press('e');await wait(`[...document.querySelectorAll('button')].some(b=>b.textContent===${JSON.stringify(strings.stairsStart)})`);await click(strings.stairsStart)}}
+    await press('q');await press('e');await wait(`${scene}.state.stage===8`);await screenshot('ribbon');
+    const saved=await read(`JSON.parse(localStorage.getItem('khadok.progress.v1'))`);assert(saved.chapterThreeCleared);const errors=events.filter(e=>e.method==='log.entryAdded'&&e.params.level==='error');assert.deepEqual(errors,[]);await fs.writeFile(`${dir}/firefox-stairs-${language}.json`,JSON.stringify({capabilities:session.capabilities,saved,errors,nativeFullCourse:true,seededPriorPrerequisitesOnly:true},null,2));
+  } else if(phase==='lobby'){
+
     await execute(`localStorage.setItem('khadok.progress.v1',JSON.stringify({version:1,chapterOneCleared:true,bestFish:3,story:{helpedLocalCat:true}}))`);
     await send('browsingContext.reload',{context,wait:'complete'});
     await wait(`document.querySelector('.khadok-menu nav button')`);await click(strings.resumeGame);
@@ -143,7 +170,7 @@ try {
   const profile = String(session.capabilities?.['moz:profile'] ?? '').replaceAll('\\','/').toLowerCase();
   const ownProfile = profile.includes('/khadok-recovery/firefox-lives-20261229/') ||
     profile.includes('/khadok-recovery/chapter2-homely-20261229/') ||
-    profile.includes('/khadok-recovery/chapter3-milestone-20261229/');
+    profile.includes('/khadok-recovery/chapter3-milestone-20261229/') || profile.includes('/khadok-recovery/shaon-boss-20261229/') || profile.includes('/khadok-recovery/fish-boss-20261229/') || profile.includes('/khadok-recovery/arena-lift-20261229/');
   if (process.env.FIREFOX_CLOSE_TEST_BROWSER === '1' && ownProfile)
     await send('browser.close').catch(() => {});
   else await send('session.end').catch(() => {});

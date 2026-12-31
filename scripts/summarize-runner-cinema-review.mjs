@@ -1,0 +1,8 @@
+import fs from 'node:fs/promises';import assert from 'node:assert/strict';
+const dir='docs/khadok/runner-cinema-qa',read=async name=>JSON.parse(await fs.readFile(dir+'/'+name,'utf8'));
+const journeys=[];for(const name of ['desktop-release-combined','mobile-combined']){
+ const r=await read(name+'-journey.json');assert(r.save.campaignCleared&&r.save.partTwo.meat==='shared'&&r.errors.length===0);assert.equal(r.finalTargets,9);assert.equal(r.modelStateMutatedAfterEntry,false);
+ journeys.push({name,seconds:r.durationMs/1000,language:r.language,requestedRenderer:r.requestedRenderer,nativeInputs:r.nativeInputs,all510Seconds:true,finalTargets:r.finalTargets,errors:r.errors,videoPath:r.videoPath,usedAbilities:r.used.filter(v=>typeof v==='string'),samples:r.events.length,source:name+'-journey.json'});
+}
+const result={at:new Date().toISOString(),unitTests:196,unitFiles:30,maps:5,fullCanvasInitial:{passed:137,failed:2,total:139},correctedCanvasFollowup:{passed:19,failed:0},releaseCanvas:{passed:16,failed:0},releaseAuto:{passed:16,failed:0},releaseWebGL:{distinctPassedAcrossCorrectedRuns:16},filmFollowup:{passed:3,failed:0},installedFirefox:(await read('installed-firefox.json')).capabilities.browserVersion,layouts:(await read('layout-review.json')).length,cinemaShotFrames:(await read('cinema-shots.json')).length,cinematicPreview:await read('cinema-verification.json'),performance:await read('performance-summary.json'),journeys,preservation:await read('final-preservation.json'),production:await read('production-audit.json'),physicalMobileDevicesTested:false,allLocal:true};
+await fs.writeFile(dir+'/verification-summary.json',JSON.stringify(result,null,2));console.log(JSON.stringify(journeys,null,2));

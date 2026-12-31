@@ -1,3 +1,4 @@
+import {pauseFact} from './pauseFact';
 import { settings } from '@/systems/Settings';
 import { input } from '@/systems/InputManager';
 import { language, t } from './localization';
@@ -6,6 +7,8 @@ import type { MarketSpeaker } from './marketDialogue';
 import { marketCoverBackground, marketElevation } from './artAssets';
 import { chapterPreferences } from './preferences';
 import type { RhythmPhase } from './RhythmLesson';
+import {khadokProgress} from './progress';
+import {getDifficulty} from './difficulty';
 
 type TouchIntent = 'left' | 'right' | 'jump';
 
@@ -35,6 +38,20 @@ export class StreetOverlay {
   private readonly objective = document.createElement('p');
   private readonly fish = document.createElement('span');
   private readonly lives = document.createElement('p');
+  private readonly earnedFish = document.createElement('span');
+  private fireButton?: HTMLButtonElement;
+  private fireHeld=false;
+  private fireAction?:()=>void;
+  private scentButton?:HTMLButtonElement;
+  private localFish = false;
+  private readonly mode = document.createElement('span');
+  private slideButton?:HTMLButtonElement;
+  private slideProgress?:HTMLProgressElement;
+  private vanishButton?:HTMLButtonElement;
+  private readonly bossHud=document.createElement('section');
+  private readonly bossLabel=document.createElement('span');
+  private readonly bossProgress=document.createElement('progress');
+  private readonly bossCue=document.createElement('p');
   private readonly beatFeedback = document.createElement('p');
   private readonly echoButton: HTMLButtonElement;
   private abilityButton?: HTMLButtonElement;
@@ -97,6 +114,9 @@ export class StreetOverlay {
     this.lives.hidden = true;
     this.lives.setAttribute('role', 'status');
     card.append(title, this.objective, this.fish, this.lives, this.tutorial);
+    const stats=document.createElement('div');stats.className='khadok-campaign-stats';
+    this.earnedFish.className='khadok-earned-fish';this.mode.className='khadok-mode';
+    stats.append(this.earnedFish,this.mode);card.append(stats);
     const buttons = document.createElement('div');
     buttons.className = 'khadok-hud-actions';
     if (!minimal) buttons.append(button(actions.interact), button(actions.hint));
@@ -104,6 +124,7 @@ export class StreetOverlay {
     pause.dataset.message = 'pause';
     buttons.append(pause);
     this.echoButton = button(actions.echo);
+    this.echoButton.className='khadok-echo-action';
     this.echoButton.hidden = true;
     buttons.append(this.echoButton);
     this.hud.append(card, buttons);
@@ -131,7 +152,80 @@ export class StreetOverlay {
     this.streetFeedback.className = 'khadok-street-feedback';
     this.streetFeedback.append(this.talkPrompt, this.caption);
     this.root.append(this.hud, this.touch, this.streetFeedback, this.panel);
+    this.bossHud.className='khadok-boss-hud';this.bossHud.hidden=true;
+    this.bossProgress.max=6;this.bossCue.setAttribute('role','status');
+    this.bossCue.className='khadok-boss-cue';this.bossCue.hidden=true;
+    this.bossHud.append(this.bossLabel,this.bossProgress);this.hud.append(this.bossHud,this.bossCue);
     document.getElementById('game')?.append(this.root);
+    this.updateLives(3);this.updateCampaignStats();
+  }
+
+  updateCampaignStats():void{
+    if(this.scentButton)this.scentButton.hidden=!khadokProgress.scentSense;
+    const fish=t(this.root.dataset.bossActive==='true'?'fishReserve':'earnedFish',{count:khadokProgress.snapshot.bestFish}),mode=t('difficulty',{mode:t(getDifficulty())});
+    if(this.earnedFish.textContent!==fish)this.earnedFish.textContent=fish;
+    this.earnedFish.hidden=this.localFish || !khadokProgress.echoMeow;
+    if(this.mode.textContent!==mode)this.mode.textContent=mode;
+  }
+  addScent(run:()=>void):void{this.scentButton=button({label:t('liftSenseAction'),run});this.scentButton.hidden=!khadokProgress.scentSense;this.hud.querySelector('.khadok-hud-actions')?.append(this.scentButton);}
+  addFishFire(run:()=>void):void {
+    this.fireAction=run;
+    this.fireButton=button({label:t('fishFire'),run});
+    this.fireButton.className='khadok-fish-fire';this.fireButton.hidden=true;
+    this.fireButton.addEventListener('pointerdown',event=>{
+      event.preventDefault();this.fireHeld=true;
+      this.fireButton!.setPointerCapture(event.pointerId);run();
+    });
+    for(const event of ['pointerup','pointercancel','lostpointercapture'])
+      this.fireButton.addEventListener(event,()=>{this.fireHeld=false;});
+    this.hud.querySelector('.khadok-hud-actions')?.append(this.fireButton);
+  }
+  updateFishFire(active:boolean,cooldown:number):void {
+    if(!this.fireButton)return;
+    this.fireButton.hidden=!active;this.fireButton.disabled=cooldown>0&&!this.fireHeld;
+    if(!active)this.fireHeld=false;
+    const label=t(cooldown>0?'fishReturning':'fishFire');
+    if(this.fireButton.textContent!==label)this.fireButton.textContent=label;
+  }
+  addSlidePunch(run:()=>void):void{
+    this.slideButton=button({label:t('slideAction'),run:()=>{}});this.slideButton.className='khadok-slide-action';this.slideButton.hidden=true;
+    this.slideButton.addEventListener('pointerdown',event=>{event.preventDefault();if(!this.slideButton?.disabled)run();});
+    this.slideButton.addEventListener('click',event=>{if(event.detail===0)run();});
+    this.slideProgress=document.createElement('progress');this.slideProgress.className='khadok-slide-progress';this.slideProgress.max=1200;this.slideProgress.hidden=true;
+    this.slideProgress.setAttribute('aria-label',t('slideRecovery'));
+    this.hud.querySelector('.khadok-hud-actions')?.append(this.slideButton,this.slideProgress);
+  }
+  updateSlidePunch(unlocked:boolean,cooldown:number):void{
+    if(!this.slideButton||!this.slideProgress)return;
+    this.slideButton.hidden=this.slideProgress.hidden=!unlocked;this.slideButton.disabled=cooldown>0;
+    const label=t(cooldown>0?'slideWait':'slideAction');if(this.slideButton.textContent!==label)this.slideButton.textContent=label;this.slideProgress.value=1200-cooldown;
+  }
+  updateBoss(hp:number|undefined,cue=''):void{
+    const active=String(hp!==undefined);if(this.root.dataset.bossActive!==active)this.root.dataset.bossActive=active;
+    this.bossHud.hidden=this.bossCue.hidden=hp===undefined;if(hp===undefined)return;
+    const label=t('shaonHealth',{count:hp,total:6});if(this.bossLabel.textContent!==label)this.bossLabel.textContent=label;
+    if(this.bossProgress.value!==hp)this.bossProgress.value=hp;
+    if(this.bossProgress.getAttribute('aria-label')!==label)this.bossProgress.setAttribute('aria-label',label);
+    if(this.bossCue.textContent!==cue)this.bossCue.textContent=cue;
+  }
+  showKnockout():void{
+    this.root.dataset.bossKo='true';
+    const badge=document.createElement('strong');badge.className='khadok-ko-title';badge.setAttribute('aria-label','K.O.');
+    for(const [index,letter]of ['K','O'].entries()){const glyph=document.createElement('span');glyph.textContent=letter;glyph.style.setProperty('--ko-index',String(index));glyph.setAttribute('aria-hidden','true');badge.append(glyph);}
+    const stage=document.createElement('div');stage.className='khadok-ko-stage';stage.setAttribute('aria-hidden','true');
+    for(let i=0;i<9;i++){const ray=document.createElement('i');ray.style.setProperty('--ray',String(i));stage.append(ray);}
+    const card=this.panel.querySelector('.khadok-card');card?.prepend(stage,badge);
+    badge.querySelectorAll('span').forEach(glyph=>glyph.textContent+='.' );
+    badge.classList.add('khadok-ko-impact');
+    card?.querySelectorAll('.khadok-actions button').forEach(b=>{if(b.textContent===t('exitChallenge'))b.remove();});
+    const paragraphs=card?.querySelectorAll(':scope > p');if(paragraphs&&paragraphs.length>2)paragraphs[paragraphs.length-1].remove();
+  }
+
+  showDeathCard():void {
+    this.panel.dataset.defeat='true';
+    const art=document.createElement('div');art.className='khadok-proof-life';art.setAttribute('aria-hidden','true');
+    art.innerHTML='<svg viewBox="0 0 220 150"><path d="M52 126 Q35 90 45 55 L40 18 68 36 Q98 21 125 35 L151 18 145 58 Q161 81 150 125 L128 115 109 128 88 116 69 128Z" fill="#fff4db" stroke="#173e3e" stroke-width="4"/><path d="M67 66l15 13m0-13L67 79m43-13 15 13m0-13-15 13M85 95q12 13 25 0" stroke="#173e3e" stroke-width="4" fill="none"/><path d="M166 120q32-30 18-55" stroke="#f0b7a7" stroke-width="3" fill="none"/><ellipse cx="180" cy="44" rx="20" ry="27" fill="#f1acba"/><path d="M178 70l-6 8h12z" fill="#f1acba"/></svg>';
+    this.panel.querySelector('.khadok-card')?.prepend(art);
   }
 
   private touchButton(glyph: string, label: string, ...intents: TouchIntent[]): HTMLButtonElement {
@@ -158,6 +252,7 @@ export class StreetOverlay {
   }
 
   clearMovement(): void {
+    this.fireHeld=false;
     for (const intents of this.held.values())
       for (const intent of intents) input.setTouch(intent, false);
     this.held.clear();
@@ -190,21 +285,30 @@ export class StreetOverlay {
 
   addPounce(run: () => void): void {
     this.abilityButton = button({ label: t('pounceAction'), run });
+    this.abilityButton.className='khadok-pounce-action';
     this.abilityButton.hidden = true;
     this.abilityProgress = document.createElement('progress');
+    this.abilityProgress.className='khadok-pounce-progress';
     this.abilityProgress.max = 950;
     this.abilityProgress.setAttribute('aria-label', t('pounceRecovery'));
     this.abilityProgress.hidden = true;
     this.hud.querySelector('.khadok-hud-actions')?.append(this.abilityButton, this.abilityProgress);
   }
 
-  updatePounce(available: boolean, cooldown: number): void {
+  updatePounce(available: boolean, cooldown: number,readyLabel?:string): void {
     if (!this.abilityButton || !this.abilityProgress) return;
     this.abilityButton.hidden = this.abilityProgress.hidden = !available;
     this.abilityButton.disabled = cooldown > 0;
-    const text = t(cooldown > 0 ? 'pounceWait' : 'pounceAction');
+    const text = cooldown>0?t('pounceWait'):(readyLabel??t('pounceAction'));
     if (this.abilityButton.textContent !== text) this.abilityButton.textContent = text;
     this.abilityProgress.value = 950 - cooldown;
+  }
+  addVanish(run:()=>void){this.vanishButton=button({label:t('vanishAction'),run});this.vanishButton.className='khadok-vanish-action';this.vanishButton.hidden=true;this.hud.querySelector('.khadok-hud-actions')?.append(this.vanishButton);}
+  updateVanish(unlocked:boolean,cooldown:number,active:boolean){if(!this.vanishButton)return;this.vanishButton.hidden=!unlocked;this.vanishButton.disabled=cooldown>0&&!active;const label=active?t('vanishActive'):cooldown>0?t('vanishCountdown',{seconds:Math.ceil(cooldown/1000)}):t('vanishAction');if(this.vanishButton.textContent!==label)this.vanishButton.textContent=label;if(this.vanishButton.getAttribute('aria-pressed')!==String(active))this.vanishButton.setAttribute('aria-pressed',String(active));}
+  updateLadyDon(hp:number|undefined,cue=''){
+    if(hp===undefined){if(this.root.dataset.bossActive==='true')this.updateBoss(undefined);return;}
+    if(this.root.dataset.bossActive!=='true')this.root.dataset.bossActive='true';this.bossHud.hidden=this.bossCue.hidden=false;
+    if(this.bossProgress.max!==12)this.bossProgress.max=12;if(this.bossProgress.value!==hp)this.bossProgress.value=hp;const label=t('ladyHealth',{count:hp,total:12});if(this.bossLabel.textContent!==label){this.bossLabel.textContent=label;this.bossProgress.setAttribute('aria-label',label);}if(this.bossCue.textContent!==cue)this.bossCue.textContent=cue;
   }
 
   updateRhythmFeedback(text: string): void {
@@ -216,6 +320,7 @@ export class StreetOverlay {
   }
 
   updateFish(count: number, total: number): void {
+    this.localFish=true;
     this.fish.textContent = t('fish', { count, total });
   }
 
@@ -247,6 +352,12 @@ export class StreetOverlay {
     this.caption.hidden = false;
     this.caption.replaceChildren(portrait ? this.portrait(portrait) : '', text);
   }
+  clearCaption():void {
+    this.caption.hidden=true;
+    this.captionTime=0;
+    this.priorityTime=0;
+    this.ambientTarget=undefined;
+  }
 
   sayAmbient(text: string, target: string, portrait?: string): void {
     if (this.root.classList.contains('khadok-minimal') && !chapterPreferences().captions) return;
@@ -266,6 +377,8 @@ export class StreetOverlay {
   }
 
   tick(delta: number): void {
+    if(this.fireHeld)this.fireAction?.();
+    this.updateCampaignStats();
     if (
       this.ambientTarget &&
       this.root.classList.contains('khadok-minimal') &&
@@ -346,6 +459,8 @@ export class StreetOverlay {
       feastPortrait?: boolean;
     },
   ): void {
+    delete this.root.dataset.bossKo;
+    delete this.panel.dataset.defeat;
     this.clearMovement();
     this.hud.inert = this.touch.inert = this.talkPrompt.inert = true;
     this.caption.hidden = true;
@@ -378,6 +493,7 @@ export class StreetOverlay {
       this.beatPips.setAttribute('aria-hidden', 'true');
       card.append(this.beatFeedback, this.beatPips, this.beat, this.beatButton);
     }
+    if(title===t('paused'))card.append(pauseFact());
     if (options?.volume) card.append(options.volume);
     if (options?.content) card.append(options.content);
     const choices = document.createElement('div');

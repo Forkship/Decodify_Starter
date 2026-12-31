@@ -36,3 +36,18 @@ FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
 COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
 IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+USER-SUPPLIED MUSIC — LOCAL KHADOK REVIEW
+The project owner supplied these recordings from their local file library:
+- alex-morgan-battle-boss-fight-game-music-583276.mp3 (boss encounter)
+- maksymmalko-pets-sweet-cat-dog-animals-music-249668.mp3 (general campaign)
+- desifreemusic-traditional-folk-nostalgia-background-music-for-documentary-521277.mp3 (Part I memories)
+- artissizm-street-beat-238010.mp3 (Part II chase)
+Original filenames are retained here as supplied attribution identifiers.
+No separate license documentation was supplied or independently verified.
+The recordings remain the property of their respective rights holders.
+
+Part II flight backdrop: Chittagong Port.jpg, Ashfaque Faruquee (2019).
+https://commons.wikimedia.org/wiki/File:Chittagong_Port.jpg
+CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/
+Wikimedia Commons 1920px JPEG rendition included unchanged. In-game framing and overlays are dynamic.

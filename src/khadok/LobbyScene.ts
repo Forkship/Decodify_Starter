@@ -7,6 +7,8 @@ import { audio } from '@/systems/Audio';
 import { input } from '@/systems/InputManager';
 import { settings } from '@/systems/Settings';
 import { LOBBY_SCENE, secondChapter } from './campaign';
+import { STAIR_SCENE } from './stairCourse';
+import {ThreeHearts} from './campaignStats';
 import { chapterOneCast as castAssets } from './castAssets';
 import { t, language } from './localization';
 import { khadokProgress } from './progress';
@@ -81,6 +83,7 @@ const parcels = [
 ] as const;
 
 export class LobbyScene extends GameScene {
+  private health=new ThreeHearts();
   private ui!: StreetOverlay;
   private streetAudio = new StreetAudio('lobby');
   private puzzles = new LobbyChallenges();
@@ -145,6 +148,7 @@ export class LobbyScene extends GameScene {
       this.saveCheckpoint();
     } else if (!khadokProgress.pounce) this.ui.say(t('pounceLocked'));
   }
+  private slide():void { /* The inspector does not grant Slide Punch. */ }
 
   preload(): void {
     this.failedAssets = [];
@@ -221,7 +225,9 @@ export class LobbyScene extends GameScene {
     this.completed = false;
     this.activeModal = this.pausedModal = undefined;
     this.rewardPending = false;
+    this.stairLoading = false;
     const checkpoint = readLobbyCheckpoint(lobbyStorage());
+    this.health=new ThreeHearts(checkpoint?.lives);
     const portalArrival =
       !checkpoint && (data.portalArrival === true || khadokProgress.pendingPortal);
     this.autosaveElapsed = 0;
@@ -300,11 +306,14 @@ export class LobbyScene extends GameScene {
     this.ui.root.classList.add('khadok-lobby');
     this.ui.root.style.setProperty('--lobby-plate', `url(${chamber})`);
     this.ui.addPounce(() => this.pounce());
+    this.ui.addSlidePunch(()=>this.slide());
     if (chapterPreferences().assisted || getDifficulty() === 'relaxed') this.ui.say(t('lobbyHint'));
     this.ui.updatePounce(khadokProgress.pounce, (this.player as KhadokPlayer).pounce.cooldownMs);
     this.bindControls();
+    this.ui.updateLives(this.health.remaining);
     this.objective();
     this.showArrival(Boolean(checkpoint));
+    if(this.health.remaining===0)this.healthRecovery();
     this.ui.root.dataset.lobbyOpening = 'true';
     // Establish the Chapter 2 resume point before acknowledging the atomic
     // completion/handoff intent. A reload during loading still targets Chapter 2.
@@ -348,6 +357,7 @@ export class LobbyScene extends GameScene {
     const pounce = (this.player as KhadokPlayer).pounce;
     if (oldCooldown > 0 && pounce.cooldownMs === 0) this.saveCheckpoint();
     this.ui.updatePounce(khadokProgress.pounce, pounce.cooldownMs);
+    this.ui.updateSlidePunch(false,0);
     if (!settings.reducedFx) this.lookAhead(delta);
     const walking = Math.abs(this.player.body.velocity.x) > 12;
     this.gaitDistance += Math.abs(this.player.x - previousX);
@@ -369,6 +379,7 @@ export class LobbyScene extends GameScene {
       .setFrame(frame)
       .setFlipX(this.player.flipX)
       .setScale(0.2);
+    if((this.player as KhadokPlayer).slide.active)this.cat.setFrame(9);
     this.shadow
       .setPosition(this.player.x, grounded ? this.player.y + 16 : floor)
       .setScale(grounded ? 1 : 0.65)
@@ -439,6 +450,7 @@ export class LobbyScene extends GameScene {
     const keyboard = this.input.keyboard;
     const actions = {
       E: () => this.interact(),
+      F:()=>this.slide(),
       Q: () => this.echo(),
       H: () => this.hint(),
       ESC: () => this.escapePanel(),
@@ -471,11 +483,11 @@ export class LobbyScene extends GameScene {
     const view = this.add
       .text(x, y, text, {
         fontFamily: language === 'bn' ? 'Noto Sans Bengali' : 'system-ui',
-        fontSize: '14px',
+        fontSize: '15px',
         color: '#fff1d2',
         backgroundColor: '#263b31',
         padding: { x: 7, y: 4 },
-        resolution: 2,
+        resolution: 3,
       })
       .setOrigin(0.5)
       .setDepth(DEPTH.npcs + 1);
@@ -540,6 +552,8 @@ export class LobbyScene extends GameScene {
       .setDepth(DEPTH.items);
     this.physics.add.existing(this.practiceBarrier, true);
     this.level.solids.add(this.practiceBarrier);
+    this.targets.push({x:2860,label:()=>t('stairsNext'),run:()=>{if(this.practice)this.finishPractice();else this.ui.say(t('inspectWait'))}});
+    this.sign(t('stairsNext'),2860,floor-100,'stairsNext');
     this.sign(t('practiceSign'), 2640, floor - 115, 'practiceSign');
     practicePoints.forEach((x, index) => {
       this.add.ellipse(x, floor - 1, 105, 8, 0x393e28, 0.3).setDepth(DEPTH.tiles);
@@ -946,7 +960,7 @@ export class LobbyScene extends GameScene {
                 ]
               : [],
           ),
-        { portrait: portraits.ifti[round === 0 ? 0 : 1] },
+        { portrait: portraits.ifti[round === 0 ? 0 : 1], content: lobbyChallengeView('ledger', round) },
       );
       return;
     }
@@ -987,7 +1001,7 @@ export class LobbyScene extends GameScene {
   private startPractice(): void {
     this.rewardPending = false;
     this.player.body.reset(2360, floor - 16);
-    (this.player as KhadokPlayer).pounce.cancel();
+    (this.player as KhadokPlayer).cancelAbilities();
     if (!settings.reducedFx) this.cameras.main.fadeIn(250, 17, 30, 25);
     this.closePanel();
     this.objective();
@@ -997,7 +1011,7 @@ export class LobbyScene extends GameScene {
   private finishPractice(): void {
     this.ui.setExitAction(undefined);
     this.completed = this.dialog = true;
-    (this.player as KhadokPlayer).pounce.cancel();
+    (this.player as KhadokPlayer).cancelAbilities();
     this.player.body.setVelocity(0, 0);
     writeLobbyCheckpoint(lobbyStorage(), undefined);
     this.streetAudio.gateChime(3);
@@ -1012,9 +1026,10 @@ export class LobbyScene extends GameScene {
         t('pounceUnlocked'),
         t(this.practiceHits === 7 ? 'practiceComplete' : 'practiceReturn'),
         t('chapterTwoEnding'),
-        t('chapterThreeUpcoming'),
+        t('stairsReady'),
       ],
       [
+        { label:t('stairsNext'),run:()=>void this.enterStairs() },
         { label: t('back'), run: () => this.scene.start(SCENES.TITLE) },
         {
           label: t('practiceAgain'),
@@ -1030,6 +1045,24 @@ export class LobbyScene extends GameScene {
       ],
       { reward: true, portrait: keeperProud },
     );
+  }
+
+  private stairLoading = false;
+  private async enterStairs(): Promise<void> {
+    if(this.stairLoading)return;
+    this.stairLoading=true;
+    khadokProgress.beginStairs();
+    input.releaseAll();
+    this.ui.showPanel(t('chapterThree'),[t('stairsTransition')],[]);
+    try{
+      const [{StairScene}]=await Promise.all([import('./StairScene'),new Promise(resolve=>this.time.delayedCall(settings.reducedFx?0:600,resolve))]);
+      if(!this.scene.isActive())return;
+      if(!this.scene.manager.keys[STAIR_SCENE])this.scene.manager.add(STAIR_SCENE,StairScene);
+      this.scene.start(STAIR_SCENE,{portalArrival:true});
+    }catch{
+      this.stairLoading=false;
+      if(this.scene.isActive())this.ui.showPanel(t('loadError'),[],[{label:t('retry'),run:()=>void this.enterStairs()},{label:t('back'),run:()=>this.showEnding()}]);
+    }
   }
 
   private objective(): void {
@@ -1058,13 +1091,14 @@ export class LobbyScene extends GameScene {
   }
 
   private closePanel(): void {
+    if(this.health.remaining===0){this.healthRecovery();return;}
     this.dialog = false;
     this.paused = false;
     this.activeModal = this.pausedModal = undefined;
     this.ui.setExitAction(undefined);
     this.ui.clearMovement();
     input.releaseAll();
-    (this.player as KhadokPlayer).pounce.cancel();
+    (this.player as KhadokPlayer).cancelAbilities();
     this.ui.root.dataset.lobbyOpening = 'false';
     delete this.ui.root.dataset.view;
     this.ui.hidePanel(this.game.canvas);
@@ -1092,7 +1126,7 @@ export class LobbyScene extends GameScene {
     this.paused = false;
     input.releaseAll();
     this.player.body.setVelocity(0, 0);
-    (this.player as KhadokPlayer).pounce.cancel();
+    (this.player as KhadokPlayer).cancelAbilities();
   }
 
   private resumePanel(): void {
@@ -1105,6 +1139,7 @@ export class LobbyScene extends GameScene {
   }
 
   private escapePanel(): void {
+    if(this.health.remaining===0&&this.ui.root.dataset.view!=='settings'){this.scene.start(SCENES.TITLE);return;}
     if (this.settleParcel) { this.settleParcel(); return; }
     if (this.ui.root.dataset.view === 'settings') this.showPause();
     else if (this.paused) this.resumePanel();
@@ -1126,6 +1161,14 @@ export class LobbyScene extends GameScene {
         { label: t('menuReturn'), run: () => this.scene.start(SCENES.TITLE) },
       ],
     );
+  }
+  private healthRecovery():void{
+    this.beginModal(()=>this.healthRecovery());
+    this.ui.setExitAction(()=>this.scene.start(SCENES.TITLE));
+    this.ui.showPanel(t('bossGameOver'),[],[
+      {label:t('retryCheckpoint'),run:()=>{this.health.refill();this.ui.updateLives(3);this.saveCheckpoint();this.closePanel();}},
+      {label:t('menuReturn'),run:()=>this.scene.start(SCENES.TITLE)},
+    ]);
   }
 
   private showSettings(): void {
@@ -1197,6 +1240,7 @@ export class LobbyScene extends GameScene {
     return writeLobbyCheckpoint(lobbyStorage(), {
       version: 1,
       paperwork: this.paperwork,
+      lives:this.health.remaining,
       opened: this.opened,
       sorted: [...this.sorted],
       carried: this.carried,

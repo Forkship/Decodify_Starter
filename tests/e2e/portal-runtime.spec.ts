@@ -23,7 +23,7 @@ test('portal auto-enters Chapter 2 once, preserves rewards, releases held input 
   await page.goto('/?renderer=canvas&lang=en');
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
   await page.waitForFunction(
-    () => !!(window.__DECODIFY__!.scene.getScene('Khadok') as any).player?.body.blocked.down,
+    () => !!(window.__DECODIFY__?.scene.getScene('Khadok') as any)?.player?.body.blocked.down,
   );
   expect(
     await page.evaluate(() => {
@@ -153,7 +153,7 @@ test('a failed portal scene chunk retries with a fresh page and the saved handof
   await page.goto('/?renderer=canvas&lang=en');
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
   await page.waitForFunction(
-    () => !!(window.__DECODIFY__!.scene.getScene('Khadok') as any).player?.body.blocked.down,
+    () => !!(window.__DECODIFY__?.scene.getScene('Khadok') as any)?.player?.body.blocked.down,
   );
   await page.evaluate(() =>
     (window.__DECODIFY__!.scene.getScene('Khadok') as any).player.body.reset(5290, 432),
@@ -181,7 +181,7 @@ test('mobile reduced-motion portal uses the same automatic Bangla introduction a
     await page.goto('/?renderer=canvas');
     await page.getByRole('button', { name: 'যেখানে থেমেছিলে', exact: true }).tap();
     await page.waitForFunction(
-      () => !!(window.__DECODIFY__!.scene.getScene('Khadok') as any).player?.body.blocked.down,
+      () => !!(window.__DECODIFY__?.scene.getScene('Khadok') as any)?.player?.body.blocked.down,
     );
     await page.evaluate(() =>
       (window.__DECODIFY__!.scene.getScene('Khadok') as any).player.body.reset(5290, 432),
@@ -238,13 +238,11 @@ test('save settings export and import keep earned destination rewards and recove
       }),
     },
   };
-  await page
-    .getByLabel('Import a Khadok save file')
-    .setInputFiles({
-      name: 'saved.json',
-      mimeType: 'application/json',
-      buffer: Buffer.from(JSON.stringify(donor)),
-    });
+  await page.getByLabel('Import a Khadok save file').setInputFiles({
+    name: 'saved.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(donor)),
+  });
   await expect(page.getByText('Progress imported.', { exact: false })).toBeVisible();
   await page.getByRole('button', { name: 'Back to title' }).click();
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
