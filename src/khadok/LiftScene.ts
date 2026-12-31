@@ -166,6 +166,7 @@ export class LiftScene extends GameScene {
       true,
     );
     this.ui.root.classList.add('khadok-lobby', 'khadok-lift');
+    this.ui.setBackdrop(backdrop);
     if (this.failed) {
       this.ui.showPanel(
         t('loadError'),

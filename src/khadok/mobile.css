@@ -1,0 +1,363 @@
+.khadok-skill-dock {
+  display: contents;
+}
+
+/* The artwork can bleed to the edge. Buttons and scrollable panels cannot. */
+:root {
+  --edge-x: max(10px, env(safe-area-inset-left), env(safe-area-inset-right));
+  --edge-top: max(8px, env(safe-area-inset-top));
+  --edge-bottom: max(9px, env(safe-area-inset-bottom));
+}
+.khadok-menu,
+.khadok-loading,
+.khadok-handoff {
+  box-sizing: border-box;
+  grid-template-columns: minmax(0, 1fr);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y pinch-zoom;
+}
+.khadok-menu {
+  padding: env(safe-area-inset-top) var(--edge-x) env(safe-area-inset-bottom);
+}
+.khadok-handoff > div,
+.khadok-settings,
+.khadok-setting-card > * {
+  min-width: 0;
+  box-sizing: border-box;
+}
+.khadok-handoff > div {
+  margin: auto;
+}
+.khadok-settings input[type='range'] {
+  touch-action: pan-y;
+  min-height: 44px;
+}
+.khadok-card,
+.khadok-lift-quiz,
+.khadok-settings {
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+}
+.khadok-interface[data-boss-ko='true'] .khadok-card {
+  overflow-y: auto;
+}
+.khadok-lift-quiz {
+  overflow-y: auto;
+  touch-action: pan-y pinch-zoom;
+  max-height: calc(100dvh - var(--edge-top) - var(--edge-bottom) - 58px);
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .khadok-lift-quiz {
+    top: calc(var(--edge-top) + 56px);
+    left: var(--edge-x);
+    width: min(29rem, 55vw);
+  }
+  .khadok-lift[data-quiz-ride='true'] .khadok-street-feedback {
+    left: 59%;
+  }
+}
+@media (any-pointer: coarse) {
+  .khadok-menu-content {
+    padding-inline: clamp(5px, 3vw, 3rem);
+  }
+  .khadok-menu nav button {
+    overflow-wrap: anywhere;
+  }
+  .khadok-menu:is([data-section='settings'], [data-section='credits']) nav {
+    position: sticky;
+    bottom: 0;
+    padding: 0.5rem 0 var(--edge-bottom);
+    background: linear-gradient(transparent, #102721 22%);
+  }
+  .khadok-menu:is([data-section='settings'], [data-section='credits']) nav button {
+    grid-column: 1 / -1;
+  }
+  .khadok-interface .khadok-panel {
+    padding: var(--edge-top) var(--edge-x) var(--edge-bottom);
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+  }
+  .khadok-interface .khadok-panel .khadok-card {
+    max-width: 100%;
+    max-height: calc(100dvh - var(--edge-top) - var(--edge-bottom));
+  }
+  .khadok-interface .khadok-hud {
+    inset: var(--edge-top) var(--edge-x) auto;
+    gap: 6px;
+  }
+  .khadok-hud > div:first-child {
+    padding: 0.32rem 0.55rem;
+    border-radius: 0.7rem;
+    box-sizing: border-box;
+    font-size: 0.8rem;
+  }
+  .khadok-hud .khadok-mode,
+  .khadok-talk-prompt kbd {
+    display: none;
+  }
+  .khadok-hud .khadok-lives {
+    margin-top: 0.1rem;
+  }
+  .khadok-hud .khadok-hud-actions button {
+    min-width: 44px;
+    padding: 0.3rem 0.55rem;
+    border-radius: 0.7rem;
+  }
+  .khadok-interface .khadok-touch {
+    inset: auto var(--edge-x) var(--edge-bottom);
+    gap: 6px;
+  }
+  .khadok-interface :is(.khadok-touch, .khadok-hud-actions) button {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+    touch-action: none;
+    box-shadow:
+      0 3px 0 #071e1b77,
+      inset 0 1px #fff2d81f;
+  }
+  .khadok-interface .khadok-touch button {
+    width: clamp(44px, 8vw, 62px);
+    min-width: 44px;
+    height: 48px;
+    font: 700 1.4rem/1 system-ui;
+    padding: 0;
+    border-radius: 0.9rem;
+    background: #132f29ed;
+  }
+  .khadok-interface :is(.khadok-touch, .khadok-skill-dock) button:active {
+    background: #f5cf89;
+    color: #162e29;
+    box-shadow: inset 0 2px 5px #65360645;
+  }
+  .khadok-interface .khadok-touch button:nth-child(n + 3) {
+    border-color: #ffda97;
+  }
+  .khadok-interface .khadok-street-feedback {
+    gap: 0.28rem;
+  }
+  .khadok-interface .khadok-caption {
+    font-size: 0.78rem;
+    line-height: 1.4;
+    padding: 0.38rem 0.55rem;
+  }
+  .khadok-interface .khadok-talk-prompt {
+    border-radius: 0.85rem;
+    background: #ffcf87;
+    color: #182c29;
+  }
+  .khadok-interface .khadok-skill-dock {
+    position: fixed;
+    display: flex;
+    gap: 5px;
+    justify-content: center;
+    inset: auto var(--edge-x) calc(var(--edge-bottom) + 56px);
+  }
+  .khadok-interface .khadok-skill-dock button {
+    position: static !important;
+    flex: 1 1 0;
+    min-width: 44px;
+    max-width: 112px;
+    min-height: 48px;
+    padding: 0.2rem;
+    font-size: 0.8rem;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+  .khadok-skill-dock button:disabled {
+    opacity: 0.72;
+  }
+  .khadok-skill-dock button[aria-pressed='true'] {
+    background: #96e2c5;
+    color: #103527;
+  }
+  .khadok-interface[data-boss-active='true'] .khadok-hud > div:first-child {
+    width: max-content;
+    max-width: 24vw;
+    padding: 0.25rem 0.4rem;
+  }
+  .khadok-interface[data-boss-active='true']
+    .khadok-hud
+    > div:first-child
+    > :is(.khadok-fish, p:not(.khadok-lives)) {
+    display: none;
+  }
+  .khadok-interface[data-boss-active='true'] .khadok-boss-hud,
+  .khadok-interface.khadok-kitchen[data-boss-active='true'] .khadok-boss-hud {
+    inset: var(--edge-top) auto auto 50%;
+    transform: translateX(-50%);
+    width: min(42vw, 24rem) !important;
+    border-radius: 0.65rem;
+    padding: 0.35rem 0.5rem;
+  }
+  .khadok-interface[data-boss-active='true'] .khadok-boss-cue,
+  .khadok-interface.khadok-kitchen[data-boss-active='true'] .khadok-boss-cue {
+    top: calc(var(--edge-top) + 54px) !important;
+    bottom: auto;
+    box-sizing: border-box;
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(52vw, 32rem) !important;
+    border: 1px solid #eacd9299;
+    border-radius: 0.65rem;
+    font-size: 0.78rem;
+  }
+  .khadok-interface[data-boss-active='true'] .khadok-fish-fire {
+    min-width: 44px;
+    max-width: 112px;
+    min-height: 48px;
+  }
+  .khadok-interface[data-boss-active='true'] .khadok-street-feedback {
+    top: auto;
+    bottom: calc(var(--edge-bottom) + 113px);
+    left: var(--edge-x);
+    right: var(--edge-x);
+  }
+  .khadok-interface.khadok-kitchen[data-kitchen-phase] .khadok-street-feedback {
+    inset: auto var(--edge-x) calc(var(--edge-bottom) + 113px);
+  }
+  .khadok-interface.khadok-kitchen[data-kitchen-phase='roof'] .khadok-street-feedback {
+    bottom: calc(var(--edge-bottom) + 164px);
+  }
+  .khadok-kitchen .khadok-dance-action {
+    bottom: calc(var(--edge-bottom) + 111px);
+    left: 50%;
+    transform: translateX(-50%);
+    max-width: 85vw;
+  }
+  .khadok-interface[data-boss-active='true'] .khadok-rotate-tip {
+    display: none;
+  }
+}
+@media (any-pointer: coarse) and (orientation: portrait) {
+  /* Extend the scene palette into the unused space without cropping the
+     16:9 platform world or changing the camera and collision coordinates. */
+  .khadok-interface::before,
+  .khadok-interface::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    pointer-events: none;
+    inset-inline: 0;
+    height: max(0px, calc(50% - 28.125vw - 1px));
+    background:
+      linear-gradient(#10231ff0, #10231fbe),
+      var(--scene-art) center top / cover;
+    box-shadow: inset 0 -1px #f5c58588;
+  }
+  .khadok-interface::before {
+    top: 0;
+  }
+  .khadok-interface::after {
+    bottom: 0;
+    background:
+      linear-gradient(#10231fc9, #0d201dfc),
+      var(--scene-art) center bottom / cover;
+    box-shadow: inset 0 1px #f5c58588;
+  }
+  .khadok-interface .khadok-touch button {
+    width: clamp(44px, 14.6vw, 76px);
+    height: clamp(48px, 7dvh, 70px);
+  }
+  .khadok-interface .khadok-touch {
+    gap: clamp(5px, 1.8vw, 14px);
+  }
+  .khadok-interface .khadok-skill-dock {
+    bottom: calc(var(--edge-bottom) + clamp(48px, 7dvh, 70px) + 8px);
+  }
+  .khadok-interface .khadok-skill-dock button {
+    font-size: 0.88rem;
+  }
+  .khadok-interface[data-boss-active='true'] .khadok-boss-cue,
+  .khadok-interface.khadok-kitchen[data-boss-active='true'] .khadok-boss-cue {
+    width: calc(100vw - var(--edge-x) * 2) !important;
+  }
+  .khadok-interface[data-boss-active='true'] .khadok-hud-actions button[data-message='pause'] {
+    padding-inline: 0.35rem;
+    font-size: 0.8rem;
+  }
+  .khadok-interface[data-boss-active='true'] .khadok-boss-hud span {
+    font-size: 0.71rem;
+  }
+  .khadok-interface[data-boss-active='true'] .khadok-fish-fire {
+    bottom: calc(var(--edge-bottom) + clamp(48px, 7dvh, 70px) + 8px);
+  }
+  .khadok-interface .khadok-rotate-tip {
+    top: calc(var(--edge-top) + 104px);
+  }
+  .khadok-interface .khadok-street-feedback {
+    bottom: calc(var(--edge-bottom) + clamp(48px, 7dvh, 70px) + 8px);
+  }
+  .khadok-interface[data-boss-active='true'] .khadok-street-feedback,
+  .khadok-interface.khadok-kitchen[data-kitchen-phase] .khadok-street-feedback {
+    bottom: calc(var(--edge-bottom) + clamp(48px, 7dvh, 70px) + 65px);
+  }
+  .khadok-kitchen .khadok-dance-action {
+    bottom: calc(var(--edge-bottom) + clamp(48px, 7dvh, 70px) + 65px);
+  }
+  .khadok-interface.khadok-kitchen[data-kitchen-phase='roof'] .khadok-street-feedback {
+    bottom: calc(var(--edge-bottom) + clamp(48px, 7dvh, 70px) + 119px);
+  }
+  .khadok-lift-quiz {
+    bottom: var(--edge-bottom);
+  }
+}
+@media (any-pointer: coarse) and (orientation: landscape) and (min-width: 520px) {
+  /* Keep the floor above the dock, including phones with a gesture bar. */
+  #game:has(.khadok-interface) > canvas {
+    position: relative;
+    bottom: max(0px, calc(var(--edge-bottom) + 51px - 15dvh));
+  }
+  /* Two movement keys, three actions and three jumps fit in one row. */
+  .khadok-interface .khadok-skill-dock {
+    left: calc(var(--edge-x) + 2 * clamp(44px, 8vw, 62px) + 12px);
+    right: calc(var(--edge-x) + 3 * clamp(44px, 8vw, 62px) + 18px);
+    bottom: var(--edge-bottom);
+  }
+  .khadok-interface[data-boss-active='true']:not(.khadok-kitchen) .khadok-fish-fire {
+    left: 45%;
+    right: auto;
+    transform: translateX(-50%);
+    bottom: var(--edge-bottom);
+  }
+  .khadok-interface[data-boss-active='true'] .khadok-street-feedback,
+  .khadok-interface.khadok-kitchen[data-kitchen-phase='fight'] .khadok-street-feedback {
+    inset: calc(var(--edge-top) + 58px) auto auto var(--edge-x);
+    width: calc(23vw - var(--edge-x));
+  }
+  .khadok-interface.khadok-kitchen:not([data-kitchen-phase='fight']) .khadok-street-feedback {
+    inset: calc(var(--edge-top) + 55px) 20% auto 31%;
+  }
+  .khadok-kitchen .khadok-dance-action {
+    left: var(--edge-x);
+    transform: none;
+    bottom: calc(var(--edge-bottom) + 56px);
+  }
+  .khadok-interface[data-boss-active='true'] .khadok-caption {
+    font-size: 0.73rem;
+    padding: 0.3rem;
+  }
+  .khadok-interface .khadok-hud p {
+    font-size: 0.76rem;
+  }
+  .khadok-interface .khadok-hud .khadok-lives span {
+    display: none;
+  }
+  .khadok-interface .khadok-hud .khadok-lives {
+    display: inline-flex;
+    margin: 0 0 0 0.25rem;
+    vertical-align: middle;
+  }
+  .khadok-interface .khadok-hud .khadok-lives svg {
+    width: 0.9rem;
+    height: 0.9rem;
+  }
+  .khadok-interface .khadok-campaign-stats {
+    font-size: 0.72rem;
+  }
+  .khadok-interface .khadok-street-feedback {
+    bottom: calc(var(--edge-bottom) + 53px);
+  }
+}
+.khadok-interface .khadok-quiz-answers button { min-height: 48px; }

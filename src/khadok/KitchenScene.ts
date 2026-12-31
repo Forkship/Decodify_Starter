@@ -74,7 +74,6 @@ export class KitchenScene extends GameScene {
   private puffs: { x: number; y: number; life: number }[] = [];
   private rotate?: HTMLElement;
   private skipButton?: HTMLButtonElement;
-  private lastPortrait = false;
   constructor() {
     super(KITCHEN_SCENE);
   }
@@ -258,21 +257,7 @@ export class KitchenScene extends GameScene {
       }
     };
     this.ui.root.append(this.danceButton);
-    this.lastPortrait = innerHeight > innerWidth;
-    const resize = () => {
-      const portrait = innerHeight > innerWidth;
-      input.releaseAll();
-      this.ui.clearMovement();
-      if (portrait !== this.lastPortrait && !this.modal) this.pause();
-      this.lastPortrait = portrait;
-    };
-    window.addEventListener('resize', resize);
-    this.events.once('shutdown', () => window.removeEventListener('resize', resize));
-    const hidden = () => {
-      if (document.hidden && !this.modal) this.pause();
-    };
-    document.addEventListener('visibilitychange', hidden);
-    this.events.once('shutdown', () => document.removeEventListener('visibilitychange', hidden));
+    this.ui.groupKitchenSkills();
     this.paint(0);
     this.ui.updateLives(this.health.remaining);
     this.save();
@@ -643,15 +628,18 @@ export class KitchenScene extends GameScene {
             : 640,
       270,
     );
-    if (this.ui.root.dataset.kitchenPhase !== phase) this.ui.root.dataset.kitchenPhase = phase;
-    if (this.skipButton) this.skipButton.hidden = !['door', 'cornered', 'rescue'].includes(phase);
+    if (this.ui.root.dataset.kitchenPhase !== phase) {
+      this.ui.root.dataset.kitchenPhase = phase;
+      this.ui.setBackdrop(roof ? roofArt : kitchenArt);
+      if (this.skipButton) this.skipButton.hidden = !['door', 'cornered', 'rescue'].includes(phase);
+      if (this.danceButton) this.danceButton.hidden = !roof;
+    }
     const background = roof ? 'khadok.kitchen.roof' : 'khadok.kitchen.back';
     if (this.back.texture.key !== background || this.back.frame.name !== '__BASE')
       this.back.setTexture(background, '__BASE');
     // A prior door crop must never influence a replay's display scale.
     this.back.setDisplaySize(1280, 540);
     this.roofRest.paint(roof, time, reduced, this.danceMs > 0);
-    if (this.danceButton) this.danceButton.hidden = !roof;
     this.mother.setVisible(!roof && phase !== 'approach');
     const opening = phase === 'door' ? Phaser.Math.Easing.Sine.InOut(Math.min(1, c / 1600)) : 1;
     this.door

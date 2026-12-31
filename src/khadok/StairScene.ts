@@ -370,6 +370,7 @@ export class StairScene extends GameScene {
       },
     );
     this.ui.root.classList.add('khadok-lobby');
+    this.ui.setBackdrop(wall);
     this.bind();
     this.events.once('shutdown', installLobbyResolution(this));
     this.cameras.main.setBounds(0, 0, 2048, 2560);

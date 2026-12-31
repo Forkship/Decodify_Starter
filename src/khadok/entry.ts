@@ -14,6 +14,7 @@ import { readStreetCheckpoint, writeStreetCheckpoint, type StreetCheckpoint } fr
 import { marketCoverBackground } from './artAssets';
 import './khadok.css';
 import './definitive.css';
+import './mobile.css';
 import { settingsView } from './settingsView';
 import { StreetAudio } from './StreetAudio';
 import { chapterTwoPreview } from './developmentPreview';
@@ -175,6 +176,7 @@ export function mountKhadokEntry(title: Phaser.Scene): void {
 
   function show(section: 'home' | 'chapters' | 'settings' | 'credits', focus = true): void {
     khadokProgress.refresh();
+    const newSection = menu.dataset.section !== section;
     menu.dataset.section = section;
     const content = document.createElement('div');
     content.className = 'khadok-menu-content';
@@ -338,6 +340,7 @@ export function mountKhadokEntry(title: Phaser.Scene): void {
     content.prepend(heading, subtitle);
     content.append(actions, status);
     menu.replaceChildren(content);
+    if (newSection) menu.scrollTop = 0;
     if (focus)
       actions
         .querySelector<HTMLButtonElement>('button:not([disabled])')

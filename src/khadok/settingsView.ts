@@ -14,6 +14,18 @@ export function settingsView(
   // boundary on phones. Keep the semantic fieldsets inside a normal scroller.
   const root = document.createElement('div');
   root.className = 'khadok-settings';
+  // Settings are rebuilt on toggles and language changes. Keep the selected
+  // control under the same thumb instead of returning to the first slider.
+  const refresh = (languageChanged = false) => {
+    const index = [...root.querySelectorAll('button')].findIndex(b => b === document.activeElement);
+    const scroller = root.closest('.khadok-menu') ?? root;
+    const offset = scroller.scrollTop;
+    redraw(languageChanged);
+    const next = document.querySelector<HTMLElement>('.khadok-settings');
+    if (!next) return;
+    (next.closest('.khadok-menu') ?? next).scrollTop = offset;
+    if (index >= 0) next.querySelectorAll('button')[index]?.focus({ preventScroll: true });
+  };
   root.setAttribute('aria-label', t('settingsIntro'));
   const section = (title: string) => {
     const group = document.createElement('fieldset'),
@@ -57,13 +69,13 @@ export function settingsView(
   }
   toggle(sound, t('masterMute'), settings.muted, () => {
     settings.toggleMute();
-    redraw();
+    refresh();
   });
   const accessibility = section(t('accessibilitySettings')),
     prefs = chapterPreferences();
   toggle(accessibility, t('reduce'), settings.reducedFx, () => {
     settings.toggleReducedFx();
-    redraw();
+    refresh();
   });
   for (const [key, label] of [
     ['effects', 'visualEffects'],
@@ -72,7 +84,7 @@ export function settingsView(
   ] as const)
     toggle(accessibility, t(label), prefs[key], () => {
       setChapterPreference(key, !prefs[key]);
-      redraw();
+      refresh();
     });
   const help = document.createElement('p');
   help.textContent = t('essentialCaptions');
@@ -85,7 +97,7 @@ export function settingsView(
   lang.setAttribute('aria-label', t('language') + ': ' + lang.textContent);
   lang.onclick = () => {
     setLanguage(language === 'bn' ? 'en' : 'bn');
-    redraw(true);
+    refresh(true);
   };
   languages.append(lang);
   if (allowDifficulty) {
@@ -94,7 +106,7 @@ export function settingsView(
     difficulty.textContent = t('difficulty', { mode: t(getDifficulty()) });
     difficulty.onclick = () => {
       cycleDifficulty();
-      redraw();
+      refresh();
     };
     languages.append(difficulty);
     const choices = document.createElement('div');
@@ -108,7 +120,7 @@ export function settingsView(
       choice.setAttribute('aria-pressed', String(getDifficulty() === mode));
       choice.onclick = () => {
         setDifficulty(mode);
-        redraw();
+        refresh();
       };
       choices.append(choice);
     }

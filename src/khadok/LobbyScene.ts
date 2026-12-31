@@ -308,6 +308,7 @@ export class LobbyScene extends GameScene {
     );
     this.ui.setEchoAvailable(false);
     this.ui.root.classList.add('khadok-lobby');
+    this.ui.setBackdrop(chamber);
     this.ui.root.style.setProperty('--lobby-plate', `url(${chamber})`);
     this.ui.addPounce(() => this.pounce());
     this.ui.addSlidePunch(() => this.slide());

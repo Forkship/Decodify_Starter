@@ -59,6 +59,8 @@ export class StreetOverlay {
   private readonly beat = document.createElement('p');
   private readonly beatButton = button({ label: t('tap'), run: () => {} });
   private readonly held = new Map<number, TouchIntent[]>();
+  private readonly lifecycle = new AbortController();
+  private readonly touchScreen = matchMedia('(any-pointer: coarse)');
   private captionTime = 0;
   private priorityTime = 0;
   private ambientTarget?: string;
@@ -80,6 +82,7 @@ export class StreetOverlay {
       portrait.src = url;
     }
     this.root.style.setProperty('--khadok-street', 'url(' + marketElevation + ')');
+    this.setBackdrop(marketElevation);
     this.root.setAttribute('aria-label', chapterTitle);
     this.root.addEventListener('keydown', (event) => {
       if (
@@ -157,20 +160,70 @@ export class StreetOverlay {
     this.bossCue.className='khadok-boss-cue';this.bossCue.hidden=true;
     this.bossHud.append(this.bossLabel,this.bossProgress);this.hud.append(this.bossHud,this.bossCue);
     document.getElementById('game')?.append(this.root);
+    // A phone call, rotation or app switch can swallow the last pointerup.
+    // Never toggle a pause panel closed, or discard an open question.
+    const options = { signal: this.lifecycle.signal };
+    const release = () => {
+      this.clearMovement();
+      input.releaseAll();
+    };
+    const interrupt = () => {
+      release();
+      if (this.panel.hidden && this.root.isConnected && !document.querySelector('.khadok-handoff'))
+        actions.pause.run();
+    };
+    let portrait = innerHeight > innerWidth;
+    window.addEventListener('resize', () => {
+      const next = innerHeight > innerWidth;
+      if (next === portrait) return;
+      portrait = next;
+      if (!this.touchScreen.matches && !this.root.classList.contains('khadok-kitchen')) return;
+      if (this.root.dataset.quizRide === 'true') release();
+      else interrupt();
+    }, options);
+    window.addEventListener('blur', release, options);
+    // A reload also emits visibilitychange. Don't commit an in-flight parcel
+    // as delivered when the browser is discarding the document.
+    let leaving = false;
+    window.addEventListener('pagehide', event => { leaving = !event.persisted; }, options);
+    window.addEventListener('pageshow', () => { leaving = false; }, options);
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden && !leaving) interrupt();
+    }, options);
     this.updateLives(3);this.updateCampaignStats();
+  }
+
+  groupKitchenSkills(): void {
+    const dock = document.createElement('div');
+    dock.className = 'khadok-skill-dock';
+    for (const b of [this.abilityButton, this.slideButton, this.fireButton, this.vanishButton])
+      if (b) dock.append(b);
+    this.hud.querySelector('.khadok-hud-actions')?.append(dock);
+  }
+
+  setBackdrop(url: string) {
+    this.root.style.setProperty('--scene-art', 'url("' + url + '")');
+  }
+
+  private skillLabel(b: HTMLButtonElement, label: string, compact: string) {
+    const text = this.touchScreen.matches ? compact : label;
+    if (b.textContent !== text) b.textContent = text;
+    if (b.getAttribute('aria-label') !== label) b.setAttribute('aria-label', label);
   }
 
   updateCampaignStats():void{
     if(this.scentButton)this.scentButton.hidden=!khadokProgress.scentSense;
     const fish=t(this.root.dataset.bossActive==='true'?'fishReserve':'earnedFish',{count:khadokProgress.snapshot.bestFish}),mode=t('difficulty',{mode:t(getDifficulty())});
     if(this.earnedFish.textContent!==fish)this.earnedFish.textContent=fish;
-    this.earnedFish.hidden=this.localFish || !khadokProgress.echoMeow;
+    const hidden = this.localFish || !khadokProgress.echoMeow;
+    if (this.earnedFish.hidden !== hidden) this.earnedFish.hidden = hidden;
     if(this.mode.textContent!==mode)this.mode.textContent=mode;
   }
   addScent(run:()=>void):void{this.scentButton=button({label:t('liftSenseAction'),run});this.scentButton.hidden=!khadokProgress.scentSense;this.hud.querySelector('.khadok-hud-actions')?.append(this.scentButton);}
   addFishFire(run:()=>void):void {
     this.fireAction=run;
-    this.fireButton=button({label:t('fishFire'),run});
+    this.fireButton=button({label:t('fishFire'),run:()=>{}});
+    this.fireButton.onclick = event => { if (!event.detail) run(); };
     this.fireButton.className='khadok-fish-fire';this.fireButton.hidden=true;
     this.fireButton.addEventListener('pointerdown',event=>{
       event.preventDefault();this.fireHeld=true;
@@ -182,10 +235,13 @@ export class StreetOverlay {
   }
   updateFishFire(active:boolean,cooldown:number):void {
     if(!this.fireButton)return;
-    this.fireButton.hidden=!active;this.fireButton.disabled=cooldown>0&&!this.fireHeld;
+    if (this.fireButton.hidden === active) this.fireButton.hidden = !active;
     if(!active)this.fireHeld=false;
+    if (!active) return;
+    const disabled = cooldown > 0 && !this.fireHeld;
+    if (this.fireButton.disabled !== disabled) this.fireButton.disabled = disabled;
     const label=t(cooldown>0?'fishReturning':'fishFire');
-    if(this.fireButton.textContent!==label)this.fireButton.textContent=label;
+    this.skillLabel(this.fireButton, label, t('touchFish'));
   }
   addSlidePunch(run:()=>void):void{
     this.slideButton=button({label:t('slideAction'),run:()=>{}});this.slideButton.className='khadok-slide-action';this.slideButton.hidden=true;
@@ -197,12 +253,16 @@ export class StreetOverlay {
   }
   updateSlidePunch(unlocked:boolean,cooldown:number):void{
     if(!this.slideButton||!this.slideProgress)return;
-    this.slideButton.hidden=this.slideProgress.hidden=!unlocked;this.slideButton.disabled=cooldown>0;
-    const label=t(cooldown>0?'slideWait':'slideAction');if(this.slideButton.textContent!==label)this.slideButton.textContent=label;this.slideProgress.value=1200-cooldown;
+    if (this.slideButton.hidden === unlocked) this.slideButton.hidden=this.slideProgress.hidden=!unlocked;
+    if (!unlocked) return;
+    if (this.slideButton.disabled !== (cooldown > 0)) this.slideButton.disabled = cooldown > 0;
+    this.skillLabel(this.slideButton,t(cooldown>0?'slideWait':'slideAction'),t('touchPunch'));
+    if (this.slideProgress.value !== 1200-cooldown) this.slideProgress.value=1200-cooldown;
   }
   updateBoss(hp:number|undefined,cue=''):void{
     const active=String(hp!==undefined);if(this.root.dataset.bossActive!==active)this.root.dataset.bossActive=active;
-    this.bossHud.hidden=this.bossCue.hidden=hp===undefined;if(hp===undefined)return;
+    if (this.bossHud.hidden !== (hp===undefined)) this.bossHud.hidden=this.bossCue.hidden=hp===undefined;
+    if(hp===undefined)return;
     const label=t('shaonHealth',{count:hp,total:6});if(this.bossLabel.textContent!==label)this.bossLabel.textContent=label;
     if(this.bossProgress.value!==hp)this.bossProgress.value=hp;
     if(this.bossProgress.getAttribute('aria-label')!==label)this.bossProgress.setAttribute('aria-label',label);
@@ -280,7 +340,7 @@ export class StreetOverlay {
   }
 
   setEchoAvailable(available: boolean): void {
-    this.echoButton.hidden = !available;
+    if (this.echoButton.hidden === available) this.echoButton.hidden = !available;
   }
 
   addPounce(run: () => void): void {
@@ -297,17 +357,30 @@ export class StreetOverlay {
 
   updatePounce(available: boolean, cooldown: number,readyLabel?:string): void {
     if (!this.abilityButton || !this.abilityProgress) return;
-    this.abilityButton.hidden = this.abilityProgress.hidden = !available;
-    this.abilityButton.disabled = cooldown > 0;
+    if (this.abilityButton.hidden === available) this.abilityButton.hidden = this.abilityProgress.hidden = !available;
+    if (!available) return;
+    if (this.abilityButton.disabled !== (cooldown > 0)) this.abilityButton.disabled = cooldown > 0;
     const text = cooldown>0?t('pounceWait'):(readyLabel??t('pounceAction'));
-    if (this.abilityButton.textContent !== text) this.abilityButton.textContent = text;
-    this.abilityProgress.value = 950 - cooldown;
+    this.skillLabel(this.abilityButton,text,readyLabel ? t('touchSprint') : text);
+    if (this.abilityProgress.value !== 950 - cooldown) this.abilityProgress.value = 950 - cooldown;
   }
   addVanish(run:()=>void){this.vanishButton=button({label:t('vanishAction'),run});this.vanishButton.className='khadok-vanish-action';this.vanishButton.hidden=true;this.hud.querySelector('.khadok-hud-actions')?.append(this.vanishButton);}
-  updateVanish(unlocked:boolean,cooldown:number,active:boolean){if(!this.vanishButton)return;this.vanishButton.hidden=!unlocked;this.vanishButton.disabled=cooldown>0&&!active;const label=active?t('vanishActive'):cooldown>0?t('vanishCountdown',{seconds:Math.ceil(cooldown/1000)}):t('vanishAction');if(this.vanishButton.textContent!==label)this.vanishButton.textContent=label;if(this.vanishButton.getAttribute('aria-pressed')!==String(active))this.vanishButton.setAttribute('aria-pressed',String(active));}
+  updateVanish(unlocked:boolean,cooldown:number,active:boolean) {
+    const b = this.vanishButton;
+    if (!b) return;
+    if (b.hidden === unlocked) b.hidden = !unlocked;
+    if (!unlocked) return;
+    const waiting = cooldown > 0 && !active;
+    if (b.disabled !== waiting) b.disabled = waiting;
+    const label = active ? t('vanishActive') : waiting
+      ? t('vanishCountdown',{seconds:Math.ceil(cooldown/1000)}) : t('vanishAction');
+    this.skillLabel(b,label,waiting ? label : t('touchVanish'));
+    if (b.getAttribute('aria-pressed') !== String(active)) b.setAttribute('aria-pressed',String(active));
+  }
   updateLadyDon(hp:number|undefined,cue=''){
     if(hp===undefined){if(this.root.dataset.bossActive==='true')this.updateBoss(undefined);return;}
-    if(this.root.dataset.bossActive!=='true')this.root.dataset.bossActive='true';this.bossHud.hidden=this.bossCue.hidden=false;
+    if(this.root.dataset.bossActive!=='true')this.root.dataset.bossActive='true';
+    if(this.bossHud.hidden)this.bossHud.hidden=this.bossCue.hidden=false;
     if(this.bossProgress.max!==12)this.bossProgress.max=12;if(this.bossProgress.value!==hp)this.bossProgress.value=hp;const label=t('ladyHealth',{count:hp,total:12});if(this.bossLabel.textContent!==label){this.bossLabel.textContent=label;this.bossProgress.setAttribute('aria-label',label);}if(this.bossCue.textContent!==cue)this.bossCue.textContent=cue;
   }
 
@@ -316,7 +389,7 @@ export class StreetOverlay {
   }
 
   updateObjective(text: string): void {
-    this.objective.textContent = text;
+    if (this.objective.textContent !== text) this.objective.textContent = text;
   }
 
   updateFish(count: number, total: number): void {
@@ -325,7 +398,7 @@ export class StreetOverlay {
   }
 
   updateCollectibles(label: string): void {
-    this.fish.textContent = label;
+    if (this.fish.textContent !== label) this.fish.textContent = label;
   }
 
   updateLives(remaining: number, total = 3): void {
@@ -511,7 +584,7 @@ export class StreetOverlay {
     this.panel.toggleAttribute('data-rhythm', Boolean(options?.beat));
     this.panel.replaceChildren(card);
     this.panel.hidden = false;
-    card.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus();
+    card.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus({preventScroll:true});
     // Keep modal keyboard focus in the active card, including reverse Tab.
     this.panel.onkeydown = (event) => {
       if (event.key !== 'Tab') return;
@@ -618,6 +691,7 @@ export class StreetOverlay {
   }
 
   destroy(): void {
+    this.lifecycle.abort();
     this.clearMovement();
     this.root.remove();
   }

@@ -18,7 +18,7 @@ import { StreetAudio } from './StreetAudio';
 import { campaignMusic } from './CampaignMusic';
 import { settingsView } from './settingsView';
 import { chapterPreferences } from './preferences';
-import { t } from './localization';
+import { language, t } from './localization';
 import { chasePoint, chasePair } from './runnerCamera';
 import { RunnerCinema } from './RunnerCinema';
 import { RunnerStreet } from './RunnerStreet';
@@ -117,8 +117,25 @@ export class RunnerScene extends Phaser.Scene {
   private film?: BeachWalk;
   private cheered = false;
   private endingStarted = false;
+  private readonly directions = new Map<number | string, number>();
   private held = 0;
+  private swipe?: { x: number; y: number; id: number };
+  private readonly touchScreen = matchMedia('(any-pointer: coarse)');
+  private direction(source: number | string, value: number) {
+    if (value) this.directions.set(source, value);
+    else this.directions.delete(source);
+    this.held = [...this.directions.values()].at(-1) ?? 0;
+  }
+  private clearGestures() {
+    this.directions.clear();
+    this.held = 0;
+    this.swipe = undefined;
+  }
+  private controlLabel(label: string) {
+    return this.touchScreen.matches ? label.split(' · ')[0] : label;
+  }
   private orientation = false;
+  private viewport = '';
   constructor() {
     super(RUNNER_SCENE);
   }
@@ -193,7 +210,7 @@ export class RunnerScene extends Phaser.Scene {
     this.cheered = false;
     this.arrivalPlayed = false;
     this.endingStarted = false;
-    this.held = 0;
+    this.clearGestures();
     this.accumulator = this.savedMs = 0;
     this.lastOutcomeId = this.fishFxMs = 0;
     this.abilityFx = { name: '', remaining: 0 };
@@ -237,12 +254,17 @@ export class RunnerScene extends Phaser.Scene {
     this.street = new RunnerStreet(this);
     this.cinema = new RunnerCinema(this);
     this.buildUI();
+    this.viewport = '';
     this.resize();
+    let resizeFrame = 0;
     const resize = () => {
       const next = innerHeight > innerWidth;
       if (next !== this.orientation && !this.modal) this.pause();
       this.orientation = next;
-      this.resize();
+      if (!resizeFrame) resizeFrame = requestAnimationFrame(() => {
+        resizeFrame = 0;
+        this.resize();
+      });
     };
     this.orientation = innerHeight > innerWidth;
     window.addEventListener('resize', resize);
@@ -253,29 +275,34 @@ export class RunnerScene extends Phaser.Scene {
     const key = (e: KeyboardEvent) => this.key(e);
     window.addEventListener('keydown', key);
     const release = (e: KeyboardEvent) => {
-      if (['KeyA', 'KeyD', 'ArrowLeft', 'ArrowRight'].includes(e.code)) this.held = 0;
+      if (this.directions.has(e.code)) this.direction(e.code, 0);
     };
     window.addEventListener('keyup', release);
-    let pointer: { x: number; y: number; id: number } | undefined;
     const down = (e: PointerEvent) => {
+      if (this.modal || this.swipe || this.model.state.stage !== 'chase' || this.model.state.takeoff) return;
       if (!(e.target as HTMLElement).closest('button,input,.runner-dialog'))
-        pointer = { x: e.clientX, y: e.clientY, id: e.pointerId };
+        this.swipe = { x: e.clientX, y: e.clientY, id: e.pointerId };
     };
-    const up = (e: PointerEvent) => {
+    // Act at the threshold, without waiting for the thumb to leave the glass.
+    const steer = (e: PointerEvent) => {
+      const pointer = this.swipe;
       if (!pointer || pointer.id !== e.pointerId) return;
       const dx = e.clientX - pointer.x,
         dy = e.clientY - pointer.y;
-      pointer = undefined;
-      if (Math.max(Math.abs(dx), Math.abs(dy)) < 28) return;
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return;
+      this.swipe = undefined;
       if (Math.abs(dx) > Math.abs(dy)) this.act(dx < 0 ? 'left' : 'right');
       else this.act(dy < 0 ? 'jump' : 'duck');
     };
-    const cancel = () => {
-      pointer = undefined;
-      this.held = 0;
+    const cancel = (e: PointerEvent) => {
+      if (this.swipe?.id === e.pointerId) this.swipe = undefined;
+      if (this.directions.has(e.pointerId)) this.direction(e.pointerId, 0);
     };
-    window.addEventListener('blur', cancel);
+    const up = (e: PointerEvent) => { steer(e); cancel(e); };
+    const blur = () => this.clearGestures();
+    window.addEventListener('blur', blur);
     window.addEventListener('pointerdown', down);
+    window.addEventListener('pointermove', steer);
     window.addEventListener('pointerup', up);
     window.addEventListener('pointercancel', cancel);
     this.events.once('shutdown', () => {
@@ -284,13 +311,15 @@ export class RunnerScene extends Phaser.Scene {
       this.music.destroy();
       input.releaseAll();
       window.removeEventListener('resize', resize);
+      cancelAnimationFrame(resizeFrame);
       window.removeEventListener('keydown', key);
       window.removeEventListener('keyup', release);
       document.removeEventListener('visibilitychange', hidden);
       window.removeEventListener('pointerdown', down);
+      window.removeEventListener('pointermove', steer);
       window.removeEventListener('pointerup', up);
       window.removeEventListener('pointercancel', cancel);
-      window.removeEventListener('blur', cancel);
+      window.removeEventListener('blur', blur);
       this.scale.setGameSize(this.priorSize.width, this.priorSize.height);
     });
     if (this.failedAssets) {
@@ -352,6 +381,8 @@ export class RunnerScene extends Phaser.Scene {
       ),
       w = Math.max(1, Math.round(innerWidth * ratio)),
       h = Math.max(1, Math.round(innerHeight * ratio));
+    if (this.viewport === w + 'x' + h) return;
+    this.viewport = w + 'x' + h;
     this.prepareHarbour(w, h);
     this.scale.setGameSize(w, h);
     this.cameras.main
@@ -370,6 +401,7 @@ export class RunnerScene extends Phaser.Scene {
   private buildUI() {
     this.root = document.createElement('main');
     this.root.className = 'khadok-runner';
+    this.root.lang = language;
     this.root.setAttribute('aria-label', t('partTwoTitle'));
     const hud = document.createElement('header');
     hud.className = 'runner-hud';
@@ -412,21 +444,21 @@ export class RunnerScene extends Phaser.Scene {
       ['vanish', 'vanishAction'],
       ['duo', 'runnerDuo'],
     ] as const) {
-      const b = this.button(t(shortLabels[a]), () => {});
+      const b = this.button(this.controlLabel(t(shortLabels[a])), () => {});
       b.setAttribute('aria-label', t(label));
       b.title = t(label);
       b.dataset.action = a;
       b.onpointerdown = (e) => {
         e.preventDefault();
         if (this.model.state.stage === 'finale' && (a === 'left' || a === 'right')) {
-          this.held = a === 'left' ? -1 : 1;
+          this.direction(e.pointerId, a === 'left' ? -1 : 1);
           b.setPointerCapture(e.pointerId);
         }
         this.act(a);
       };
       if (a === 'left' || a === 'right')
-        b.onlostpointercapture = () => {
-          this.held = 0;
+        b.onlostpointercapture = (e) => {
+          this.direction(e.pointerId, 0);
         };
       b.onclick = (e) => {
         if (e.detail === 0) this.act(a);
@@ -493,7 +525,7 @@ export class RunnerScene extends Phaser.Scene {
       return;
     }
     if (this.model.state.stage === 'finale' && ['left', 'right'].includes(map[e.code]))
-      this.held = map[e.code] === 'left' ? -1 : 1;
+      this.direction(e.code, map[e.code] === 'left' ? -1 : 1);
     if (map[e.code]) {
       e.preventDefault();
       this.act(map[e.code]);
@@ -722,6 +754,7 @@ export class RunnerScene extends Phaser.Scene {
   private stageChanged() {
     const s = this.model.state;
     if (s.stage === this.lastStage) return;
+    this.clearGestures();
     this.lastStage = s.stage;
     if (s.stage === 'finale') campaignMusic.seek('boss', 0);
     this.banterMs = 12000;
@@ -1656,7 +1689,7 @@ export class RunnerScene extends Phaser.Scene {
       if (b.hidden === visible) b.hidden = !visible;
       if (!visible) continue;
       const label = t(keys[a]);
-      this.setText(b, label);
+      this.setText(b, this.controlLabel(label));
       if (b.title !== label) b.title = label;
       if (b.getAttribute('aria-label') !== label) b.setAttribute('aria-label', label);
       const cd =
@@ -1808,8 +1841,9 @@ export class RunnerScene extends Phaser.Scene {
               : 'arenaArrivalReply',
       ),
     );
-    this.caption.hidden = !chapterPreferences().captions;
-    for (const button of this.actions.values()) button.hidden = true;
+    const hide = !chapterPreferences().captions;
+    if (this.caption.hidden !== hide) this.caption.hidden = hide;
+    for (const button of this.actions.values()) if (!button.hidden) button.hidden = true;
     const bar = h * (h > w ? 0.035 : 0.045);
     ink
       .fillStyle(0x091a15, 0.95)
@@ -1828,6 +1862,7 @@ export class RunnerScene extends Phaser.Scene {
     actions: { label: string; run: () => void }[],
     content?: HTMLElement,
   ) {
+    this.clearGestures();
     this.root.querySelector('.runner-dialog')?.remove();
     const overlay = document.createElement('section');
     overlay.className = 'runner-dialog';
@@ -1884,7 +1919,37 @@ export class RunnerScene extends Phaser.Scene {
         nodes[(i + (e.shiftKey ? -1 : 1) + nodes.length) % nodes.length]?.focus();
       }
     };
-    nav.querySelector('button')?.focus();
+    nav.querySelector('button')?.focus({ preventScroll: true });
+    card.scrollTop = 0;
+    if (content) content.scrollTop = 0;
+    // Touch browsers may suppress click while a nearby scroller is settling.
+    // Footer actions stay outside that scroller and activate once on release.
+    for (const b of nav.querySelectorAll('button')) {
+      let start: {id:number;x:number;y:number}|undefined;
+      const activate = b.onclick;
+      b.onpointerdown = e => {
+        if (e.pointerType !== 'touch') return;
+        start = {id:e.pointerId,x:e.clientX,y:e.clientY};
+        b.setPointerCapture(e.pointerId);
+      };
+      b.onpointerup = e => {
+        if (!start || start.id !== e.pointerId) return;
+        const moved = Math.hypot(e.clientX-start.x,e.clientY-start.y);
+        start = undefined;
+        if (moved < 15) {
+          e.preventDefault();
+          const swallow = (click: MouseEvent) => {
+            if (click.detail) { click.preventDefault(); click.stopImmediatePropagation(); }
+            window.removeEventListener('click', swallow, true);
+          };
+          window.addEventListener('click', swallow, true);
+          setTimeout(() => window.removeEventListener('click', swallow, true), 500);
+          activate?.call(b,e as unknown as PointerEvent);
+        }
+      };
+      b.onpointercancel = () => { start = undefined; };
+      b.onclick = e => { if (!e.detail || e.pointerType !== 'touch') activate?.call(b,e); };
+    }
   }
   private restartRun() {
     this.model = new RunnerModel(freshRunner(), {
@@ -1945,6 +2010,7 @@ export class RunnerScene extends Phaser.Scene {
     );
   }
   private refreshLabels() {
+    this.root.lang = language;
     const labels = {
       left: 'runnerLeft',
       right: 'runnerRight',
@@ -1957,7 +2023,7 @@ export class RunnerScene extends Phaser.Scene {
       duo: 'runnerDuo',
     } as const;
     for (const [action, button] of this.actions) {
-      this.setText(button, t(shortLabels[action]));
+      this.setText(button, this.controlLabel(t(shortLabels[action])));
       button.setAttribute('aria-label', t(labels[action]));
       button.title = t(labels[action]);
     }

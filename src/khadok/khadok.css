@@ -107,7 +107,7 @@ body:has(.khadok-interface) { touch-action: auto; }
 .khadok-beat[data-ready="true"] { background: #315d4f; color: #fffae7; border-color: #a2d0ad; }
 .khadok-panel .khadok-actions { margin-top: .7rem; }
 .khadok-touch { display: none; }
-@media (pointer: coarse) {
+@media (any-pointer: coarse) {
   .khadok-touch {
     position: absolute;
     inset: auto .85rem max(.8rem, env(safe-area-inset-bottom));
