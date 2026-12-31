@@ -15,3 +15,12 @@ test-results/
 playwright-report/
 blob-report/
 coverage/
+
+/.khadok-references/
+
+# Preserve local review evidence and source masters without publishing them.
+/docs/khadok/*-qa/
+/docs/khadok/asset-sources/*.png
+/docs/khadok/*contact*.png
+/docs/khadok/chapter-01-*.png
+/Test-Path

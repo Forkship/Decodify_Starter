@@ -1,0 +1,36 @@
+import {chromium,devices} from '@playwright/test';
+import fs from 'node:fs/promises';
+import assert from 'node:assert/strict';
+const base=new URL(process.argv[2]??'http://localhost:4318');assert(['localhost','127.0.0.1'].includes(base.hostname));
+const dir='docs/khadok/chapter-one-refinement-qa';await fs.mkdir(dir,{recursive:true});
+const bn=JSON.parse(await fs.readFile('src/khadok/locales/bn.json','utf8')),browser=await chromium.launch(),results=[];
+const ready=page=>page.waitForFunction(()=>Boolean(window.__DECODIFY__?.scene.getScene('Khadok')?.player?.body.blocked.down));
+async function shot(page,name){await page.evaluate(()=>document.fonts.ready);await page.waitForTimeout(230);await page.screenshot({path:`${dir}/${name}.png`});results.push({name,...await page.evaluate(()=>({overflow:document.documentElement.scrollWidth-innerWidth,buttons:[...document.querySelectorAll('button')].filter(b=>b.checkVisibility()&&!b.closest('[hidden]')).filter(b=>b.getBoundingClientRect().height<43.5).map(b=>b.textContent)}))});console.log(name);}
+async function waypoint(page,x){await page.evaluate(x=>{const s=window.__DECODIFY__.scene.getScene('Khadok');s.player.body.reset(x,432);s.cameras.main.centerOn(x,270);},x);await page.waitForTimeout(350);}
+async function tap(page){const before=await page.evaluate(()=>{const s=window.__DECODIFY__.scene.getScene('Khadok');return `${s.lesson.practice}/${s.rhythm.round}/${s.rhythm.hits}`;});await page.waitForFunction(()=>window.__DECODIFY__.scene.getScene('Khadok').lesson.accepting);await page.keyboard.press('e');await page.waitForFunction(before=>{const s=window.__DECODIFY__.scene.getScene('Khadok');return `${s.lesson.practice}/${s.rhythm.round}/${s.rhythm.hits}`!==before;},before);await page.waitForTimeout(70);}
+try{
+ for(const [name,opts] of [['desktop',{viewport:{width:1440,height:900}}],['mobile',{...devices['Pixel 7'],reducedMotion:'reduce'}]]){
+  const context=await browser.newContext({...opts,recordVideo:{dir:`${dir}/motion`,size:name==='desktop'?{width:1440,height:900}:{width:412,height:839}}});
+  const page=await context.newPage(),errors=[];page.setDefaultTimeout(15000);page.on('pageerror',e=>errors.push(e.message));
+  await page.goto(new URL('/?renderer=canvas',base).href);await page.getByRole('button',{name:bn.newGame,exact:true}).waitFor();await shot(page,`${name}-menu`);
+  await page.getByRole('button',{name:bn.credits,exact:true}).click();await shot(page,`${name}-credits`);await page.getByRole('button',{name:bn.back,exact:true}).click();
+  await page.getByRole('button',{name:bn.newGame,exact:true}).click();await page.getByRole('button',{name:bn.skip,exact:true}).click();await ready(page);
+  await shot(page,`${name}-mimo`);await page.keyboard.down('ArrowRight');await page.waitForTimeout(420);await page.keyboard.down('Space');await page.waitForTimeout(180);await shot(page,`${name}-jump`);await page.keyboard.up('Space');await page.keyboard.up('ArrowRight');
+  await page.keyboard.press('p');await shot(page,`${name}-pause`);await page.getByRole('button',{name:bn.pauseSettings,exact:true}).click();await shot(page,`${name}-settings`);await page.getByRole('button',{name:bn.settingsBack}).click();await page.getByRole('button',{name:bn.resume,exact:true}).click();
+  if(name==='desktop')for(const x of [1400,3100,3600,4500,5100]){await waypoint(page,x);await shot(page,`route-${x}`);}
+  await waypoint(page,690);await page.waitForTimeout(1800);await shot(page,`${name}-dialogue`);await waypoint(page,850);await shot(page,`${name}-dismissed`);
+  await waypoint(page,2650);await shot(page,`${name}-saiful`);await page.keyboard.press('e');await shot(page,`${name}-portrait`);await page.getByRole('button',{name:bn.nextLine}).click();await page.getByRole('button',{name:bn.tryRhythm}).click();
+  await page.getByRole('button',{name:bn.untimed}).click();await page.getByRole('button',{name:bn.rhythmStartDemo}).click();await shot(page,`${name}-demonstration`);await tap(page);await page.waitForFunction(()=>{const s=window.__DECODIFY__.scene.getScene('Khadok');return s.lesson.accepting;});await shot(page,`${name}-rhythm-input`);
+  for(let i=0;i<12;i++)await tap(page);await shot(page,`${name}-rhythm-win`);
+  results.push({name,errors});assert.equal(errors.length,0);
+  if(name==='desktop'){
+   const metadata=await page.evaluate(()=>{const g=window.__DECODIFY__,s=g.scene.getScene('Khadok');return {dpr:devicePixelRatio,canvas:[g.canvas.width,g.canvas.height],css:[g.canvas.clientWidth,g.canvas.clientHeight],cssSampling:getComputedStyle(g.canvas).imageRendering,pixelArt:g.config.pixelArt,antialias:g.config.antialias,roundPixels:g.config.roundPixels,smoothing:g.renderer.currentContext?.imageSmoothingEnabled,cameraZoom:s.cameras.main.zoom,cat:{frame:[s.cat.frame.width,s.cat.frame.height],scale:s.cat.scaleX,alpha:s.cat.alpha,filter:s.cat.frame.source.scaleMode},saiful:{frame:[s.shopkeeper.frame.width,s.shopkeeper.frame.height],scale:s.shopkeeper.scaleX,alpha:s.shopkeeper.alpha,filter:s.shopkeeper.frame.source.scaleMode}};});await fs.writeFile(`${dir}/renderer-audit.json`,JSON.stringify(metadata,null,2)+'\n');
+  }
+  await context.close();await fs.copyFile(await page.video().path(),`${dir}/motion/${name}.webm`);
+ }
+ const landscape=await browser.newContext({...devices['Pixel 7'],viewport:{width:839,height:412},reducedMotion:'reduce'});const lp=await landscape.newPage();await lp.goto(new URL('/?renderer=canvas',base).href);await lp.getByRole('button',{name:bn.newGame,exact:true}).click();await lp.getByRole('button',{name:bn.skip,exact:true}).click();await ready(lp);await shot(lp,'landscape-gameplay');await lp.getByRole('button',{name:bn.pause,exact:true}).click();await shot(lp,'landscape-pause');await lp.getByRole('button',{name:bn.pauseSettings,exact:true}).click();await shot(lp,'landscape-settings');assert(await lp.getByRole('button',{name:bn.settingsBack}).isVisible());await lp.locator('.khadok-card > .khadok-settings').evaluate(el=>{const footer=el.nextElementSibling; if(el.getBoundingClientRect().bottom>footer.getBoundingClientRect().top+.5)throw Error('Settings scroll boundary overlaps footer');});await landscape.close();
+ const completion=await browser.newContext({viewport:{width:1440,height:900}});await completion.addInitScript(()=>localStorage.setItem('khadok.street-checkpoint.v1',JSON.stringify({tile:{x:139,y:13},fish:[0,1,2,3,4],helpedLocalCat:true,solvedRhythm:true,gateOpened:true,bells:3,mastered:true})));
+ const page=await completion.newPage();await page.goto(new URL('/?renderer=canvas',base).href);await page.getByRole('button',{name:bn.resumeGame,exact:true}).click();await ready(page);await waypoint(page,5290);await page.keyboard.down('ArrowRight');await page.getByRole('button',{name:bn.nextChapterAction,exact:true}).waitFor();await page.keyboard.up('ArrowRight');await shot(page,'chapter-complete');
+ await page.getByRole('button',{name:bn.nextChapterAction,exact:true}).click();await page.getByRole('button',{name:bn.lobbyStart}).waitFor();await shot(page,'chapter-two-transition');await completion.close();
+ await fs.writeFile(`${dir}/inspection.json`,JSON.stringify(results,null,2)+'\n');assert(results.filter(s=>s.overflow!==undefined).every(s=>s.overflow===0&&s.buttons.length===0));console.log(JSON.stringify(results));
+}finally{await browser.close();}

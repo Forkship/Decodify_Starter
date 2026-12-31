@@ -1,0 +1,50 @@
+# Chapter 2 homely play and arrival boundary review
+
+This pass responds to the owner’s held-left escape through the arrival portal, unclear keeper challenge, revised Mota Iftee photo and request for less mechanical dialogue. All work remains local on feature/khadok; Chapter 3 has not started. The full pre-pass working tree, including untracked source and assets, is preserved at `F:/Khadok-Recovery/chapter2-homely-20261229/before.tar`.
+
+## Arrival and progression
+
+The lobby already requested Arcade world-bound collision, but a world edge is not the visible portal threshold. The decorative arrival portal was not a solid surface. Physical static colliders now seal the arrival side and far edge, independent of camera/world-bound flags. The return face has a closed-leaf seam/bar and localized sign. Native held-left/jump testing reached the new wall at body.left=68, center.x=76, and stopped there. It cannot trigger Chapter 1, and old checkpoint positions inside its left edge move safely to x90. The original Chapter 1 handoff, save schema and movement tuning remain intact.
+
+The mounted bell now accepts the normal E/touch interaction as well as Q. It retains the keeper prerequisite. A carried parcel replaces the generic objective with its destination symbol; the third delivery explicitly directs Mimo to Iftee’s desk. Existing correct parcel work, inspection stamps, reward/Pounce, cooldown and practice remain checkpointed. A test follows the real route through the keeper board and bell, reloads a partly solved board, and verifies the open state on reload.
+
+## Clearer local game
+
+Darwan Mama’s two form questions are replaced by a small **এক্কাদোক্কা** chalk board. Six large numbered squares show the next pawprint in gold, with one short instruction and no clock. Choose the marked square, then return home; wrong input does not erase correct work. The two existing saved steps are reused so partial legacy checkpoints remain compatible. Escape, visible exit, pause/settings and touch/native keyboard button activation remain available. The board uses standard buttons with redundant number/shape/highlight cues.
+
+This is an intentionally small indoor adaptation, not a claim to reproduce a single authoritative folk-game ruleset. Research included [CAFOD’s Kutkut instructions](https://assets.ctfassets.net/vy3axnuecuwj/0c7bca5d013adb71d2964c56fecbfb6bc5aea0207831bfaa60b0a88e37c2eb43/333fe1d677ce6340641492c31a1f1c7c/Instructions_for_kutkut.pdf), which identifies the game as Bangladeshi hopscotch with regional variations, and [Financial Express’s childhood games review](https://thefinancialexpress.com.bd/culture/childhood-games-of-millennial-kids), covering kutkut, kanamachi, borof-pani and other local games. No third-party art, recordings, music or copied game code was fetched.
+
+Chapter 2 alternates a playful chalk board, free movement, bell/Echo interaction, household deliveries with upright-cup/stable-book choices and the final matching check. This pass shortens Bangla greetings/feedback into familiar household language. The existing Chapter 1 text remains preserved. Native editorial acceptance is still the owner’s review; automated tests cannot establish that dialogue feels natural to every player.
+
+Future cast direction: characters need distinct roles—helper, playful rival, pursuer, bystander—not universal task dispensers. Chase/tag encounters can borrow the readable safe-zone rhythm of local games, with visible intent and a gentle checkpoint reset. This is a creative standard only; no future chapter or pursuit AI has been implemented in this Chapter 2 repair pass.
+
+## Character refinement
+
+Mota Iftee’s new supplied photo guided three consistent derived poses: friendly, playful and pleased. Glasses, wavy hair, facial proportions and black-sweater/white-collar outfit are retained without body exaggeration. Badge, lanyard, bag, event text and backdrop were omitted. Darwan Mama’s approved identity/outfit and ledger poses were refined with smoother edges and clearer face/hands. Built-in image editing was authorized earlier in the conversation and used for these derivatives.
+
+New versioned runtime atlases are `ifti-homely-v2.webp` and `keeper-homely-v2.webp`, 960×640 with three 320×640 cells, plus three derived portraits each. They use the established atlas dimensions, character scale, floor anchors, warm tint and counter occlusion. Source PNGs stay in ignored asset-sources locally. Both generated sheets were verified to have genuine transparent alpha; runtime conversion resizes/crops without inventing detail. Original art files were not replaced. Public likeness/publication approval remains separate from local derived-art authorization.
+
+## Verification
+
+The updated full desktop Chapter 2 route reached completion using native controls, including three deliveries, all stamps, Pounce unlock and practice. Local screenshots and a gameplay recording are in `homely-qa`. The first mobile regression attempt still used a retired Bangla form label; the driver was updated to numbered squares while retaining real touch movement, saved state and reset assertions.
+
+New coverage holds left/jumps at the sealed entrance, checks Mimo remains in bounds and Chapter 2, restores a partial board after a checkpoint restart, uses E at the bell, and checks portrait/landscape touch targets. A separate model stress test runs **1,000 deterministic state trials** with wrong choices, partial restoration, parcel preparation and inspection. This is not 1,000 full browser playthroughs and is reported separately from regression counts.
+
+Installed Firefox **162.0.2** completed the full Bangla Chapter 2 route through native mouse/keyboard in an isolated profile: held-left arrival boundary, chalk board, E bell, all three parcels, all three stamps and the persistent Pounce/ending reward. Only the legitimate Chapter 1 prerequisite summary was supplied in that isolated context; no Chapter 2 puzzle state was injected. Zero browser errors were recorded. [Firefox results](homely-qa/firefox-lobby-bn.json) · [Bangla board](homely-qa/lobby-board.png) · [Iftee](homely-qa/lobby-iftee.png) · [completion](homely-qa/lobby-chapter-complete.png).
+
+The first Firefox route reached Iftee with only two deliveries after a narrowly missed shelf interaction. The final selection change expands lobby interaction reach from 56 to 72 (84 with assistance) and chooses the closest in-range object rather than the first list entry. The subsequent native route completed all deliveries/stamps successfully. Wrong-shelf protection and inventory checks remain in regression coverage; no puzzle work is auto-completed.
+
+The six-cell board was too tall at first in mobile landscape. Final scoped layout uses a 64px portrait, shorter headings and 44px cells there; all six now fit visibly without scrolling. Desktop/portrait retain 52px cells. All three final visual layouts report zero overflow/errors, six visible cells and body.left=68 at the entrance wall. [Visual metrics](homely-qa/final-visual.json) · [desktop](homely-qa/final-desktop-board.png) · [portrait](homely-qa/final-portrait-board.png) · [landscape](homely-qa/final-landscape-board.png).
+
+All **667** baseline files remain present, all **77** original art files remain unchanged, and eight new versioned character assets were added. [Preservation](homely-qa/preservation.json). Final regression/build results follow below. No commit, push, deployment, save deletion or Chapter 3 work is authorized.
+
+### Final technical results
+
+- Complete 81-case Canvas suite: **79/81 passed in 10.0 minutes**. The two failures were a retired generic-objective assertion (the carried Tea objective is now specific) and a new test that interacted without walking back to Mama after restoring the last grounded checkpoint. Corrected the assertions/driver while retaining save/progression checks.
+- Final focused run against the final application source: **14/14 passed in 2.8 minutes**, including both corrected cases, complete Chapter 2 delivery/inspection/Pounce completion, mobile Bangla board/reset, arrival wall under held input/jump, partial-board restoration, all challenge exit/pause/settings paths and renderer-size restoration. All **81 cases are verified across these runs**; this is not a claim that the first full run passed cleanly.
+- Final AUTO compatibility run: **5/5 passed in 54.9 seconds**, covering campaign entry plus earned/locked Pounce, cooldown/pause restoration, grille collision and mobile/reduced-motion/remapped input. Ordinary production output was rebuilt afterward and audited: 47 files, 5,177,582 bytes, zero raw-reference matches and no development preview/fixture markers. [Production audit](homely-qa/production-audit.json).
+- Production check passed: **137 unit tests**, including **1,000 deterministic state trials**; TypeScript; two maps with zero warnings; identity/secret checks and the ordinary production build. Existing experimental Node storage and large Phaser chunk warnings remain nonblocking.
+- Installed Firefox 162.0.2 completed the native Bangla chapter route without page errors. Desktop/portrait/landscape screenshots were inspected, including the compact final board. Recorded desktop, portal, portrait and landscape gameplay was sampled into local motion-review sheets. These measurements and tests are separate from owner artistic, listening and native-editorial acceptance.
+- The reused original audio graph was captured for 71.88 seconds: peak −17.09 dBFS, zero clipped samples and 75 walking footfall cues. No new soundtrack, third-party recording or voice imitation was added.
+
+[Desktop gameplay recording](homely-qa/motion/desktop.webm) · [motion review](homely-qa/desktop-motion-review.png) · [portal review](homely-qa/portal-motion-review.png) · [audio capture](homely-qa/actual-lobby-audio.webm). Intermediate media may predate the last nearest-target/landscape refinements; `final-visual.json`, final board captures, native Firefox results and the focused regression run identify final verification.

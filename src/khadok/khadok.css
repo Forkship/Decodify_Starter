@@ -1,0 +1,125 @@
+.khadok-entry,
+.khadok-interface button {
+  color: #fff8e9;
+  background: #3d2720;
+  border: 1px solid #d2a56d;
+  border-radius: .55rem;
+  padding: .55rem .8rem;
+  font: 600 .9rem system-ui, sans-serif;
+  cursor: pointer;
+  min-height: 44px;
+}
+.khadok-entry {
+  position: fixed;
+  z-index: 5;
+  right: max(.75rem, env(safe-area-inset-right));
+  top: max(.75rem, env(safe-area-inset-top));
+  max-width: calc(100vw - 1.5rem);
+}
+.khadok-entry:focus-visible,
+.khadok-interface :focus-visible {
+  outline: 3px solid #ffe394;
+  outline-offset: 3px;
+}
+.khadok-interface {
+  color: #fff8e9;
+  font-family: system-ui, sans-serif;
+  position: fixed;
+  z-index: 6;
+  inset: 0;
+  pointer-events: none;
+}
+.khadok-interface [hidden] { display: none; }
+.khadok-interface button { pointer-events: auto; }
+.khadok-hud {
+  position: absolute;
+  display: flex;
+  inset: max(.7rem, env(safe-area-inset-top)) .75rem auto;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: .55rem;
+}
+.khadok-hud > div:first-child,
+.khadok-caption {
+  background: #302119f5;
+  border: 1px solid #be976b;
+  border-radius: .6rem;
+  padding: .55rem .7rem;
+  max-width: 40ch;
+}
+.khadok-hud h1 { font: 700 clamp(1.1rem, 2.5vw, 1.5rem) Georgia, serif; }
+.khadok-hud h1, .khadok-hud p, .khadok-caption { margin: 0; }
+.khadok-hud p { margin-block: .22rem; font-size: .84rem; }
+.khadok-fish { color: #ffe29b; font-size: .81rem; }
+.khadok-hud-actions, .khadok-actions { display: flex; flex-wrap: wrap; gap: .4rem; }
+.khadok-hud-actions { justify-content: flex-end; }
+body:has(.khadok-interface) { touch-action: auto; }
+#game:has(.khadok-interface) { background: #252e2b; }
+/* The host flex container centers the canvas. Suppress Phaser's second offset
+   while this interface is mounted so portrait viewports remain balanced. */
+#game:has(.khadok-interface) canvas { margin: 0 !important; }
+
+.khadok-street-feedback {
+  position: absolute;
+  inset: auto 1rem max(1rem, env(safe-area-inset-bottom));
+  display: grid;
+  justify-items: center;
+  gap: .45rem;
+}
+.khadok-caption {
+  width: min(34rem, 100%);
+  box-sizing: border-box;
+  text-align: center;
+}
+.khadok-panel {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  box-sizing: border-box;
+  padding: .8rem;
+  background: #241a1472;
+  pointer-events: auto;
+}
+.khadok-card {
+  box-sizing: border-box;
+  max-height: calc(100dvh - 1.6rem);
+  width: min(34rem, calc(100vw - 1.6rem));
+  overflow: auto;
+  touch-action: pan-y;
+  background: #33241c;
+  border: 1px solid #cba270;
+  border-radius: 1rem;
+  padding: clamp(.8rem, 3vw, 1.5rem);
+  box-shadow: 0 1.4rem 4rem #20130c80;
+}
+.khadok-card h2 { color: #ffe0a4; font: 700 clamp(1.6rem, 5vw, 2.65rem) Georgia, serif; margin: 0; }
+.khadok-card p { margin-block: .6rem .85rem; line-height: 1.38; }
+.khadok-card label { display: flex; gap: .55rem; align-items: center; margin-bottom: .85rem; }
+.khadok-card input { accent-color: #f5c479; }
+.khadok-card .khadok-actions button:first-child,
+.khadok-card .khadok-beat[data-ready="true"] + button {
+  background: #ffc981;
+  color: #302119;
+  border-color: #ffc981;
+}
+.khadok-beat { padding: .55rem; border: 1px solid #b38662; border-radius: .4rem; }
+.khadok-beat[data-ready="true"] { background: #315d4f; color: #fffae7; border-color: #a2d0ad; }
+.khadok-panel .khadok-actions { margin-top: .7rem; }
+.khadok-touch { display: none; }
+@media (pointer: coarse) {
+  .khadok-touch {
+    position: absolute;
+    inset: auto .85rem max(.8rem, env(safe-area-inset-bottom));
+    display: flex;
+    gap: clamp(.25rem, 1.4vw, .5rem);
+  }
+  .khadok-touch button { min-width: clamp(44px, 12vw, 54px); min-height: 52px; touch-action: none; font-size: 1.3rem; }
+  .khadok-touch button:nth-child(3) { margin-left: auto; }
+  .khadok-street-feedback { bottom: calc(max(.8rem, env(safe-area-inset-bottom)) + 58px); }
+}
+@media (max-width: 560px) {
+  .khadok-hud { flex-direction: column; }
+  .khadok-hud-actions { justify-content: flex-start; }
+  .khadok-caption { font-size: .85rem; }
+}

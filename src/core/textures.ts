@@ -2,10 +2,10 @@ import Phaser from 'phaser';
 import { seededRandom } from '@/utils/math';
 
 /**
- * All art in the starter is **generated at runtime** with the canvas API.
+ * Reusable fallback textures are generated with the Canvas API.
  *
  * That is a deliberate choice:
- *  - no external asset downloads, no licensing questions
+ *  - no external asset downloads (starter provenance is in THIRD_PARTY_NOTICES)
  *  - every pixel is replaceable — see docs/ASSETS.md
  *  - participants can read exactly how a sprite is made
  *

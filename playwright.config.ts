@@ -11,15 +11,24 @@ export default defineConfig({
   testDir: 'tests/e2e',
   timeout: 45_000,
   fullyParallel: false,
+  // Real-time physics tests: parallel workers starve the game loop and skew timing.
+  workers: 1,
   use: {
     baseURL: 'http://localhost:4317',
     trace: 'retain-on-failure',
   },
   webServer: {
-    command: 'npm run build && npm run preview -- --port 4317 --strictPort',
+    command: 'npm run build -- --mode e2e && npm run preview -- --port 4317 --strictPort',
     url: 'http://localhost:4317',
     timeout: 180_000,
     reuseExistingServer: false,
   },
-  projects: [{ name: 'chromium', use: { browserName: 'chromium' } }],
+  projects: [{
+    name: 'chromium',
+    use: {
+      browserName: 'chromium',
+      // Optional supported renderer for hosts where Chromium falls back to software WebGL.
+      launchOptions: process.env.DECODIFY_E2E_CANVAS === '1' ? { args: ['--disable-webgl'] } : undefined,
+    },
+  }],
 });

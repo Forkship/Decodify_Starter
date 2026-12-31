@@ -1,0 +1,9 @@
+# Arena and lift art provenance
+
+Built-in image_gen editing/generation used existing owner-authorized references. No earlier asset was overwritten.
+
+Shaon master: exec-d51f5f07-7d84-4734-a6e1-5ac4e79c4af1.png in C:/Users/iftee/.codex/generated_images/01a2bb7f-40cb-7f52-9154-67f1679584ea/. Copied to ignored shaon-arena-master.png, exported as src/khadok/art/shaon-arena-v2.webp (1920x640; three 640x640 cells), retaining alpha. Prompt: preserve the approved Shaon atlas identity, glasses, short dark hair, olive hoodie, cream-red scarf, trousers and shoes; left-facing full-body isolated transparent poses, arm-back stone anticipation, extended leftward overhand release and exhausted one-knee K.O.; aligned feet, warm daylight, no text/background/blood/extra people. Source crops are based on alpha bounds, with a shared scale and foot baseline; the kneeling pose retains its naturally lower height.
+
+Lift master: exec-58d505ca-535e-4b35-98c9-c147fd14aca3.png in the same generated_images folder. Copied to ignored lift-foyer-master.png and exported as src/khadok/art/lift-foyer-v1.webp (1920x640). Prompt: wide original orthographic side-view game foyer, approved warm Bangladeshi lobby style, olive walls, green grill, palms, rich brown marble and reflective champagne-steel cab with brass handrail; open portal at center-right, level playable threshold at about 83% height; no people, writing, logos or real access controls. Existing lobby art establishes style; marble_elevator.jpg is material inspiration only, with no copied private layout. Animated game doors and the abstract gameplay are separate authored geometry.
+
+Runtime image handling only resizes/crops/encodes generated masters. Private original reference files and PNG masters remain ignored. User-supplied MP3 provenance and local-use scope are documented in ARENA_LIFT_REPORT_2026-12-29.md.

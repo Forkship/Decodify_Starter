@@ -1,126 +1,19 @@
-# Decodify: Decode December Online Preliminary Starter
+# Journey of Mimo Tuktuki Khadok
 
-Decodify is a 2D Phaser 3 + TypeScript platformer starter kit for the **Decode December: Online Preliminary Hackathon** (5 hours, top 50 teams qualify for the Onsite Final).
+A Bangla-first, local browser adventure about Mimo, a ginger cat in a Bangladeshi neighbourhood. Chapters 1 and 2 are playable; Chapter 3 awaits owner approval.
 
-Two levels, three lives, coins, stompable enemies, springs, moving platforms, NPCs with dialogue, a level validator, and a live physics tuning panel already work out of the box. Every feature is either JSON data or a small module you can extend.
+On Windows, run `npm.cmd run local` and open **http://localhost:5210/?renderer=canvas**. The launcher reuses an existing Khadok development server and refuses to switch ports on a conflict. Installed dependencies are already available; no reinstall is required for routine launch. `npm.cmd run dev` uses the same strict port. Production verification: `npm.cmd run check`. Browser regression: `DECODIFY_E2E_CANVAS=1 npm.cmd run test:e2e` (set the variable using your shell).
 
-## Prerequisites and quickstart
+The Chapter 1 ending portal saves the reward and enters Chapter 2 automatically. To recover a save from an older localhost port, use the save download/import controls in title settings. [Canonical runtime, portal and save-transfer instructions](docs/khadok/CHAPTER_02_LOCAL_PREVIEW.md).
 
-Install **Node 22.12+ LTS** before the hackathon starts (`node -v` to verify).
+Saiful’s shutter challenge now uses a guided Sound Trail: match the marked tin can, bell or bowl with touch/click or keys 1–3. There is no timer. Return to street or Escape restores walking; P opens pause. Existing partial challenge saves continue from their saved step. [Step-by-step route and verification](docs/khadok/SAIFUL_SOUND_TRAIL_REPORT.md).
 
-```bash
-npm install
-npm run dev
-```
+Chapter 2 now has recoverable challenge navigation, consistent cast/counter scale, world-anchored scenery, foreground occlusion and bounded raster density. Escape closes a challenge; P pauses and resumes it. The separate development menu button is removed. [Current production review](docs/khadok/CHAPTER_02_PRODUCTION_REVIEW.md) · [Publication permissions, Vercel configuration and proposed commit](docs/khadok/PUBLICATION_REVIEW_2026-12-29.md). Work remains local until owner approval.
 
-On Windows PowerShell, if `npm` fails with a script execution policy error, run `npm.cmd` (or use Command Prompt or Git Bash). Open the printed URL, press Enter twice, and play.
+Use arrows or A/D to move, Space to jump, E to interact, Q for Echo Meow after earning it, and Shift for Pounce after Chapter 2. Touch controls, untimed challenges, reduced effects and separate audio controls are available. Bangla is the default; English is optional.
 
-## Keep the name
+Development status and local review evidence: [progress](docs/khadok/PROGRESS.md). Private reference photographs remain excluded from source publication and production output. Derived artwork uses owner-authorized references; likeness approval for public release is a separate review.
 
-The game must remain named **Decodify** across the title screen, browser tab (`index.html`), this README heading, and `package.json`. Change the levels, hero, story, mechanics, art, and audio, but keep the name so judging compares every team against the same baseline.
+The retired starter campaign survives only as test fixtures exercising shared engine behavior. Production does not register its scenes, maps, guide endpoint or launch route. Historical starter documentation is [archived](docs/archive/starter/README.md).
 
-## Controls
-
-| Action | Keys |
-| :--- | :--- |
-| Move | `A` / `D` or Left / Right |
-| Jump | `Space`, `W`, `Z`, or Up |
-| Pause | `Esc` or `P` |
-| Restart level | `R` |
-| Unlock all levels (Level Select) | `U` |
-| Tuning panel | `~` (backtick) |
-| Erase saved progress | `R` twice on the title screen |
-
-Touch devices get on-screen controls automatically. The base game ships silent on purpose; adding sound and music is [Challenge 11](docs/CHALLENGES.md#challenge-11--give-it-a-voice).
-
-## Hackathon rules and judging
-
-- **Time and cutoff:** 5 hours. The top 50 teams qualify for the Onsite Final.
-- **AI coding assistants:** Cursor, Copilot, Claude, Codex, and similar tools are allowed. Test and understand every change you submit.
-- **Originality rule:** Copying tutorial examples from [docs/CHALLENGES.md](docs/CHALLENGES.md) (`Bouncer`, `Gem`, `npc.keeper`) unchanged only meets the minimum `R3`/`R4` baseline. High Creativity scores require original mechanics, enemies, level design, or visual identity.
-- **Deliverables:** Your GitHub repository (or project folder), a **2 to 5 minute demo or explanatory video** showing your changes and gameplay, and a short change summary in your README (plus offline AI proof if you implement the AI track; a live URL is optional).
-
-### Scoring rubric (100% Base + Up to 15% Bonus)
-
-| Criterion | Weight | What judges look for |
-| :--- | :---: | :--- |
-| Gameplay and Fun | 30% | Playable, readable, fair progression, enjoyable for a first-time player |
-| Technical Execution | 25% | Clean data-driven code, zero console errors, passes `npm run check` |
-| Creativity and Identity | 25% | Original mechanics, enemies, level ideas, art, or theme |
-| Craft and Polish | 20% | Controls, visual readability, juice, feedback, audio |
-| AI Integration (Optional Bonus) | Up to +15% | Runtime AI feature (dialogue, levels, cast) with graceful offline fallback |
-
-A strong non-AI game competes at full 100% weight. If you add AI, the game must still boot and finish with the AI gateway switched off.
-
-## What is in the box
-
-- **1-1 "First Steps"** and **1-2 "The Toolkit"**, plus `_template.json` for new levels.
-- **Procedural canvas art** in `src/core/textures.ts`, plus ready-to-load PNG examples in `public/assets/`.
-- **Live tuning panel** (`~`) to adjust gravity, jump height, and acceleration during play.
-- **Level validator** (`npm run validate`) checking ragged maps, unknown legend characters, spawns inside walls, and missing goals.
-- **Unit and E2E tests** via Vitest and Playwright (`tests/`).
-- **Optional AI seam** in `src/ai/client.ts` (`ask`, `askJson`, `askLines`, `25 s` timeout) wired through Vite's `/llm` dev proxy for FreeLLMAPI or any OpenAI-compatible `/v1` endpoint. Read [docs/AI.md](docs/AI.md) before using it.
-
-## Project map
-
-```text
-src/
-  main.ts                 Phaser config + scene list
-  types.ts                shared, Phaser-free data types
-  ai/client.ts            optional OpenAI-compatible client (unused by default)
-  config/                 game size, depth, physics tuning, themes
-  core/                   event bus, entity registry, procedural art, animations
-  content/                hero spec + custom entity registrations
-  data/legend.ts          map character -> tile kind rules
-  entities/               Player, Enemy, Walker, Coin, Npc, Goal, MovingPlatform
-  levels/                 worlds.ts + world1/*.json
-  scenes/                 Boot, Title, LevelSelect, Game, HUD, Pause, Result
-  systems/                input, save, run state, level builder
-  ui/                     Button, TuningPanel, TouchControls
-  utils/                  math, level validation
-public/
-  assets/                 custom character PNGs
-  audio/                  optional sound files (Challenge 11)
-scripts/
-  validate-levels.ts      level JSON validator
-  verify-submission.ts    one-command pre-submission check (npm run check)
-docs/                     CHALLENGES.md, CHARACTERS.md, AI.md, EXTENDING.md, LEVEL_FORMAT.md, TUNING.md, ASSETS.md, Decodify_Problem_Statement.pdf
-```
-
-## Common tasks
-
-| I want to... | Do this |
-| :--- | :--- |
-| Draw a character | Put art in `public/assets/`, load in `PreloadScene`, point a texture key at it |
-| Change the hero's look | Draw a 256x32 sheet and point `PLAYER_SPEC.texture` at it |
-| Change how the hero moves | Subclass `Player` and return it from `createPlayer` |
-| Add an NPC | Add `"type": "npc.keeper"` in level JSON, or register a type in `src/content/index.ts` |
-| Add an enemy | Copy `Walker`, change `tick()`, register in `src/content/index.ts` |
-| Add a level | Copy `_template.json`, import and add it in `src/levels/worlds.ts` |
-| Change physics feel | Press `~` and tune live, then copy values into `src/config/physics.ts` |
-| Add sound | Follow [CHALLENGES.md](docs/CHALLENGES.md#challenge-11--give-it-a-voice) |
-| Add runtime AI (Bonus) | Follow [docs/AI.md](docs/AI.md) |
-
-## Scripts and submission check
-
-Run `npm run check` before submitting. It verifies that the `Decodify` name is intact, checks `src/` for hardcoded API keys, and runs `validate`, `typecheck`, `test`, and `build`.
-
-| Command | What it does |
-| :--- | :--- |
-| `npm run dev` | Start Vite dev server with hot reload |
-| `npm run check` | Run Decodify identity check, secret scan, `validate`, `typecheck`, `test`, and `build` |
-| `npm run build` | Type-check and build static files into `dist/` |
-| `npm run preview` | Serve the production build locally |
-| `npm run typecheck` | Run `tsc --noEmit` |
-| `npm test` | Run Vitest unit tests |
-| `npm run test:e2e` | Run Playwright smoke test (`npx playwright install chromium` once) |
-| `npm run validate` | Validate every level JSON |
-| `npm run format` | Run Prettier across the project |
-
-## Deploying (optional)
-
-`vite.config.ts` sets `base: './'`, so `dist/` works on Vercel, Netlify, or GitHub Pages. Never commit `.env.local` or put real provider keys in `VITE_` variables.
-
-## Note for organizers and judges
-
-Read [docs/Decodify_Problem_Statement.pdf](docs/Decodify_Problem_Statement.pdf) and [docs/CHALLENGES.md](docs/CHALLENGES.md) before kickoff. On Level Select, press **`U`** to unlock every level in a team's build immediately so you can reach custom levels in seconds.
+Built using Phaser, Vite, TypeScript and Noto Sans Bengali. Starter provenance: Forkship/Decodify_Starter and iamomor/Decodify_Starter. See [third-party notices](public/THIRD_PARTY_NOTICES.txt). No separate starter code license was found; standalone redistribution and any conflicting event naming requirements need owner resolution before publication. No publication is authorized by this local development task.
