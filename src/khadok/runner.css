@@ -94,7 +94,7 @@
 .runner-controls button {
   font-size: 0.75rem;
 }
-.runner-controls button[data-action='duo'] {
+.khadok-runner[data-stage='finale'] .runner-controls button[data-action='jump'] {
   background: #426d57;
 }
 .runner-controls button[data-seconds]:not([data-seconds=''])::after {
@@ -333,10 +333,6 @@
   .runner-controls {
     grid-template-columns: repeat(9, minmax(0, 1fr));
   }
-  .runner-controls button[data-action='duo'] {
-    grid-column: auto;
-    grid-row: auto;
-  }
 }
 .khadok-runner[data-stage='montage'] .runner-caption {
   bottom: 0.5rem;
@@ -483,7 +479,7 @@
 }
 .khadok-runner[data-stage='finale'] .runner-controls {
   display: grid;
-  grid-template-columns: repeat(8, minmax(0, 1fr));
+  grid-template-columns: repeat(9, minmax(0, 1fr));
   width: min(97vw, 56rem);
   gap: 0.3rem;
 }
@@ -498,7 +494,7 @@
 }
 .khadok-runner[data-stage='finale']
   .runner-controls
-  button:is([data-action='echo'], [data-action='jump']) {
+  button:is([data-action='echo'], [data-action='kick']) {
   background: #f4c582;
   color: #182b28;
   font-weight: bold;
@@ -519,7 +515,7 @@
 }
 @media (max-width: 690px) and (orientation: portrait) {
   .khadok-runner[data-stage='finale'] .runner-controls {
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .khadok-runner[data-stage='finale'] .runner-warning {
     max-width: 85vw;
@@ -750,7 +746,34 @@
 @media (any-pointer: coarse) and (orientation: portrait) {
   .khadok-runner[data-stage='chase'] .runner-caption { top: calc(var(--edge-top) + 100px); }
   .khadok-runner[data-stage='finale'] .runner-caption { top: calc(var(--edge-top) + 112px); }
-  .khadok-runner[data-stage='finale'] .runner-controls { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .khadok-runner[data-stage='rescue'] .runner-caption { bottom: calc(var(--edge-bottom) + 14px); }
 }
-.khadok-runner[data-stage='finale'] .runner-controls { grid-template-columns: repeat(9,minmax(0,1fr)); } @media(max-width:690px) and (orientation:portrait){.khadok-runner[data-stage='finale'] .runner-controls{grid-template-columns:repeat(3,minmax(0,1fr))}}
+/* Narrow split-screen windows need a second row to keep the 44px hit area. */
+@media (orientation: landscape) and (max-width: 510px) {
+  .khadok-runner[data-stage='finale'] .runner-controls {
+    grid-template-columns: repeat(5, minmax(44px, 1fr));
+  }
+  .khadok-runner[data-stage='chase'] .runner-controls {
+    grid-template-columns: repeat(4, minmax(44px, 1fr));
+  }
+  .khadok-runner[data-stage='chase'] [data-action='echo'] { grid-column: auto; }
+}
+.khadok-runner[data-stage='montage'] .runner-skip {
+  top: var(--edge-top);
+  left: var(--edge-x);
+  right: auto;
+}
+.khadok-runner[data-stage='montage'] .runner-caption {
+  bottom: max(2px, env(safe-area-inset-bottom));
+  width: max-content;
+  max-width: 94vw;
+  line-height: 1.35;
+  box-sizing: border-box;
+  background: #07130fea;
+}
+@media (max-height: 420px) {
+  .khadok-runner[data-stage='montage'] .runner-caption { font-size: .78rem; }
+}
+@media (orientation: portrait) {
+  .cox-film .cox-aside { bottom: calc(var(--edge-bottom) + 54px); margin: 0; }
+}

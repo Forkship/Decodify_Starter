@@ -121,7 +121,13 @@ for (const [layout, viewport] of [
     expect(Math.abs(after.lady - before.lady)).toBeLessThan(40);
     expect(after.plays).toBe(1);
     expect(after.overflow).toBe(0);
-    expect(after.buttons).toHaveLength(8);
+    expect(after.buttons).toHaveLength(9);
+    await expect(page.getByRole('button', { name: 'Jump · ↑ / W' })).toBeEnabled();
+    await page.keyboard.press(layout === 'portrait' ? 'w' : 'ArrowUp');
+    await page.waitForFunction(() => {
+      const s = window.__DECODIFY__!.scene.getScene('KhadokPartTwo') as any;
+      return s.model.fight.jumpHeight > 0.4 && s.mimo.y < s.scale.gameSize.height * 0.75;
+    });
     for (const b of after.buttons) {
       expect(b.x).toBeGreaterThanOrEqual(0);
       expect(b.right).toBeLessThanOrEqual(viewport.width + 1);

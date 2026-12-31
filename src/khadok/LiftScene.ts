@@ -75,6 +75,7 @@ export class LiftScene extends GameScene {
   private quizSignature = '';
   private travelLight?: Phaser.GameObjects.Graphics;
   private quizFeedback = '';
+  private readonly missedSlots = new Set<number>();
   private quizMotion = 0;
   private cutaway!: Phaser.GameObjects.Graphics;
   private speakerLight!: Phaser.GameObjects.Arc;
@@ -132,6 +133,7 @@ export class LiftScene extends GameScene {
     this.quizDock = undefined;
     this.quizSignature = '';
     this.quizFeedback = '';
+    this.missedSlots.clear();
     this.quizMotion = 0;
     if (this.state.stage < 3 && !this.state.quiz) {
       let previous: number[] | undefined;
@@ -149,9 +151,12 @@ export class LiftScene extends GameScene {
               ? 'travel'
               : 'boarding';
       }
+    }
+    // Replays and imported checkpoints can already contain a deck.
+    if (this.state.quiz) {
       try {
         localStorage.setItem('khadok.lift-last-deck.v1', JSON.stringify(this.state.quiz.order));
-      } catch {}
+      } catch { /* The quiz also works without persistent storage. */ }
     }
     this.health = new ThreeHearts(this.state.lives);
     this.music = new StreetAudio('lobby');
@@ -701,7 +706,7 @@ export class LiftScene extends GameScene {
   private renderQuiz() {
     const q = this.state.quiz;
     if (!q || q.phase !== 'question' || this.modal) return;
-    const signature = [language, q.order.join(','), q.answered, this.quizFeedback].join('|');
+    const signature = [language, q.order.join(','), q.answered].join('|');
     if (this.quizDock && this.quizSignature === signature) return;
     const focusedSlot = (document.activeElement as HTMLElement | null)?.dataset.quizSlot;
     const focusedHint = document.activeElement?.classList.contains('khadok-quiz-hint');
@@ -710,6 +715,7 @@ export class LiftScene extends GameScene {
     const question = liftQuestions[q.order[q.answered]],
       dock = document.createElement('section');
     dock.className = 'khadok-lift-quiz';
+    dock.classList.toggle('still', settings.reducedFx);
     dock.setAttribute('role', 'region');
     dock.setAttribute('aria-label', t('quizHost'));
     dock.lang = language;
@@ -727,11 +733,14 @@ export class LiftScene extends GameScene {
     dock.setAttribute('aria-labelledby', title.id);
     const answers = document.createElement('div');
     answers.className = 'khadok-quiz-answers';
+    answers.setAttribute('role', 'group');
+    answers.setAttribute('aria-labelledby', title.id);
     q.choices[q.answered].forEach((answer, index) => {
       const button = document.createElement('button');
       button.type = 'button';
       button.textContent = question.answers[answer][language];
       button.dataset.quizSlot = String(index);
+      button.setAttribute('aria-keyshortcuts', String(index + 1));
       const number = document.createElement('span');
       number.className = 'khadok-reply-number';
       number.setAttribute('aria-hidden', 'true');
@@ -753,7 +762,7 @@ export class LiftScene extends GameScene {
     hint.onclick = () => {
       this.quizFeedback = t('quizHintSpeaker') + ' ' + question.hint[language];
       this.tanisha?.setFrame(2);
-      this.renderQuiz();
+      this.updateQuizFeedback();
     };
     const footer = document.createElement('div');
     footer.className = 'khadok-quiz-footer';
@@ -763,17 +772,34 @@ export class LiftScene extends GameScene {
     dock.append(top, title, answers, feedback, footer);
     this.ui.root.append(dock);
     this.quizDock = dock;
+    this.updateQuizFeedback();
     if (focusedSlot !== undefined)
       dock
         .querySelector<HTMLButtonElement>(`[data-quiz-slot="${focusedSlot}"]`)
         ?.focus({ preventScroll: true });
     else if (focusedHint) hint.focus({ preventScroll: true });
   }
+  private updateQuizFeedback() {
+    const dock = this.quizDock;
+    if (!dock) return;
+    const feedback = dock.querySelector<HTMLElement>('.khadok-quiz-feedback')!;
+    feedback.hidden = !this.quizFeedback;
+    feedback.textContent = this.quizFeedback;
+    dock.querySelectorAll<HTMLButtonElement>('[data-quiz-slot]').forEach((button, slot) => {
+      if (!this.missedSlots.has(slot)) return;
+      button.setAttribute('aria-disabled', 'true');
+      button.querySelector('.khadok-reply-number')!.textContent = '×';
+    });
+    // Only move the quiz's own scroll area on short landscape screens.
+    if (this.quizFeedback && dock.scrollHeight > dock.clientHeight)
+      dock.scrollTop += Math.max(0, feedback.getBoundingClientRect().bottom - dock.getBoundingClientRect().bottom);
+  }
   private chooseQuiz(slot: number) {
     const q = this.state.quiz;
-    if (!q || this.modal || q.phase !== 'question') return;
+    if (!q || this.modal || q.phase !== 'question' || this.missedSlots.has(slot)) return;
     if (answerLiftQuiz(q, slot)) {
       this.quizFeedback = '';
+      this.missedSlots.clear();
       this.state.waves = q.answered;
       this.hideQuiz();
       this.music.gateChime(q.answered - 1);
@@ -781,9 +807,12 @@ export class LiftScene extends GameScene {
       this.objective();
       this.ui.say(t('quizCorrect'));
     } else {
-      this.quizFeedback = t('quizTryAgain');
+      this.missedSlots.add(slot);
+      this.quizFeedback = this.missedSlots.size === 1
+        ? t('quizTryAgain')
+        : t('quizHintSpeaker') + ' ' + liftQuestions[q.order[q.answered]].hint[language];
       this.music.interaction('wrong');
-      this.renderQuiz();
+      this.updateQuizFeedback();
     }
   }
   private hideQuiz() {

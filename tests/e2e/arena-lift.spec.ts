@@ -182,6 +182,8 @@ test('mobile quiz ride pauses its animation clock and restores the same question
       slideCooldown: 0,
     });
     await enterLift(page);
+    // Separate asset loading and legacy save migration from the quiz travel clock.
+    await liftState(page);
     await expect(page.locator('.khadok-lift-quiz')).toBeVisible();
     const before = await page.evaluate(
       () => JSON.parse(localStorage.getItem('khadok.progress.v1')!).lift.quiz,

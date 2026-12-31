@@ -93,12 +93,12 @@ test('rear pursuit has a running cycle, smooth steering and a readable open lane
   await start(page, 'chase');
   await expect(page.locator('.runner-controls')).toBeHidden();
   expect((await frame(page)).game[0]).toBe(page.viewportSize()!.width);
+  // Poll faster than the 90ms gait so a delayed first paint doesn't skip the cycle.
   const frames = new Set();
-  for (let i = 0; i < 9; i++) {
+  await expect.poll(async () => {
     frames.add((await frame(page)).frame);
-    await page.waitForTimeout(70);
-  }
-  expect(frames.size).toBeGreaterThanOrEqual(3);
+    return frames.size;
+  }, { intervals: [25], timeout: 3000 }).toBeGreaterThanOrEqual(3);
   expect((await frame(page)).lady).toBe(true);
   const x = (await frame(page)).ladyX;
   await page.keyboard.press('ArrowRight');
@@ -116,6 +116,15 @@ test('rear pursuit has a running cycle, smooth steering and a readable open lane
       () => (window.__DECODIFY__!.scene.getScene('KhadokPartTwo') as any).model.jumpMs,
     ),
   ).toBeGreaterThan(0);
+});
+test('disabling captions hides chase dialogue but keeps route cues visible', async ({ page }) => {
+  await page.addInitScript(() =>
+    localStorage.setItem('khadok.accessibility.v1', JSON.stringify({ captions: false })),
+  );
+  await start(page, 'chase');
+  await expect(page.locator('.runner-caption')).toBeAttached();
+  await expect(page.locator('.runner-caption')).toBeHidden();
+  await expect(page.locator('.runner-warning')).toBeVisible();
 });
 test('portrait touch targets and swipe steering survive rotation without a second scene', async ({
   browser,

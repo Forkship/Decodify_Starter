@@ -2,7 +2,7 @@ import { chapterPreferences } from './preferences';
 import reactions from './art/cox-reactions.png';
 import pair from './art/cox-pair-v3.png';
 import beach from './art/cox-sunset.png';
-import { t } from './localization';
+import { language, t } from './localization';
 
 // A small software renderer keeps the same rig on Canvas and WebGL devices.
 // World axes are right, up and away. Both inner arms end at the same world joint.
@@ -32,46 +32,21 @@ export class BeachWalk {
   private sub = document.createElement('span');
   private card = document.createElement('div');
   private aside = document.createElement('p');
-  private bounds = new WeakMap<
-    HTMLImageElement,
-    Array<{ x: number; y: number; w: number; h: number }>
-  >();
-  private frameBounds(image: HTMLImageElement) {
-    const cached = this.bounds.get(image);
-    if (cached) return cached;
-    const cw = image.naturalWidth / 2,
-      ch = image.naturalHeight / 2,
-      buffer = document.createElement('canvas');
-    buffer.width = cw;
-    buffer.height = ch;
-    const ctx = buffer.getContext('2d', { willReadFrequently: true })!,
-      frames = [];
-    for (let f = 0; f < 4; f++) {
-      ctx.clearRect(0, 0, cw, ch);
-      ctx.drawImage(image, (f % 2) * cw, Math.floor(f / 2) * ch, cw, ch, 0, 0, cw, ch);
-      const rgba = ctx.getImageData(0, 0, cw, ch).data;
-      let left = cw,
-        right = 0,
-        top = ch,
-        bottom = 0;
-      for (let y = 0; y < ch; y++)
-        for (let x = 0; x < cw; x++)
-          if (rgba[(y * cw + x) * 4 + 3] > 20) {
-            left = Math.min(left, x);
-            right = Math.max(right, x);
-            top = Math.min(top, y);
-            bottom = Math.max(bottom, y);
-          }
-      frames.push({
-        x: (f % 2) * cw + left,
-        y: Math.floor(f / 2) * ch + top,
-        w: right - left + 1,
-        h: bottom - top + 1,
-      });
-    }
-    this.bounds.set(image, frames);
-    return frames;
-  }
+  // Alpha bounds in source pixels, measured once for the bundled 1254px sheets.
+  // Avoid synchronous pixel readbacks as the ending and reaction shots begin.
+  private readonly walkFrames = [
+    [56, 9, 496, 598],
+    [688, 8, 491, 599],
+    [62, 636, 491, 586],
+    [690, 637, 492, 583],
+  ];
+  private readonly reactionFrames = [
+    [43, 10, 530, 602],
+    [669, 11, 541, 601],
+    [54, 655, 518, 573],
+    [657, 643, 542, 585],
+  ];
+  private creditLanguage = language;
   private lastMode = -1;
   private pose?: { image: HTMLImageElement; frame: number };
   private fromPose?: { image: HTMLImageElement; frame: number };
@@ -117,6 +92,11 @@ export class BeachWalk {
     const travel = Math.min(1, walkingSec / 32);
     const beat = p * 9,
       idx = Math.min(8, Math.floor(beat));
+    if (language !== this.creditLanguage) {
+      this.creditLanguage = language;
+      this.lines = cards();
+      this.index = -1;
+    }
     if (idx !== this.index) {
       this.index = idx;
       this.title.textContent = this.lines[idx][0];
@@ -292,9 +272,7 @@ export class BeachWalk {
           ? this.reactions
           : this.pair;
       const frame =
-          source === this.reactions ? reaction : reduced ? 0 : Math.floor(walkingSec * 4.5) % 4,
-        sw = source.naturalWidth / 2,
-        sh = source.naturalHeight / 2;
+        source === this.reactions ? reaction : reduced ? 0 : Math.floor(walkingSec * 4.5) % 4;
       const size = Math.min(h * 0.49, w * 0.63) * (1 - 0.35 * travel),
         x = cx - size / 2,
         y = floor - size;
@@ -304,7 +282,7 @@ export class BeachWalk {
         c.beginPath();
         c.ellipse(
           x + size * lane,
-          floor - size * 0.045,
+          floor - size * 0.004,
           size * 0.1,
           size * 0.018,
           0,
@@ -338,12 +316,15 @@ export class BeachWalk {
       const mix = reduced ? 1 : Math.min(1, (clock - this.changedAt) / 200);
       const drawPose = (image: HTMLImageElement, poseFrame: number, alpha: number) => {
         if (alpha <= 0) return;
-        const b = this.frameBounds(image)[poseFrame],
-          width = size * 0.7,
-          height = (width * b.h) / b.w;
+        const [sx, sy, sw, sh] = (image === this.pair ? this.walkFrames : this.reactionFrames)[
+          poseFrame
+        ];
+        // Hold scale through each stride. Frame width changes with the swinging tails.
+        const height = size * (image === this.pair ? 0.84 : 0.78);
+        const width = (height * sw) / sh;
         c.save();
         c.globalAlpha *= alpha;
-        c.drawImage(image, b.x, b.y, b.w, b.h, cx - width / 2, floor - height, width, height);
+        c.drawImage(image, sx, sy, sw, sh, cx - width / 2, floor - height, width, height);
         c.restore();
       };
       const paint = () => {

@@ -5,7 +5,6 @@ import { pauseFact } from './pauseFact';
 import coxWalk from './art/cox-pair-v3.png';
 import coxReact from './art/cox-reactions.png';
 import { BeachWalk } from './BeachWalk';
-import gift from './art/boli-gift.png';
 import { castPortraits } from './castAssets';
 import ring from './art/boli-night.png';
 import boxing from './art/boli-mimo.png';
@@ -45,7 +44,6 @@ import tomtom from './art/runner-tanim-v1.webp';
 import helicopter from './art/kuni-cockpit.png';
 import harbour from './art/chittagong-port.jpg';
 import { volley, pier } from './runnerFlight';
-import mother from './art/lady-don-v1.webp';
 import tanisha from './art/tanisha-lift-v2.webp';
 import d0 from './art/runner-roof-v3.webp';
 import d1 from './art/runner-home-v3.webp';
@@ -57,7 +55,7 @@ import n2 from './art/runner-night-v3.webp';
 import n3 from './art/runner-night-3-v2.webp';
 import './runner.css';
 const plates = [d0, d1, d2, d3, n0, n1, n2, n3, harbour];
-type Action = 'left' | 'right' | 'jump' | 'duck' | 'echo' | 'pounce' | 'punch' | 'vanish' | 'duo';
+type Action = 'left' | 'right' | 'jump' | 'duck' | 'echo' | 'pounce' | 'punch' | 'vanish' | 'kick';
 const shortLabels = {
   left: 'runnerShortleft',
   right: 'runnerShortright',
@@ -67,7 +65,7 @@ const shortLabels = {
   pounce: 'runnerShortpounce',
   punch: 'runnerShortpunch',
   vanish: 'runnerShortvanish',
-  duo: 'runnerShortduo',
+  kick: 'boliKick',
 } as const;
 /** Dedicated perspective presentation; shared Phaser/audio/progression remain. */
 export class RunnerScene extends Phaser.Scene {
@@ -80,7 +78,6 @@ export class RunnerScene extends Phaser.Scene {
   private mimo!: Phaser.GameObjects.Sprite;
   private tuki!: Phaser.GameObjects.Sprite;
   private lady!: Phaser.GameObjects.Sprite;
-  private rescuer!: Phaser.GameObjects.Sprite;
   private planeInk!: Phaser.GameObjects.Graphics;
   private plane!: Phaser.GameObjects.Image;
   private heli!: Phaser.GameObjects.Image;
@@ -110,7 +107,6 @@ export class RunnerScene extends Phaser.Scene {
   private lastOutcomeId = 0;
   private abilityFx = { name: '', remaining: 0 };
   private fishFxMs = 0;
-  private companionDepth = 0.82;
   private captionMs = 0;
   private finaleCheckpoint = -1;
   private ended = false;
@@ -134,6 +130,15 @@ export class RunnerScene extends Phaser.Scene {
   private controlLabel(label: string) {
     return this.touchScreen.matches ? label.split(' · ')[0] : label;
   }
+  private ringLayout(w: number, h: number) {
+    // Keep the same footing through the arrival, bout and victory cuts.
+    const portrait = h >= w;
+    const ratio = this.renderScale;
+    const rows = portrait && w <= 690 * ratio ? 3 : !portrait && w <= 510 * ratio ? 2 : 1;
+    const floor = Math.min(h * (portrait ? 0.69 : 0.775), h - (rows * 54 + 19) * ratio);
+    return { floor, unit: Math.min(h, w * 0.95, Math.max(120 * ratio, (floor - 76 * ratio) * 2)) };
+  }
+  private renderScale = 1;
   private orientation = false;
   private viewport = '';
   constructor() {
@@ -162,7 +167,6 @@ export class RunnerScene extends Phaser.Scene {
     for (const [key, url, w, h] of [
       ['runner.cats', cats, 384, 480],
       ['runner.children', children, 384, 640],
-      ['runner.lady', mother, 480, 800],
       ['runner.lady-run', ladyRun, 384, 512],
       ['runner.tanisha', tanisha, 320, 640],
     ] as const)
@@ -217,7 +221,6 @@ export class RunnerScene extends Phaser.Scene {
     this.banterMs = 10000;
     this.rotorMs = 0;
     this.fired = -1;
-    this.companionDepth = 0.82;
     this.pursuerSide = this.model.state.lane;
     this.lastStage = this.model.state.stage;
     this.lastArt = -1;
@@ -242,8 +245,7 @@ export class RunnerScene extends Phaser.Scene {
     this.gfx = this.add.graphics().setDepth(5);
     this.mimo = this.add.sprite(0, 0, 'runner.cats', 0).setOrigin(0.5, 0.96).setDepth(30);
     this.tuki = this.add.sprite(0, 0, 'runner.cats', 4).setOrigin(0.5, 0.96).setDepth(29);
-    this.lady = this.add.sprite(0, 0, 'runner.lady', 0).setOrigin(0.5, 1).setDepth(8);
-    this.rescuer = this.add.sprite(0, 0, 'runner.tanisha', 0).setOrigin(0.5, 1).setDepth(10);
+    this.lady = this.add.sprite(0, 0, 'runner.lady-run', 0).setOrigin(0.5, 1).setDepth(8);
     this.planeInk = this.add.graphics().setDepth(28);
     this.plane = this.add
       .image(0, 0, 'runner.plane')
@@ -383,6 +385,7 @@ export class RunnerScene extends Phaser.Scene {
       h = Math.max(1, Math.round(innerHeight * ratio));
     if (this.viewport === w + 'x' + h) return;
     this.viewport = w + 'x' + h;
+    this.renderScale = ratio;
     this.prepareHarbour(w, h);
     this.scale.setGameSize(w, h);
     this.cameras.main
@@ -442,7 +445,7 @@ export class RunnerScene extends Phaser.Scene {
       ['pounce', 'sprintAction'],
       ['punch', 'slideAction'],
       ['vanish', 'vanishAction'],
-      ['duo', 'runnerDuo'],
+      ['kick', 'boliKick'],
     ] as const) {
       const b = this.button(this.controlLabel(t(shortLabels[a])), () => {});
       b.setAttribute('aria-label', t(label));
@@ -492,9 +495,8 @@ export class RunnerScene extends Phaser.Scene {
     }
     if (this.modal) return;
     if (this.model.state.stage === 'finale') {
-      if (e.code === 'ArrowUp' || e.code === 'KeyW') { e.preventDefault(); this.act('duo'); return; }
       const action = (
-        { KeyJ: 'echo', KeyK: 'jump', KeyL: 'duck', Space: 'duck' } as Record<string, Action>
+        { KeyJ: 'echo', KeyK: 'kick', KeyL: 'duck', Space: 'duck' } as Record<string, Action>
       )[e.code];
       if (action) {
         e.preventDefault();
@@ -518,7 +520,6 @@ export class RunnerScene extends Phaser.Scene {
       KeyX: 'pounce',
       KeyF: 'punch',
       KeyV: 'vanish',
-      KeyT: 'duo',
     };
     if (e.code === 'Enter') {
       this.model.skip();
@@ -536,14 +537,17 @@ export class RunnerScene extends Phaser.Scene {
     if (this.modal || this.model.failed) return;
     if (this.model.state.stage === 'finale') {
       const f = this.model.fight;
-      if (a === 'duo') { f.leap(); return; }
+      if (a === 'jump') {
+        if (f.leap()) this.music.pounce();
+        return;
+      }
       if (a === 'left' || a === 'right') f.stepToward(a === 'left' ? -1 : 1);
       else if (
         f.act(
           (
             {
               echo: 'jab',
-              jump: 'kick',
+              kick: 'kick',
               duck: 'guard',
               pounce: 'dash',
               punch: 'slide',
@@ -561,10 +565,10 @@ export class RunnerScene extends Phaser.Scene {
       ok = true;
     } else if (a === 'jump') ok = this.model.jump();
     else if (a === 'duck') ok = this.model.duck();
-    else if (a === 'duo') return;
+    else if (a === 'kick') return;
     else ok = this.model.ability(a);
     if (ok) {
-      if (['echo', 'pounce', 'punch', 'vanish', 'duo'].includes(a))
+      if (['echo', 'pounce', 'punch', 'vanish'].includes(a))
         this.abilityFx = { name: a, remaining: 550 };
       if (a === 'echo' || a === 'vanish') this.music.gateChime(a === 'vanish' ? 2 : 1);
       else if (a === 'pounce') this.music.pounce();
@@ -783,7 +787,7 @@ export class RunnerScene extends Phaser.Scene {
   }
   private point(lane: number, z: number) {
     if (this.model && ['chase', 'intro'].includes(this.model.state.stage))
-      return chasePoint(this.scale.gameSize.width, this.scale.gameSize.height, lane, z);
+      return chasePoint(this.scale.gameSize.width, this.scale.gameSize.height, lane, z, 0, this.renderScale);
     const w = this.scale.gameSize.width,
       h = this.scale.gameSize.height,
       p = Math.max(0, Math.min(1, z)),
@@ -809,14 +813,43 @@ export class RunnerScene extends Phaser.Scene {
       w = this.scale.gameSize.width,
       h = this.scale.gameSize.height,
       reduced = settings.reducedFx,
-      fx = chapterPreferences().effects && !reduced;
+      prefs = chapterPreferences(),
+      fx = prefs.effects && !reduced;
     if (this.root.dataset.stage !== s.stage) this.root.dataset.stage = s.stage;
     const cinematic = ['montage', 'intro', 'rescue', 'ending'].includes(s.stage);
     if (s.stage === 'ending') this.setText(this.skip, t('coxClose'));
-    const chaseView = s.stage === 'chase' || s.stage === 'intro';
     if (this.skip.hidden === cinematic) this.skip.hidden = !cinematic;
     if (this.root.dataset.cinematic !== String(cinematic))
       this.root.dataset.cinematic = String(cinematic);
+    if (s.stage === 'montage') {
+      if (!this.cinema.root.visible) {
+        for (const sprite of [this.back, this.mimo, this.tuki, this.lady, this.heli, this.plane])
+          sprite.setVisible(false);
+        for (const button of this.actions.values()) button.hidden = true;
+        this.setText(this.notice, '');
+      }
+      this.cinema.paint(s.clock, w, h, reduced);
+      this.setText(
+        this.caption,
+        t(
+          s.clock < 4600
+            ? 'cinemaHunger'
+            : s.clock < 10800
+              ? 'cinemaTrouble'
+              : s.clock < 13600
+                ? 'cinemaTogether'
+                : 'cinemaPursuit',
+        ),
+      );
+      this.caption.hidden = !prefs.captions;
+      return;
+    }
+    if (this.cinema.root.visible) {
+      this.cinema.setVisible(false);
+      this.back.setVisible(true);
+      this.mimo.setVisible(true);
+      this.tuki.setVisible(true);
+    }
     if (['rescue', 'finale', 'ending'].includes(s.stage)) {
       this.plane.setVisible(false);
       this.planeInk.clear();
@@ -843,7 +876,8 @@ export class RunnerScene extends Phaser.Scene {
           : ''),
     );
     let noticeText = '';
-    if (this.caption.hidden !== (this.captionMs === 0)) this.caption.hidden = this.captionMs === 0;
+    const hideCaption = !prefs.captions || this.captionMs === 0;
+    if (this.caption.hidden !== hideCaption) this.caption.hidden = hideCaption;
     const flight = s.stage === 'chase' && !!s.takeoff;
     const aerial = s.stage === 'chase' && inPursuit(s.elapsed);
     const altitude = flight
@@ -855,12 +889,7 @@ export class RunnerScene extends Phaser.Scene {
             (FLIGHT_MS - (s.elapsed - s.takeoff!)) / 2500,
           )
       : 0;
-    const art =
-      flight || aerial
-        ? 8
-        : s.stage === 'finale' || s.stage === 'ending'
-          ? 7
-          : routeSection(s.elapsed).art;
+    const art = flight || aerial ? 8 : routeSection(s.elapsed).art;
     if (art !== this.lastArt) {
       if (this.lastArt >= 0) {
         this.previousBack.setTexture(this.back.texture.key).setVisible(true).setAlpha(1);
@@ -890,7 +919,7 @@ export class RunnerScene extends Phaser.Scene {
     this.pool.forEach((o) => o.setVisible(false));
     let used = 0;
     this.street.hide();
-    if (chaseView && !flight && !aerial)
+    if (!flight && !aerial)
       this.street.paint(
         this.gfx,
         (lane, z) => this.point(lane, z),
@@ -899,23 +928,6 @@ export class RunnerScene extends Phaser.Scene {
         s.stage === 'intro' ? s.clock * 0.25 : 1125 + s.elapsed,
         art,
       );
-    // Retain the approved arena projection; the new chase camera is isolated.
-    if (!cinematic && !chaseView) {
-      for (let i = 0; i < 18; i++) {
-        const z = (i / 18 + s.elapsed / 18000) % 1,
-          p = this.point(0, z),
-          edge = this.point(1.6, z);
-        this.gfx.lineStyle(1, 0xffedbf, 0.12 + 0.2 * z).lineBetween(w - edge.x, p.y, edge.x, p.y);
-      }
-      for (const lane of [-0.5, 0.5]) {
-        for (let i = 0; i < 10; i++) {
-          const z = (i / 10 + s.elapsed / 14000) % 1,
-            p = this.point(lane, z),
-            q = this.point(lane, Math.min(1, z + 0.028));
-          this.gfx.lineStyle(2, 0xe6ba75, 0.55).lineBetween(p.x, p.y, q.x, q.y);
-        }
-      }
-    }
     if (flight) {
       this.gfx.fillStyle(0x071d34, 0.18).fillRect(0, 0, w, h);
       if (!reduced)
@@ -927,27 +939,11 @@ export class RunnerScene extends Phaser.Scene {
             .lineBetween(x, h * (0.3 + 0.7 * z), x + (x - w * 0.5) * 0.05, h * (0.3 + 0.74 * z));
         }
     }
-    const holding = false;
-    this.companionDepth +=
-      ((chaseView ? 0.89 : holding ? 0.55 : 0.82) - this.companionDepth) *
-      (1 - Math.exp(-Math.min(100, Math.max(0, delta)) / 180));
-    const sealBlend = Math.max(0, Math.min(1, (0.82 - this.companionDepth) / 0.27));
-    const companionScale = 1 - sealBlend * 0.42;
-    const pair = chasePair(w, h, flight && !reduced ? m.x * (1 - altitude) : m.x);
+    const pair = chasePair(w, h, flight && !reduced ? m.x * (1 - altitude) : m.x, this.renderScale);
     if (aerial && !flight) pier(this.gfx, w, h, pair.laneWidth, s.elapsed);
-    const hero = chaseView ? pair.mimo : this.point(m.x, 0.91),
-      friend = this.point(m.companionX, this.companionDepth);
-    // Keep the follower readable at both outer lanes: a fixed small offset
-    // accidentally aligned her whole silhouette behind Mimo in the left lane.
-    const friendX = chaseView
-      ? pair.tuki.x
-      : friend.x - w * (0.11 - 0.03 * m.companionX) * (1 - sealBlend);
+    const hero = pair.mimo, friendX = pair.tuki.x;
     const run = s.stage === 'chase';
-    const gait = chaseView
-      ? m.pounce.active
-        ? 3
-        : Math.floor((run ? s.elapsed : s.clock) / 85) % 4
-      : 0;
+    const gait = m.pounce.active ? 3 : Math.floor((run ? s.elapsed : s.clock) / 85) % 4;
     const jump =
       m.jumpHeight * (flight ? h * 0.14 : Math.max(h * 0.11, w * 0.15)) + altitude * h * 0.2;
     this.planeInk.clear();
@@ -981,18 +977,18 @@ export class RunnerScene extends Phaser.Scene {
           );
       }
     }
-    const catWidth = chaseView ? pair.catWidth : w * 0.12;
+    const catWidth = pair.catWidth;
     const stride = run && !flight && !reduced && !m.jumpMs && !m.duckMs ? catWidth * 0.034 : 0;
     const beat = ((s.elapsed + this.accumulator) * Math.PI) / 170;
-    const friendY = chaseView ? pair.tuki.y : friend.y;
+    const friendY = pair.tuki.y;
     this.gfx
       .fillStyle(0x112820, 0.23)
       .fillEllipse(hero.x, hero.y + 2 - (flight ? jump : 0), catWidth * 0.7, catWidth * 0.18)
       .fillEllipse(
         friendX,
         friendY + 2 - (flight ? jump : 0),
-        catWidth * 0.65 * companionScale,
-        catWidth * 0.16 * companionScale,
+        catWidth * 0.65,
+        catWidth * 0.16,
       );
     this.mimo
       .setPosition(hero.x, hero.y - jump - stride * Math.sin(beat) ** 2)
@@ -1000,7 +996,7 @@ export class RunnerScene extends Phaser.Scene {
       .setAlpha(m.vanish.active ? 0.35 : 1);
     this.tuki
       .setPosition(friendX, friendY - jump * (flight ? 1 : 0.75) - stride * Math.cos(beat) ** 2)
-      .setAngle(reduced ? 0 : chaseView ? (s.lane - m.x) * 2 : m.companionVelocity * -2)
+      .setAngle(reduced ? 0 : (s.lane - m.x) * 2)
       .setAlpha(m.vanish.active ? 0.35 : 1);
     this.mimo
       .setTexture(
@@ -1011,11 +1007,11 @@ export class RunnerScene extends Phaser.Scene {
     this.tuki
       .setTexture(
         flight || m.jumpMs || m.duckMs ? 'runner.cat-actions' : 'runner.cats',
-        flight ? 3 : m.jumpMs ? 2 : m.duckMs ? 3 : 4 + (chaseView ? (gait + 1) % 4 : 0),
+        flight ? 3 : m.jumpMs ? 2 : m.duckMs ? 3 : 4 + ((gait + 1) % 4),
       )
       .setDisplaySize(
-        ((catWidth * 5) / 6) * companionScale,
-        ((catWidth * 25) / 24) * companionScale,
+        ((catWidth * 5) / 6),
+        ((catWidth * 25) / 24),
       );
     if (m.duckMs && !flight) {
       this.mimo.setDisplaySize(catWidth * 1.16, catWidth * 0.7).setY(hero.y + catWidth * 0.06);
@@ -1025,30 +1021,7 @@ export class RunnerScene extends Phaser.Scene {
           .lineStyle(2, 0xe4cfaa, 0.4)
           .lineBetween(hero.x - catWidth * 0.5, hero.y, hero.x + catWidth * 0.4, hero.y);
     }
-    if (!chaseView) {
-      this.mimo
-        .setTexture(chapterOneCast.mimo.key, s.stage === 'intro' ? 2 : 0)
-        .setDisplaySize(w * 0.14, w * 0.0875)
-        .setPosition(hero.x, hero.y - jump);
-      this.tuki
-        .setTexture('runner.tuki-side', s.stage === 'intro' ? 1 : 0)
-        .setDisplaySize(w * 0.12 * companionScale, w * 0.075 * companionScale)
-        .setPosition(friendX, friend.y - jump * 0.75);
-    }
-    this.lady
-      .setVisible(
-        s.stage === 'ending' ||
-          s.stage === 'finale' ||
-          s.stage === 'rescue' ||
-          (s.stage === 'chase' && !flight && !aerial),
-      )
-      .setPosition(
-        s.stage === 'chase' ? w * 0.09 : w * 0.8,
-        s.stage === 'chase' ? h * 0.96 : h * 0.67,
-      )
-      .setDisplaySize(Math.min(h * 0.32, w * 0.3) * 0.6, Math.min(h * 0.32, w * 0.3))
-      .setFrame(s.stage === 'finale' ? 1 : 0)
-      .setAlpha(1);
+    this.lady.setVisible(run && !flight && !aerial);
     if (s.stage === 'chase') {
       const approach = s.pressure / 100;
       const size = Math.min(h * (0.48 + approach * 0.08), w * (0.65 + approach * 0.08));
@@ -1067,13 +1040,6 @@ export class RunnerScene extends Phaser.Scene {
         .setDepth(28)
         .setAngle(reduced ? 0 : (m.x - this.pursuerSide) * 6)
         .setAlpha(1);
-    } else {
-      this.lady
-        .setAngle(0)
-        .setTexture('boli.lady.v2', s.stage === 'finale' ? 1 : 0)
-        .setDisplaySize(Math.min(h * 0.32, w * 0.3), Math.min(h * 0.32, w * 0.3))
-        .setOrigin(0.5, 0.955)
-        .setDepth(8);
     }
     if (this.abilityFx.remaining > 0 && !cinematic) {
       const p = 1 - this.abilityFx.remaining / 550;
@@ -1090,32 +1056,10 @@ export class RunnerScene extends Phaser.Scene {
           );
       }
     }
-    this.rescuer
-      .setVisible(s.stage === 'rescue' || s.stage === 'ending')
-      .setPosition(w * 0.48, h * 0.74)
-      .setDisplaySize(Math.min(h * 0.36, w * 0.36) * 0.5, Math.min(h * 0.36, w * 0.36))
-      .setFrame(s.stage === 'rescue' && s.clock < 2500 ? 1 : s.stage === 'rescue' ? 2 : 0);
-    this.cinema.setVisible(s.stage === 'montage');
-    if (s.stage === 'montage') {
-      this.cinema.paint(s.clock, w, h, reduced);
-      noticeText = '';
-      this.setText(
-        this.caption,
-        t(
-          s.clock < 4600
-            ? 'cinemaHunger'
-            : s.clock < 10800
-              ? 'cinemaTrouble'
-              : s.clock < 13600
-                ? 'cinemaTogether'
-                : 'cinemaPursuit',
-        ),
-      );
-      this.caption.hidden = !chapterPreferences().captions;
-    } else if (s.stage === 'intro') {
+    if (s.stage === 'intro') {
       noticeText = t('partTwoTitle');
       this.setText(this.caption, t('runnerLaunchLine'));
-      this.caption.hidden = false;
+      this.caption.hidden = !prefs.captions;
     } else if (s.stage === 'chase') {
       noticeText = t(aerial ? 'runnerAir' : flight ? 'runnerGlide' : routeSection(s.elapsed).key);
       for (const row of m.upcoming()) {
@@ -1188,15 +1132,7 @@ export class RunnerScene extends Phaser.Scene {
               : t(routeSection(s.elapsed).key);
         }
       }
-    } else {
-      noticeText = t('runnerEndingTitle');
-      this.poolImage(used++, 'runner.props', 6)
-        .setPosition(w * 0.53, h * 0.7)
-        .setDisplaySize(w * 0.22, w * 0.22)
-        .setDepth(16);
-      this.rescuer.setPosition(w * 0.24, h * 0.68).setAlpha(1);
     }
-
     if (!aerial) this.cameras.main.setScroll(0, 0);
     this.heli.setVisible(aerial);
     if (aerial) {
@@ -1289,12 +1225,7 @@ export class RunnerScene extends Phaser.Scene {
     for (const [a, b] of this.actions) {
       const ability = ['echo', 'pounce', 'punch', 'vanish'].includes(a);
       const locked = ability && !m.unlocked[a as keyof typeof m.unlocked];
-      const hidden =
-        cinematic ||
-        flight ||
-        s.stage === 'ending' ||
-        locked ||
-        (a === 'duo' && s.stage !== 'finale');
+      const hidden = cinematic || flight || locked || a === 'kick';
       if (b.hidden !== hidden) b.hidden = hidden;
       const cd =
         a === 'echo'
@@ -1399,22 +1330,21 @@ export class RunnerScene extends Phaser.Scene {
       this.previousBack.setVisible(false);
       this.cinema.setVisible(false);
       this.heli.setVisible(false);
-      this.rescuer.setVisible(false);
       this.street.hide();
       this.pool.forEach((i) => i.setVisible(false));
     }
     const g = this.gfx.clear(),
-      unit = Math.min(h, w * 0.95),
-      floor = h * (h > w ? 0.69 : 0.775);
+      { floor, unit } = this.ringLayout(w, h);
     const time = intro || end ? s.clock : f.time,
       breath = reduced ? 0 : Math.sin(time / 170);
     const span = Math.min(w, unit * 1.18),
       offset = ((w - span) * (f.cat + f.lady)) / 2;
-    const cat = end
-        ? w * 0.5 - unit * (0.205 - 0.075 * Math.min(1, s.clock / 3000))
-        : offset + span * f.cat,
-      lady = end ? w * 0.5 + unit * 0.17 : offset + span * f.lady,
-      friend = end ? w * 0.5 - unit * 0.34 : offset + span * f.follower;
+    // Ease from the actual finishing positions into the two-shot, even at the ring edges.
+    const settle = end ? 1 : Phaser.Math.Easing.Sine.InOut(Phaser.Math.Clamp((f.victory - 360) / 1120, 0, 1));
+    const approach = end ? Phaser.Math.Easing.Sine.InOut(Phaser.Math.Clamp((s.clock - 3000) / 1950, 0, 1)) : 0;
+    const cat = Phaser.Math.Linear(offset + span * f.cat, w * 0.5 - unit * (0.205 - 0.075 * approach), settle),
+      lady = Phaser.Math.Linear(offset + span * f.lady, w * 0.5 + unit * 0.17, settle),
+      friend = Phaser.Math.Linear(offset + span * f.follower, w * 0.5 - unit * (0.37 - 0.03 * approach), settle);
     const ink = this.hitInk.clear();
     if (f.assist > 0 && fx && !won) {
       for (let i = 0; i < 8; i++) {
@@ -1425,11 +1355,12 @@ export class RunnerScene extends Phaser.Scene {
         ink.fillStyle(0xa8ffce, 1 - i / 9).fillCircle(x, y, unit * (0.014 - i * 0.001));
       }
     }
+    const leapHeight = f.jumpHeight * unit * 0.2;
     if (f.move === 'guard')
       ink
         .lineStyle(f.perfectGuard ? 5 : 3, f.perfectGuard ? 0xffdf96 : 0x9ce0c1, 0.9)
         .beginPath()
-        .arc(cat, floor - unit * 0.11, unit * 0.14, -1.1, 0.55)
+        .arc(cat, floor - leapHeight - unit * 0.11, unit * 0.14, -1.1, 0.55)
         .strokePath();
     const swing = f.recovery > 280,
       walk = f.walk > 0 && !f.move && !f.hurt;
@@ -1452,11 +1383,10 @@ export class RunnerScene extends Phaser.Scene {
         ? Math.sin(Math.min(1, (f.age - 120) / 470) * Math.PI) * unit * 0.09
         : 0;
     const size = unit * (pose === 3 || pose === 5 ? 0.31 : 0.266);
-    const leapHeight = f.jumpMs ? Math.sin((1-f.jumpMs/720)*Math.PI)*unit*.2 : 0;
     const catY = floor - lift - leapHeight;
     g.fillStyle(0x281606, 0.37);
     for (const [x, y, r] of [
-      [cat, floor, 0.205],
+      [cat, floor, 0.205 - 0.08 * f.jumpHeight],
       [friend, floor - unit * 0.06, 0.15],
       [lady, floor, 0.24],
     ])
@@ -1465,11 +1395,11 @@ export class RunnerScene extends Phaser.Scene {
       .setVisible(true)
       .setAngle(0)
       .setAlpha(f.move === 'vanish' ? 0.22 : 1);
-    if ((walk && !intro && !won && !f.jumpMs) || (end && s.clock > 4800))
+    if ((walk && !won && !f.jumpMs) || (end && s.clock >= 3000))
       this.mimo
         .setTexture(
           chapterOneCast.mimo.key,
-          end && s.clock >= 3000 ? 0 : 2 + (Math.floor(time / 85) % 4),
+          end ? (approach === 1 || reduced ? 0 : 2 + (Math.floor(approach * 8) % 4)) : 2 + (Math.floor(time / 85) % 4),
         )
         .setFlipX(!end && f.direction < 0)
         .setOrigin(0.5, 0.96)
@@ -1491,8 +1421,8 @@ export class RunnerScene extends Phaser.Scene {
     this.tuki
       .setTexture(
         'runner.tuki-side',
-        intro
-          ? 3
+        end
+          ? (approach > 0 && approach < 1 && !reduced ? 1 + Math.floor(approach * 6) % 2 : 0)
           : f.assist > 1200
             ? 2
             : !won && Math.abs(Math.min(0.34, f.cat - 0.15) - f.follower) > 0.028
@@ -1556,7 +1486,7 @@ export class RunnerScene extends Phaser.Scene {
           .beginPath()
           .arc(
             cat + unit * 0.05,
-            floor - unit * (f.move === 'kick' ? 0.16 : 0.12),
+            catY - unit * (f.move === 'kick' ? 0.16 : 0.12),
             unit * (f.move === 'kick' ? 0.14 : 0.1),
             -1.2,
             -1.2 + strike * 1.65,
@@ -1599,7 +1529,7 @@ export class RunnerScene extends Phaser.Scene {
     if (fx && !won && f.impact && f.hit !== 'miss') {
       const p = 1 - f.impact / 250,
         x = f.hit !== 'lady' ? cat : lady - unit * 0.05,
-        y = floor - unit * 0.15;
+        y = catY - unit * 0.15;
       for (let i = 0; i < 10; i++) {
         const a = i * 2.4;
         ink
@@ -1677,23 +1607,24 @@ export class RunnerScene extends Phaser.Scene {
       this.setText(this.caption, t('runnerFinaleHelp'));
     const keys = {
       echo: 'boliJab',
-      jump: 'boliKick',
+      jump: 'arenaJump',
       duck: 'boliGuard',
       pounce: 'runnerShortpounce',
       punch: 'runnerShortpunch',
       vanish: 'runnerShortvanish',
       left: 'runnerShortleft',
       right: 'runnerShortright',
-      duo: 'runnerDuo',
+      kick: 'boliKick',
     } as const;
     for (const [a, b] of this.actions) {
       const visible = !intro && !won;
       if (b.hidden === visible) b.hidden = !visible;
       if (!visible) continue;
-      const label = a === 'duo' ? t('arenaJump') : t(keys[a]);
+      const label = t(keys[a]);
+      const accessible = a === 'left' ? t('runnerLeft') : a === 'right' ? t('runnerRight') : label;
       this.setText(b, this.controlLabel(label));
       if (b.title !== label) b.title = label;
-      if (b.getAttribute('aria-label') !== label) b.setAttribute('aria-label', label);
+      if (b.getAttribute('aria-label') !== accessible) b.setAttribute('aria-label', accessible);
       const cd =
         a === 'vanish'
           ? f.cooldown.vanish
@@ -1702,7 +1633,9 @@ export class RunnerScene extends Phaser.Scene {
             : a === 'punch'
               ? f.cooldown.slide
               : 0;
-      if (b.disabled !== cd > 0) b.disabled = cd > 0;
+      const locked = cd > 0 || (a === 'jump' && (!!f.jumpMs || f.move === 'slide')) ||
+        (a === 'punch' && !!f.jumpMs);
+      if (b.disabled !== locked) b.disabled = locked;
       if (b.hasAttribute('aria-disabled')) b.removeAttribute('aria-disabled');
       const seconds = cd ? String(Math.ceil(cd / 1000)) : '';
       if (b.dataset.seconds !== seconds) b.dataset.seconds = seconds;
@@ -1710,12 +1643,10 @@ export class RunnerScene extends Phaser.Scene {
   }
   private paintArenaArrival(w: number, h: number, reduced: boolean) {
     const clock = this.model.state.clock,
-      unit = Math.min(h, w * 0.95),
-      floor = h * (h > w ? 0.69 : 0.775);
+      { floor, unit } = this.ringLayout(w, h);
     const blend = Phaser.Math.Clamp((clock - 1900) / 1800, 0, 1);
     this.cinema.setVisible(false);
     this.heli.setVisible(false);
-    this.rescuer.setVisible(false);
     this.street.hide();
     this.pool.forEach((i) => i.setVisible(false));
     const plate = (image: Phaser.GameObjects.Image, key: string, alpha: number) => {
@@ -1754,7 +1685,7 @@ export class RunnerScene extends Phaser.Scene {
     ink
       .fillStyle(0x1e2319, 0.28)
       .fillEllipse(catX, floor, unit * 0.17, unit * 0.025)
-      .fillEllipse(friendX, floor, unit * 0.14, unit * 0.022);
+      .fillEllipse(friendX, floor - unit * 0.06 * ready, unit * 0.14, unit * 0.022);
     if (clock < 2400)
       this.mimo
         .setTexture(chapterOneCast.mimo.key, reduced ? 0 : 2 + (Math.floor(walk * 14) % 4))
@@ -2022,7 +1953,7 @@ export class RunnerScene extends Phaser.Scene {
       pounce: 'sprintAction',
       punch: 'slideAction',
       vanish: 'vanishAction',
-      duo: 'runnerDuo',
+      kick: 'boliKick',
     } as const;
     for (const [action, button] of this.actions) {
       this.setText(button, this.controlLabel(t(shortLabels[action])));

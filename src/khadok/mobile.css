@@ -361,3 +361,22 @@
   }
 }
 .khadok-interface .khadok-quiz-answers button { min-height: 48px; }
+.khadok-quiz-answers button[aria-disabled='true'] {
+  color: #ffe2cd;
+  border-color: #cd9478;
+  background: #402e28;
+  box-shadow: none;
+}
+.khadok-quiz-answers button[aria-disabled='true'] .khadok-reply-number {
+  color: #ffb18b;
+  font-weight: bold;
+}
+.khadok-quiz-feedback:not([hidden]) { border-left: 3px solid #f3c989; }
+@media (prefers-reduced-motion: no-preference) {
+  .khadok-lift-quiz:not(.still) h2 {
+    animation: quiz-arrive 170ms ease-out;
+  }
+  @keyframes quiz-arrive {
+    from { opacity: .55; transform: translateY(4px); }
+  }
+}

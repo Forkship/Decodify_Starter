@@ -9,8 +9,12 @@ export class BoliFight {
   private queued?: Move;
   private buffered = 0;
   jumpMs = 0;
+  get jumpHeight() {
+    return this.jumpMs ? Math.sin((1 - this.jumpMs / 720) * Math.PI) : 0;
+  }
   leap() {
-    if (this.victory || !this.life || this.jumpMs || this.hurt || this.move === 'slide') return false;
+    if (this.victory || !this.life || this.jumpMs || this.hurt || this.move === 'slide')
+      return false;
     this.jumpMs = 720;
     return true;
   }
@@ -77,6 +81,7 @@ export class BoliFight {
   }
   act(move: Move) {
     if (this.victory || !this.life) return false;
+    if (move === 'slide' && this.jumpMs) return false;
     if (move === 'dash' || move === 'slide' || move === 'vanish')
       if (this.cooldown[move]) return false;
     if (this.hurt) {
@@ -142,12 +147,14 @@ export class BoliFight {
     this.serial++;
   }
   step(ms: number) {
+    if (!Number.isFinite(ms) || ms <= 0) return;
+    // A finishing blow can land mid-jump. Gravity continues through the victory beat.
+    this.jumpMs = Math.max(0, this.jumpMs - ms);
     if (this.victory) {
       this.victory += ms;
       return;
     }
     if (!this.life) return;
-    this.jumpMs = Math.max(0, this.jumpMs - ms);
     this.time += ms;
     this.assist = Math.max(0, this.assist - ms);
     if (this.queued && this.buffered > 0 && !this.move && !this.hurt) {
@@ -214,6 +221,8 @@ export class BoliFight {
           this.mark('lady');
           if (!this.hp) {
             this.victory = 1;
+            this.recovery = this.walk = this.assist = 0;
+            this.move = '';
             return;
           }
         } else this.mark('miss');
@@ -223,7 +232,13 @@ export class BoliFight {
     if (this.next <= 0) {
       const blocked = this.move === 'guard' && this.age <= this.guardWindow;
       const slipped = this.move === 'dash' && this.age >= 40 && this.age <= 170;
-      if (this.gap > this.reach || this.move === 'vanish' || blocked || slipped || (this.jumpMs > 140 && this.jumpMs < 570 && !this.heavy)) {
+      if (
+        this.gap > this.reach ||
+        this.move === 'vanish' ||
+        blocked ||
+        slipped ||
+        (this.jumpMs > 140 && this.jumpMs < 570 && !this.heavy)
+      ) {
         const precise = blocked && this.age <= 180;
         this.perfectGuard = precise ? 750 : 0;
         this.counter = precise ? 1100 : 840;

@@ -488,6 +488,8 @@ test('midnight arrival, keyboard duel and saved shared ending', async ({ page })
       }
       await page.waitForTimeout(85);
     }
+  await expect(page.locator('.runner-caption')).toContainText('You win');
+  await expect(page.locator('.runner-caption')).toContainText('courage');
   await expect(page.locator('.runner-caption')).toContainText('drumstick');
   await expect(page.locator('.cox-film canvas')).toBeVisible({ timeout: 25000 });
   await page.getByRole('button', { name: 'Skip ending' }).click();
@@ -644,6 +646,8 @@ test('touch credits use ending music, pause, save and replay the gift', async ({
     expect((await read(page)).clock).toBeGreaterThanOrEqual(paused);
     await page.locator('.runner-skip').tap();
     await page.getByRole('button', { name: 'Replay the ending' }).tap();
+    await expect(page.locator('.runner-caption')).toContainText('You win');
+    await expect(page.locator('.runner-caption')).toContainText('courage');
     await expect(page.locator('.runner-caption')).toContainText('drumstick');
     expect((await read(page)).meat).toBe('shared');
   } finally {

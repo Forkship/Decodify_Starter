@@ -210,6 +210,23 @@ test('mobile arena holds movement while a second thumb attacks, then releases on
   await expect.poll(held).toBe(0);
 });
 
+for (const viewport of [portrait, {width: 430, height: 382}]) {
+  test('arena jump and airborne kick stay separate at ' + viewport.width, async ({page}) => {
+    await page.setViewportSize(viewport);
+    await runner(page, 'finale');
+    await targets(page, '.runner-controls button:visible', 9);
+    await tap(page, 'Jump · ↑ / W');
+    await expect(page.locator('[data-action="punch"]')).toBeDisabled();
+    await tap(page, 'Kick · K');
+    await page.waitForFunction(() => {
+      const s = window.__DECODIFY__!.scene.getScene('KhadokPartTwo') as any;
+      return s.model.fight.jumpMs > 0 && s.model.fight.move === 'kick';
+    });
+    await expect(page.locator('[data-action="jump"]')).toBeEnabled();
+    await expect(page.locator('[data-action="punch"]')).toBeEnabled();
+  });
+}
+
 test('mobile beach credits stay centered and replay remains reachable on the shortest landscape', async ({
   page,
 }) => {
@@ -221,6 +238,8 @@ test('mobile beach credits stay centered and replay remains reachable on the sho
   expect(Math.abs(r.x + r.width / 2 - landscape.width / 2)).toBeLessThan(1);
   await page.locator('.runner-skip').tap();
   await tap(page, 'Replay the ending');
+  await expect(page.locator('.runner-caption')).toContainText('You win');
+  await expect(page.locator('.runner-caption')).toContainText('courage');
   await expect(page.locator('.runner-caption')).toContainText('drumstick');
 });
 

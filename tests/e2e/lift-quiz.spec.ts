@@ -172,6 +172,10 @@ test('lift quiz rides with Tanisha, retains deck/reload and correct work through
   test.setTimeout(60000);
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
+  await page.addInitScript(() => {
+    if (!sessionStorage.getItem('quiz-seed'))
+      localStorage.setItem('khadok.lift-last-deck.v1', '{"invalid":true}');
+  });
   await enter(page);
   await expect(page.locator('.khadok-lift-quiz')).toBeVisible({ timeout: 15000 });
   await expect(page.locator('.khadok-quiz-feedback')).toBeHidden();
@@ -182,6 +186,9 @@ test('lift quiz rides with Tanisha, retains deck/reload and correct work through
     question = liftQuestions[q.order[0]];
   await page.getByRole('button', { name: question.answers[1].en, exact: true }).click();
   await expect(page.locator('.khadok-quiz-feedback')).toContainText('Nice try');
+  await expect(page.getByRole('button', { name: question.answers[1].en, exact: true })).toBeDisabled();
+  await page.getByRole('button', { name: question.answers[2].en, exact: true }).click();
+  await expect(page.locator('.khadok-quiz-feedback')).toContainText(question.hint.en);
   expect((await saved(page)).lift.quiz.answered).toBe(0);
   await page.getByRole('button', { name: 'Skeleton Tanisha, a hint?', exact: true }).click();
   await expect(page.locator('.khadok-quiz-feedback')).toContainText(question.hint.en);
@@ -200,11 +207,13 @@ test('lift quiz rides with Tanisha, retains deck/reload and correct work through
   ).toBe(paused);
   await page.getByRole('button', { name: 'Resume', exact: true }).click();
   await expect(page.locator('.khadok-lift-quiz')).toBeVisible();
+  await expect(page.locator('[data-quiz-slot][aria-disabled=true]')).toHaveCount(2);
   await page.keyboard.press(String(q.choices[0].indexOf(0) + 1));
   await expect(page.locator('.khadok-lift-quiz')).toHaveCount(0);
   await page.reload();
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
   await expect(page.locator('.khadok-lift-quiz')).toBeVisible();
+  await expect(page.locator('[data-quiz-slot][aria-disabled=true]')).toHaveCount(0);
   expect((await saved(page)).lift.quiz.order).toEqual(q.order);
   expect((await saved(page)).lift.quiz.answered).toBe(1);
   await answer(page);
@@ -222,6 +231,8 @@ test('lift quiz rides with Tanisha, retains deck/reload and correct work through
     page.getByRole('button', { name: 'Ride with Skeleton Tanisha', exact: true }),
   ).toBeVisible();
   expect((await saved(page)).lift.quiz.order).not.toEqual(q.order);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('khadok.lift-last-deck.v1')!)))
+    .toEqual((await saved(page)).lift.quiz.order);
   expect(errors).toEqual([]);
 });
 test('mobile portrait and landscape quiz stays compact and supports touch answers and pause', async ({

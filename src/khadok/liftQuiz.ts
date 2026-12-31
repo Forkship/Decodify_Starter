@@ -392,17 +392,17 @@ liftQuestions.push(
   {
     id: 'aicat',
     question: {
-      bn: 'এআই ছবিতে মিমোর ছয়টা থাবা। মিমো কী বলল?',
-      en: 'The AI picture gives Mimo six paws. His reply?',
+      bn: 'এআই ছবিতে মিমোর ছয় থাবা। কয়টার জন্য বাড়তি বেতন চাইবে?',
+      en: 'AI gave Mimo six paws. How many EXTRA paws need paying?',
     },
     answers: [
-      { bn: 'দুই থাবার বেতন বাকি আগে দেন', en: 'Pay the original two paws first' },
-      { bn: 'এইটাই আসল মিমো', en: 'That is the real Mimo' },
-      { bn: 'এবার তিন জোড়া জুতা চাই', en: 'Buy three pairs of shoes' },
+      { bn: 'দুইটার। মাছে দিলেও চলবে!', en: 'Two. Fish accepted!' },
+      { bn: 'চারটার', en: 'Four' },
+      { bn: 'ছয়টারই', en: 'All six' },
     ],
     hint: {
-      bn: 'ছবিতে বাড়তি থাবা আসছে, কাজে না।',
-      en: 'The extra paws are in the picture, not on the job.',
+      bn: 'আসল চারটা তো বেতন পায়ই।',
+      en: 'The original four are already on payroll.',
     },
   },
   {
@@ -466,18 +466,137 @@ liftQuestions.push(
   {
     id: 'reelcut',
     question: {
-      bn: 'টুকটুকি রিল কাটছে। মিমো বলে: খাওয়ার পার্টটা রাখছিস তো?',
-      en: 'Tuktuki edits the reel. Mimo asks what must stay in?',
+      bn: 'শাওন বলল, “স্পয়লার দিস না!” লড়াইয়ের রিলে কী ঢাকবি?',
+      en: '“No spoilers!” says Shaon. What do you blur in the fight reel?',
     },
     answers: [
-      { bn: 'দুইজনের ভাগ করার দৃশ্য', en: 'Both sharing the drumstick' },
-      { bn: 'শুধু খালি প্লেট', en: 'Only the empty plate' },
-      { bn: 'পুরো চার্জিং স্ক্রিন', en: 'The whole charging screen' },
+      { bn: 'কে জিতল', en: 'Who won' },
+      { bn: 'সিঁড়ির রং', en: 'The stair colour' },
+      { bn: 'শাওনের চশমা', en: 'Shaon’s glasses' },
     ],
     hint: {
-      bn: 'এই যাত্রার আসল পুরস্কারটা ভাগাভাগি।',
-      en: 'Sharing is the real reward of this trip.',
+      bn: 'শেষটা বলে দিলে আর মজা কই?',
+      en: 'Keep the result a surprise.',
     },
+  },
+);
+// Append only. Checkpoints store numeric indices, including the original decks.
+liftQuestions.push(
+  {
+    id: 'liftselfie',
+    question: text(
+      'লিফটের সেলফিতে লেখা উল্টা। তানিশা কিসের ছবি তুলল?',
+      'Backwards text in a lift selfie. What did Tanisha photograph?',
+    ),
+    answers: [
+      text('আয়নায় নিজেদের', 'Their reflection'),
+      text('লিফটের ছাদ', 'The ceiling'),
+      text('মিমোর লেজ', 'Mimo’s tail'),
+    ],
+    hint: text(
+      'বাঁ থাবা তুললে ওদিকে ডানটা ওঠে।',
+      'Raise a left paw and the other cat raises its right.',
+    ),
+  },
+  {
+    id: 'patenga',
+    question: text(
+      'পতেঙ্গায় মিমোর ফুচকা হাওয়া! মুখে ঝাল, গোঁফে তেঁতুল। চোর কে?',
+      'Fuchka gone at Patenga! Tamarind on Mimo’s whiskers. The culprit?',
+    ),
+    answers: [
+      text('মিমো নিজেই', 'Mimo himself'),
+      text('সমুদ্রের ঢেউ', 'A wave'),
+      text('দারোয়ান মামা', 'Darwan Mama'),
+    ],
+    hint: text('চোর গোঁফ মুছতে ভুলে গেছে।', 'Someone forgot to wipe his whiskers.'),
+  },
+  {
+    id: 'voiceclip',
+    question: text(
+      'মিমো লিখল “এক কথায় বলি।” এরপর ভয়েস নোট ৮ মিনিট। এটা কী?',
+      '“Long story short,” says Mimo. Eight-minute voice note. What is this?',
+    ),
+    answers: [
+      text('খাদকের পডকাস্ট', 'The Khadok podcast'),
+      text('একটা হাঁচি', 'A sneeze'),
+      text('এক সেকেন্ডের টিজার', 'A one-second teaser'),
+    ],
+    hint: text('হেডফোন লাগা, পুরো এক পর্ব বাকি।', 'Headphones on. A whole episode awaits.'),
+  },
+  {
+    id: 'wrongchat',
+    question: text(
+      '“আম্মু ঘুমাইছে, ফ্রিজ খোল!” ভুলে ফ্যামিলি গ্রুপে গেল। এখন?',
+      '“Mum’s asleep. Open the fridge!” Wrong family chat. Quick!',
+    ),
+    answers: [
+      text('সবার জন্য ডিলিট', 'Delete for everyone'),
+      text('পিন করে রাখি', 'Pin it'),
+      text('আম্মুকে ট্যাগ দিই', 'Tag Mum'),
+    ],
+    hint: text('আম্মু দেখার আগেই মেসেজটা সরাইয়া ফেল!', 'Make it disappear before Mum sees it!'),
+  },
+  {
+    id: 'parcelbell',
+    question: text(
+      'লবির পার্সেল হাতে ইফতি। “একটু ধর তো।” মিমোর কয়টা হাত খালি?',
+      'Ifti needs help with a parcel. How many hands does a cat have?',
+    ),
+    answers: [
+      text('হাত নাই, থাবা আছে!', 'Paws only!'),
+      text('দুই হাত', 'Two hands'),
+      text('চার হাত', 'Four hands'),
+    ],
+    hint: text('মামা ভুল প্রাণীর কাছে সাহায্য চাইল!', 'He asked the wrong species.'),
+  },
+  {
+    id: 'saifulremix',
+    question: text(
+      'সাইফুলের টিং টক ধুম শুনে পাশের বাসা বলে “বেস কমান!” কী কমাবি?',
+      'Saiful’s tin-can remix is too bassy next door. Turn down which beat?',
+    ),
+    answers: [text('ধুম', 'Boom'), text('টিং', 'Ting'), text('মিউ', 'Meow')],
+    hint: text('যেটায় জানালার কাচ কাঁপে।', 'The one that rattles the windows.'),
+  },
+  {
+    id: 'biryani',
+    question: text(
+      'বিরিয়ানিতে মুরগি ভেবে কামড় দিল মিমো। ভেতরটা হলুদ, হাড় নাই। কী এটা?',
+      'Mimo bites the “chicken” in his biryani. Yellow, fluffy, no bones. What is it?',
+    ),
+    answers: [
+      text('সেই বিখ্যাত আলু', 'The famous potato'),
+      text('তেজপাতা', 'A bay leaf'),
+      text('আস্ত মরিচ', 'A whole chilli'),
+    ],
+    hint: text('ভর্তা করেও খাস যেটা।', 'You can mash it for bhorta.'),
+  },
+  {
+    id: 'mute',
+    question: text(
+      'লাইভে মিমো মিউ মিউ করছে। কমেন্টে “সাউন্ড নাই ভাই!” কী খুলবে?',
+      'Mimo meows on live. Chat says “No sound, bhai!” What needs unmuting?',
+    ),
+    answers: [
+      text('মাইক্রোফোন', 'The mic'),
+      text('ক্যামেরা', 'The camera'),
+      text('ফ্রিজের দরজা', 'The fridge door'),
+    ],
+    hint: text('লাল দাগটা মাইকের ওপর।', 'Look for the crossed-out microphone.'),
+  },
+  {
+    id: 'mezban',
+    question: text(
+      'মেজবানে মিমো বলল “আর না!” মামা দিলেন আরেক চামচ। এটা কী?',
+      '“I’m full!” says Mimo at a mezban. Another helping arrives. Why?',
+    ),
+    answers: [
+      text('চাটগাঁর আদর', 'Chattogram hospitality'),
+      text('প্লেটের জরিমানা', 'A plate fine'),
+      text('লিফটের ভাড়া', 'Lift fare'),
+    ],
+    hint: text('অতিথি খাইলে মামার মন ভরে।', 'A full guest makes a happy host.'),
   },
 );
 function shuffled<T>(values: T[], random: () => number): T[] {
@@ -500,7 +619,7 @@ export function makeLiftQuiz(
     { length: liftQuestions.length - currentHumorStart },
     (_, i) => i + currentHumorStart,
   );
-  const unseen = all.filter((i) => !previous?.includes(i));
+  const unseen = Array.isArray(previous) ? all.filter((i) => !previous.includes(i)) : all;
   const order = shuffled(unseen.length >= 3 ? unseen : all, random).slice(0, 3);
   return {
     version: 1,
