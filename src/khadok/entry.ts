@@ -15,6 +15,14 @@ import { marketCoverBackground } from './artAssets';
 import './khadok.css';
 import './definitive.css';
 import './mobile.css';
+import './stage.css';
+import {
+  installStageService,
+  needsRotateGate,
+  requestPlayDisplay,
+  rotateGateDismissed,
+  showRotateGate,
+} from './stage';
 import { settingsView } from './settingsView';
 import { StreetAudio } from './StreetAudio';
 import { chapterTwoPreview } from './developmentPreview';
@@ -23,6 +31,7 @@ import { forgetStreetCheckpoint } from './streetState';
 import { enterPartTwo } from './partTwoEntry';
 
 export function mountKhadokEntry(title: Phaser.Scene): void {
+  installStageService();
   const menuAudio = new StreetAudio();
   const updateMusic = () => menuAudio.sync('intro');
   title.events.on('update', updateMusic);
@@ -38,8 +47,27 @@ export function mountKhadokEntry(title: Phaser.Scene): void {
   menu.lang = language;
   menu.style.setProperty('--khadok-cover', marketCoverBackground);
   let opening = false;
+  let displayGateDone = false;
+  // Landscape-first: on the first Play tap, ask for fullscreen + landscape
+  // lock where the platform supports it; where it cannot rotate for the
+  // player (iPhone Safari portrait), show the designed rotate gate once.
+  // Returns true when launch must wait for the gate.
+  function displayGate(proceed: () => void): boolean {
+    if (displayGateDone) return false;
+    displayGateDone = true;
+    void requestPlayDisplay();
+    if (needsRotateGate() && !rotateGateDismissed()) {
+      showRotateGate(
+        { title: t('rotateTitle'), body: t('rotateBody'), portrait: t('rotatePortrait') },
+        proceed,
+      );
+      return true;
+    }
+    return false;
+  }
   async function launchPartTwo() {
     if (opening || !khadokProgress.rooftopReached) return;
+    if (displayGate(() => void launchPartTwo())) return;
     opening = true;
     try {
       await enterPartTwo(title);
@@ -74,6 +102,7 @@ export function mountKhadokEntry(title: Phaser.Scene): void {
       (chapter === 5 && !khadokProgress.kitchenUnlocked)
     )
       return;
+    if (displayGate(() => void launch(checkpoint, chapter))) return;
     opening = true;
     loading.lang = language;
     loadingTitle.textContent = t('title');
@@ -227,6 +256,12 @@ export function mountKhadokEntry(title: Phaser.Scene): void {
         button(t('chapters'), () => show('chapters')),
         button(t('settings'), () => show('settings')),
         button(t('credits'), () => show('credits')),
+        button(t('fullscreen'), () => {
+          if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
+          else if (document.documentElement.dataset.input === 'coarse')
+            void requestPlayDisplay();
+          else void document.documentElement.requestFullscreen?.().catch(() => {});
+        }),
       );
     } else {
       heading.textContent = {
@@ -341,10 +376,18 @@ export function mountKhadokEntry(title: Phaser.Scene): void {
     content.append(actions, status);
     menu.replaceChildren(content);
     if (newSection) menu.scrollTop = 0;
-    if (focus)
-      actions
-        .querySelector<HTMLButtonElement>('button:not([disabled])')
-        ?.focus({ preventScroll: true });
+    if (focus) {
+      if (section === 'settings' || section === 'credits') {
+        // Focusing the (below-the-fold) Back button made Enter exit settings
+        // immediately and left focus invisible. Land on the heading instead.
+        heading.tabIndex = -1;
+        heading.focus({ preventScroll: true });
+      } else {
+        actions
+          .querySelector<HTMLButtonElement>('button:not([disabled])')
+          ?.focus({ preventScroll: true });
+      }
+    }
   }
 
   menu.addEventListener('keydown', (event) => {
