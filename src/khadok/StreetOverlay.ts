@@ -1,18 +1,19 @@
 import {pauseFact} from './pauseFact';
 import { settings } from '@/systems/Settings';
 import { input } from '@/systems/InputManager';
-import { language, t, th } from './localization';
+import { language, recapTextFor, resolveRecapText, t, th } from './localization';
 import { hintMode, installHintModeTracking, onHintModeChange } from './inputHints';
 import {
-  RecapLog,
   SKIP_HOLD_MS,
   SKIP_MAX_ADVANCES,
   dialogueAdvanceIndex,
   hasExplicitSkip,
+  sessionRecapLog,
   shouldAdvanceKey,
   tapAdvanceAllowed,
-  type DialogueLabels,
-  type PanelShape,
+  type ActionKind,
+  type PanelKind,
+  type PanelMeta,
 } from './dialogueAdvance';
 import { castPortraits, saifulExpressions } from './castAssets';
 import type { MarketSpeaker } from './marketDialogue';
@@ -37,12 +38,18 @@ import {
 
 type TouchIntent = 'left' | 'right' | 'jump';
 
-interface Action {
+export interface PanelAction {
   label: string;
   run: () => void;
+  /**
+   * Explicit action metadata (Step 3 review): classification never
+   * depends on the translated label. Absent kind is safe — the
+   * action can be clicked, but tap-advance/skip never run it.
+   */
+  kind?: ActionKind;
 }
 
-function button(action: Action): HTMLButtonElement {
+function button(action: PanelAction): HTMLButtonElement {
   const control = document.createElement('button');
   control.type = 'button';
   control.textContent = action.label;
@@ -103,17 +110,29 @@ export class StreetOverlay {
   private currentPanel?: {
     title: string;
     lines: string[];
-    actions: Action[];
+    actions: PanelAction[];
+    kind: PanelKind;
     advanceIndex: number;
     shownAt: number;
   };
-  private readonly recapLog = new RecapLog();
+  // Session-level log (module singleton): survives overlay recreation
+  // across chapter/scene transitions; still session-only, no save key.
+  private readonly recapLog = sessionRecapLog;
   private skipping = false;
-  private pauseArgs?: { title: string; lines: string[]; actions: Action[] };
+  // Hold-to-skip timer lifecycle: owned by the overlay, cancelled on
+  // panel close/change/destroy so it can never fire into a later
+  // panel or scene.
+  private holdSkipTimer?: ReturnType<typeof setTimeout>;
+  private holdSkipButtonEl?: HTMLButtonElement;
+  // Space pressed to advance dialogue: its release is swallowed at
+  // window level even if that press closed the final panel, so the
+  // keyup cannot jump or re-activate a control in gameplay.
+  private spaceAdvanceArmed = false;
+  private pauseArgs?: { title: string; lines: string[]; actions: PanelAction[] };
   private readonly beatPips = document.createElement('span');
 
   constructor(
-    actions: { interact: Action; hint: Action; pause: Action; echo: Action },
+    actions: { interact: PanelAction; hint: PanelAction; pause: PanelAction; echo: PanelAction },
     chapterTitle = t('chapter'),
     minimal = false,
   ) {
@@ -233,6 +252,16 @@ export class StreetOverlay {
     );
     this.touch.append(leftCluster, rightCluster);
 
+    window.addEventListener(
+      'keyup',
+      (event) => {
+        if (event.code !== 'Space' || !this.spaceAdvanceArmed) return;
+        this.spaceAdvanceArmed = false;
+        event.preventDefault();
+        event.stopPropagation();
+      },
+      { capture: true, signal: this.lifecycle.signal },
+    );
     this.panel.className = 'khadok-panel';
     this.panel.setAttribute('role', 'dialog');
     this.panel.setAttribute('aria-modal', 'true');
@@ -858,35 +887,6 @@ export class StreetOverlay {
     return cast;
   }
 
-  private dialogueLabels(): DialogueLabels {
-    return {
-      advance: [
-        t('continue'),
-        t('nextLine'),
-        t('startChapter'),
-        t('returnStreet'),
-        t('partTwoContinue'),
-        t('lobbyStart'),
-        t('stairsNext'),
-        t('roofExplore'),
-      ],
-      blocked: [
-        t('retry'),
-        t('retryCheckpoint'),
-        t('resume'),
-        t('restart'),
-        t('menuReturn'),
-        t('back'),
-        t('settingsBack'),
-        t('backToPause'),
-        t('pauseSettings'),
-        t('hint'),
-      ],
-      excludedTitles: [t('paused'), t('settings'), t('outOfHearts'), t('loadError'), t('recapTitle')],
-      skip: [t('skip'), t('practiceSkip')],
-    };
-  }
-
   /**
    * Tap/click anywhere advances ONLY while a dialogue panel is active.
    * The complete touch (down, up, click) is consumed on the panel so it
@@ -925,6 +925,7 @@ export class StreetOverlay {
       if (target.closest('input, a')) return;
       event.preventDefault();
       event.stopPropagation();
+      if (event.code === 'Space') this.spaceAdvanceArmed = true;
       if (!tapAdvanceAllowed(panel.shownAt, performance.now())) return;
       panel.actions[panel.advanceIndex].run();
     });
@@ -943,8 +944,11 @@ export class StreetOverlay {
   /**
    * Deliberate skip: advance through the remaining dialogue panels of
    * this sequence, recording every skipped panel in the recap log.
-   * Stops at gameplay (panel closes), a non-dialogue panel (quiz,
-   * choice, pause), or the safety cap. Protected captions queued
+   * Stops at gameplay (panel closes), any non-dialogue panel (quiz,
+   * choice, task gate, pause — advanceIndex is -1 by metadata), or
+   * the safety cap. Only explicit advance actions run, so required
+   * tasks and rewards behind choice/task panels cannot be bypassed
+   * or duplicated by skipping. Protected captions queued
    * behind panels are untouched and resume as before.
    */
   private skipDialogue(): void {
@@ -969,25 +973,34 @@ export class StreetOverlay {
     if (advanced > 1 && this.panel.hidden) this.say(t('skippedRecap'));
   }
 
+  /** Cancel any pending hold-to-skip (panel close/change/destroy). */
+  private cancelHoldSkip(): void {
+    if (this.holdSkipTimer) clearTimeout(this.holdSkipTimer);
+    this.holdSkipTimer = undefined;
+    this.holdSkipButtonEl?.classList.remove('khadok-holding');
+    this.holdSkipButtonEl = undefined;
+  }
+
   private holdSkipButton(): HTMLButtonElement {
     const control = document.createElement('button');
     control.type = 'button';
     control.className = 'khadok-hold-skip';
     control.textContent = t('holdSkip');
     control.setAttribute('aria-label', t('holdSkip'));
-    let timer: ReturnType<typeof setTimeout> | undefined;
     let held = false;
-    const cancel = () => {
-      if (timer) clearTimeout(timer);
-      timer = undefined;
-      control.classList.remove('khadok-holding');
-    };
+    const cancel = () => this.cancelHoldSkip();
     control.addEventListener('pointerdown', (event) => {
       event.preventDefault();
       event.stopPropagation();
       held = false;
+      const panelAtPress = this.currentPanel;
+      this.cancelHoldSkip();
+      this.holdSkipButtonEl = control;
       control.classList.add('khadok-holding');
-      timer = setTimeout(() => {
+      this.holdSkipTimer = setTimeout(() => {
+        this.holdSkipTimer = undefined;
+        // Fire only into the exact panel the hold started on.
+        if (this.currentPanel !== panelAtPress || this.panel.hidden) return;
         held = true;
         cancel();
         this.skipDialogue();
@@ -1009,26 +1022,43 @@ export class StreetOverlay {
     return control;
   }
 
+  /**
+   * Record story lines a scene-level skip jumps over (cinematics
+   * without panels), so recap preserves the complete intended story.
+   */
+  recordSkippedStory(title: string, lines: string[]): void {
+    this.recapLog.record(recapTextFor(title), lines.map(recapTextFor), true);
+  }
+
   /** Pause recap: every seen/skipped dialogue line this session. */
   private showRecap(): void {
-    const lines = this.recapLog.displayLines();
+    // Re-render in the currently active language from stored keys.
+    const lines = this.recapLog.displayLines(resolveRecapText);
     this.panel.dataset.recap = 'true';
-    this.showPanel(t('recapTitle'), lines.length ? lines : [t('recapEmpty')], [
-      {
-        label: t('backToPause'),
-        run: () => {
-          if (this.pauseArgs)
-            this.showPanel(this.pauseArgs.title, this.pauseArgs.lines, this.pauseArgs.actions);
+    this.showPanel(
+      t('recapTitle'),
+      lines.length ? lines : [t('recapEmpty')],
+      [
+        {
+          label: t('backToPause'),
+          kind: 'blocked',
+          run: () => {
+            if (this.pauseArgs)
+              this.showPanel(this.pauseArgs.title, this.pauseArgs.lines, this.pauseArgs.actions, {
+                kind: 'system',
+              });
+          },
         },
-      },
-    ]);
+      ],
+      { kind: 'system' },
+    );
   }
 
 
   showPanel(
     title: string,
     lines: string[],
-    actions: Action[],
+    actions: PanelAction[],
     options?: {
       beat?: () => void;
       volume?: HTMLElement;
@@ -1039,8 +1069,22 @@ export class StreetOverlay {
       speaker?: MarketSpeaker;
       expression?: number;
       feastPortrait?: boolean;
+      /**
+       * Explicit panel kind. Absent means 'system': clickable, but
+       * never tap-advanced or skipped through. Dialogue panels must
+       * opt in with kind:'dialogue' plus one advance action.
+       */
+      kind?: PanelKind;
+      /**
+       * Story panels an explicit skip action jumps over without
+       * showing. Recorded into recap as skipped when that action
+       * runs, so opening skips preserve the complete intended story.
+       */
+      skipStory?: { title: string; lines: string[] }[];
     },
   ): void {
+    // A new panel replaces the old: any pending hold-skip dies here.
+    this.cancelHoldSkip();
     delete this.root.dataset.bossKo;
     delete this.panel.dataset.defeat;
     this.clearMovement();
@@ -1083,20 +1127,45 @@ export class StreetOverlay {
     if (options?.content) card.append(options.content);
     const choices = document.createElement('div');
     choices.className = 'khadok-actions';
-    const shape: PanelShape = {
-      title,
+    const meta: PanelMeta = {
+      kind: options?.kind,
       lineCount: lines.length,
-      actionLabels: actions.map((action) => action.label),
+      actionKinds: actions.map((action) => action.kind),
       hasContent: options?.content !== undefined,
       hasVolume: options?.volume !== undefined,
       hasBeat: options?.beat !== undefined,
     };
-    const labels = this.dialogueLabels();
-    const advanceIndex = dialogueAdvanceIndex(shape, labels);
-    this.currentPanel = { title, lines, actions, advanceIndex, shownAt: performance.now() };
-    if (advanceIndex >= 0) this.recapLog.record(title, lines, this.skipping);
+    const advanceIndex = dialogueAdvanceIndex(meta);
+    // Explicit skip actions record the unseen story they jump over
+    // before running, so recap always holds the complete sequence.
+    const wiredActions = actions.map((action) =>
+      action.kind === 'skip' && options?.skipStory?.length
+        ? {
+            ...action,
+            run: () => {
+              for (const unseen of options.skipStory!)
+                this.recapLog.record(
+                  recapTextFor(unseen.title),
+                  unseen.lines.map(recapTextFor),
+                  true,
+                );
+              action.run();
+            },
+          }
+        : action,
+    );
+    this.currentPanel = {
+      title,
+      lines,
+      actions: wiredActions,
+      kind: options?.kind ?? 'system',
+      advanceIndex,
+      shownAt: performance.now(),
+    };
+    if (advanceIndex >= 0)
+      this.recapLog.record(recapTextFor(title), lines.map(recapTextFor), this.skipping);
     if (title === t('paused')) this.pauseArgs = { title, lines, actions };
-    const actionButtons = actions.map(button);
+    const actionButtons = wiredActions.map(button);
     if (advanceIndex >= 0 && actionButtons[advanceIndex])
       actionButtons[advanceIndex].dataset.dialogueAdvance = 'true';
     choices.append(...actionButtons);
@@ -1105,7 +1174,7 @@ export class StreetOverlay {
       tapHint = document.createElement('p');
       tapHint.className = 'khadok-tap-hint';
       tapHint.textContent = t(hintMode() === 'touch' ? 'tapAdvance' : 'keyAdvance');
-      if (!hasExplicitSkip(shape, labels)) choices.append(this.holdSkipButton());
+      if (!hasExplicitSkip(meta)) choices.append(this.holdSkipButton());
     }
     if (title === t('paused')) {
       // Mute must be one tap from pause, not buried in Settings.
@@ -1244,6 +1313,10 @@ export class StreetOverlay {
   }
 
   hidePanel(canvas: HTMLCanvasElement): void {
+    this.cancelHoldSkip();
+    // A Space keydown queued as jump behind the panel must not leak
+    // into gameplay when the final dialogue closes.
+    input.clearTransient();
     this.exitAction = undefined;
     this.currentPanel = undefined;
     delete this.panel.dataset.recap;
@@ -1257,6 +1330,8 @@ export class StreetOverlay {
   }
 
   destroy(): void {
+    this.cancelHoldSkip();
+    this.spaceAdvanceArmed = false;
     this.lifecycle.abort();
     this.clearMovement();
     this.root.remove();

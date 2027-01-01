@@ -467,9 +467,18 @@ export class KitchenScene extends GameScene {
   }
   private skipStory() {
     if (this.modal) return;
-    if (this.state.phase === 'door') this.phase('fight');
-    else if (this.state.phase === 'cornered') this.phase('rescue');
-    else if (this.state.phase === 'rescue') this.phase('practice');
+    // Record the cinematic story being skipped so Pause -> Recap
+    // preserves the complete intended sequence.
+    if (this.state.phase === 'door') {
+      this.ui.recordSkippedStory(t('chapterFive'), [t('ladyEntrance')]);
+      this.phase('fight');
+    } else if (this.state.phase === 'cornered') {
+      this.ui.recordSkippedStory(t('chapterFive'), [t('mimoCornered'), t('tukiEntrance')]);
+      this.phase('rescue');
+    } else if (this.state.phase === 'rescue') {
+      this.ui.recordSkippedStory(t('chapterFive'), [t('tukiEntrance'), t('vanishLesson')]);
+      this.phase('practice');
+    }
   }
   private fight(ms: number) {
     const p = this.player as KhadokPlayer;
@@ -775,10 +784,10 @@ export class KitchenScene extends GameScene {
           this.fx.lineBetween(this.state.aimX + dx, 428, this.state.aimX + dx, 440);
       } else if (warning) {
         // Sweep/pair lane: shaded floor band the wave will travel along.
-        this.fx.fillStyle(0xd6452b, 0.16 * pulse).fillRect(180, 424, 755, 26);
+        this.fx.fillStyle(0xd6452b, 0.45 * pulse).fillRect(180, 424, 755, 26);
         this.fx.lineStyle(4, 0x5a1f14, 0.85).lineBetween(180, 449, 935, 449);
         this.fx.lineStyle(3, 0xffb03a, pulse).lineBetween(180, 445, 935, 445);
-        this.fx.lineStyle(3, 0xffb03a, 0.75 * pulse);
+        this.fx.lineStyle(4, 0xffb03a, 0.95 * pulse);
         for (let x = 220; x < 935; x += 90) this.fx.lineBetween(x, 428, x - 14, 442);
       }
       for (const w of this.encounter.waves) {
@@ -962,6 +971,7 @@ export class KitchenScene extends GameScene {
       [
         {
           label: t('partTwoContinue'),
+          kind: 'choice',
           run: () => void this.departRoof(),
         },
         {
@@ -988,7 +998,7 @@ export class KitchenScene extends GameScene {
         },
         { label: t('menuReturn'), run: () => this.scene.start(SCENES.TITLE) },
       ],
-      { reward: true },
+      { reward: true, kind: 'choice' },
     );
   }
   private pause() {
