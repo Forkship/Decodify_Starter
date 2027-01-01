@@ -130,15 +130,15 @@ test('keyboard playthrough clears chapter one offline and unlocks Echo Meow sepa
   ).toBeVisible();
   await encounter.getByRole('button', { name: 'Next line' }).click();
   await encounter.getByRole('button', { name: 'Return to street' }).click();
-  await expect(page.getByText('Reach the Scent Gate.')).toBeVisible();
+  await expect(page.locator('.khadok-objective-chip')).toContainText('Reach the Scent Gate.');
 
   // Restart after the puzzle checkpoint. The route and completed puzzle stay available.
   await page.keyboard.press('r');
   await expect(page.getByText('Checkpoint restored.', { exact: false })).toBeVisible();
-  await expect(page.getByText('Reach the Scent Gate.')).toBeVisible();
+  await expect(page.locator('.khadok-objective-chip')).toContainText('Reach the Scent Gate.');
   await page.reload();
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
-  await expect(page.getByText('Reach the Scent Gate.')).toBeVisible();
+  await expect(page.locator('.khadok-objective-chip')).toContainText('Reach the Scent Gate.');
   await page.keyboard.press('q');
   await expect(page.getByText('Mimo · [Echo Meow]')).toBeVisible();
   await page.keyboard.down('ArrowRight');

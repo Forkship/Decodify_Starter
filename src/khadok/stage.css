@@ -318,10 +318,11 @@ html .khadok-runner:is([data-stage='montage'], [data-stage='intro'], [data-stage
   }
 }
 
-/* Dialogue simplification Step 1: one text surface at a time.
-   Modal dialogue open => panel only; objective chip, caption, prompt,
-   boss cue and tutorial are hidden. Outside dialogue the objective is a
-   compact chip (icon + <=6 words, tap to expand). */
+/* Dialogue simplification Step 1: text-surface visibility is decided
+   ONLY by textSurfaceVisibility() in textSurface.ts and applied to the
+   DOM by StreetOverlay.applyTextSurfaces(). CSS styles the chip and
+   accessibility helpers; it never hides/shows a dialogue-related
+   surface on its own. */
 .khadok-objective-chip {
   display: block;
   max-width: 100%;
@@ -340,16 +341,19 @@ html .khadok-runner:is([data-stage='montage'], [data-stage='intro'], [data-stage
 .khadok-objective-chip[hidden] { display: none; }
 .khadok-objective-chip[data-expandable="true"] { cursor: pointer; }
 .khadok-objective-chip[data-expandable="false"] { cursor: default; }
-.khadok-dialogue-open .khadok-objective-chip,
-.khadok-dialogue-open .khadok-caption,
-.khadok-dialogue-open .khadok-talk-prompt,
-.khadok-dialogue-open .khadok-boss-cue,
-.khadok-dialogue-open .khadok-tutorial {
-  display: none !important;
+.khadok-objective-chip:focus-visible {
+  outline: 3px solid var(--khadok-edge, #e6b977);
+  outline-offset: 2px;
 }
-/* Preserve pre-existing objective hiding during quiz ride / kitchen fight /
-   boss states (those rules targeted the old objective <p>; chip is a button). */
-.khadok-lift[data-quiz-ride="true"] .khadok-objective-chip,
-.khadok-kitchen:is([data-kitchen-phase="fight"],[data-kitchen-phase="door"],[data-kitchen-phase="cornered"],[data-kitchen-phase="rescue"]) .khadok-objective-chip {
-  display: none !important;
+.khadok-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  border: 0;
+  white-space: nowrap;
 }
