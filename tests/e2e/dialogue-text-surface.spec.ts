@@ -23,6 +23,7 @@ async function visibleSurfaces(page: Page): Promise<string[]> {
 async function startChapterOne(page: Page) {
   await page.goto('/?renderer=canvas&lang=en');
   await page.getByRole('button', { name: 'New Game', exact: true }).tap();
+  await page.getByRole('button', { name: 'Play Chapter 1', exact: true }).tap();
   const portraitEscape = page.getByRole('button', { name: 'Play in portrait' });
   if (await portraitEscape.isVisible().catch(() => false)) await portraitEscape.tap();
   await page.evaluate(() => document.exitFullscreen().catch(() => {}));

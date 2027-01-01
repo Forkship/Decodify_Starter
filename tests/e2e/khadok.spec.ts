@@ -9,6 +9,7 @@ async function enterStreet(page: Page): Promise<void> {
   const entry = page.getByRole('button', { name: 'New Game' });
   await entry.focus();
   await page.keyboard.press('Enter');
+  await page.getByRole('button', { name: 'Play Chapter 1', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'The Smell of Destiny', level: 2 })).toBeVisible();
   await page.getByRole('button', { name: 'Skip opening' }).click();
   await expect(page.getByText('Find Saiful and learn the shutter’s sound trail.')).toBeVisible();
@@ -203,7 +204,7 @@ test('keyboard playthrough clears chapter one offline and unlocks Echo Meow sepa
   await page.keyboard.press('q');
   await expect(page.getByText('Speak with Darwan Mama at the desk.').first()).toBeVisible();
   await page.reload();
-  await page.getByRole('button', { name: 'Chapters' }).click();
+  await page.getByRole('button', { name: 'New Game' }).click();
   await expect(page.getByRole('button', { name: 'Play Chapter 2', exact: true })).toBeEnabled();
   expect(
     await page.evaluate(

@@ -3,6 +3,7 @@ import { rhythmTap } from './rhythm-driver';
 async function street(page: any) {
   await page.goto('/?renderer=canvas&lang=en');
   await page.getByRole('button', { name: 'New Game', exact: true }).click();
+  await page.getByRole('button', { name: 'Play Chapter 1', exact: true }).click();
   await page.getByRole('button', { name: 'Skip opening' }).click();
   await page.waitForFunction(() =>
     Boolean((window.__DECODIFY__?.scene.getScene('Khadok') as any)?.player?.body.blocked.down),
