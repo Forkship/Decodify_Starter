@@ -411,13 +411,18 @@ export class StreetOverlay {
    * prompt key glyphs swap in CSS via html[data-hint-mode]; skill
    * buttons re-label on their next per-frame update.
    */
-  private refreshHintText(): void {
+  private refreshHintText(announceObjective = false): void {
     if (this.objectiveSource)
       this.setObjective(
         th(
           this.objectiveSource.key as Parameters<typeof th>[0],
           this.objectiveSource.values,
         ),
+        // Input-mode switches only re-word the same task: update the
+        // visible text and accessible label without re-announcing the
+        // whole objective to screen readers. Language changes pass
+        // announceObjective=true (intentional user action).
+        announceObjective,
       );
     const resolve = (caption?: QueuedCaption) => {
       if (caption?.source)
@@ -525,12 +530,20 @@ export class StreetOverlay {
     this.setObjective(text);
   }
 
-  private setObjective(text: string): void {
+  /**
+   * announce=true for a task change (or intentional language change):
+   * the live region speaks the new objective once. announce=false for
+   * a wording-only change (touch/keyboard switch): chip text and
+   * aria-label update silently, expanded state is kept, and the live
+   * region is left untouched so hybrid-device players are not
+   * interrupted with the same task again.
+   */
+  private setObjective(text: string, announce = true): void {
     if (text === this.objectiveFullText) return;
     this.objectiveFullText = text;
-    this.objectiveExpanded = false;
+    if (announce) this.objectiveExpanded = false;
     this.renderObjectiveChip();
-    if (text) {
+    if (text && announce) {
       // Clear first so a repeated objective is still announced.
       this.objectiveAnnouncer.textContent = '';
       requestAnimationFrame(() => {
@@ -779,7 +792,9 @@ export class StreetOverlay {
       .forEach((button, index) => button.setAttribute('aria-label', t(labels[index])));
     this.abilityProgress?.setAttribute('aria-label', t('pounceRecovery'));
     this.renderTutorial();
-    this.refreshHintText();
+    // Intentional language change: announce the objective once in the
+    // new language so screen-reader players hear where they stand.
+    this.refreshHintText(true);
     this.talkTarget = undefined;
     this.applyTextSurfaces();
   }

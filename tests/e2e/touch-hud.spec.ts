@@ -147,3 +147,54 @@ test('desktop keyboard: keyboard tutorial and objective wording unchanged', asyn
   );
   await context.close();
 });
+
+test('input-mode switch re-words silently; task and language changes announce', async ({ page }) => {
+  const labels = await startChapterOne(page);
+  await page.getByRole('button', { name: labels.skip }).tap();
+  const chip = page.locator('.khadok-objective-chip');
+  const announcer = page.locator('.khadok-visually-hidden[aria-live="polite"]');
+  await page.evaluate(() => {
+    const scene = window.__DECODIFY__!.scene.getScene('Khadok') as any;
+    scene.ui.updateObjectiveKey('echoObjective');
+  });
+  const touchWording = 'Reach the Scent Gate. Tap the call button by the brass plate.';
+  const keyboardWording = 'Reach the Scent Gate. Press E or Q by the brass plate.';
+  await expect(chip).toHaveAttribute('aria-label', touchWording);
+  // Task change announces exactly the new objective.
+  await expect.poll(() => announcer.textContent()).toBe(touchWording);
+
+  // Modifier-only keys do not flip a touch player to keyboard hints.
+  await page.keyboard.press('Shift');
+  await page.keyboard.press('Control');
+  await page.keyboard.press('Alt');
+  await expect(page.locator('html')).toHaveAttribute('data-hint-mode', 'touch');
+  await expect(chip).toHaveAttribute('aria-label', touchWording);
+
+  // Real gameplay key: wording + label update, live region untouched
+  // (same task must not be re-announced on hybrid devices).
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('html')).toHaveAttribute('data-hint-mode', 'keyboard');
+  await expect(chip).toHaveAttribute('aria-label', keyboardWording);
+  await page.waitForTimeout(300);
+  expect(await announcer.textContent()).toBe(touchWording);
+
+  // Back to touch: still silent.
+  await page.locator('.khadok-touch-right button').nth(1).tap();
+  await expect(chip).toHaveAttribute('aria-label', touchWording);
+  await page.waitForTimeout(300);
+  expect(await announcer.textContent()).toBe(touchWording);
+
+  // Intentional language change announces in the new language. The
+  // scene re-asserts its real objective after refreshLanguage(), so
+  // the announcement is the Bangla street objective.
+  await page.getByRole('button', { name: 'Pause', exact: true }).tap();
+  await page.getByRole('button', { name: 'Settings', exact: true }).tap();
+  await page.getByRole('button', { name: /বাংলা/ }).tap();
+  await expect
+    .poll(() => announcer.textContent())
+    .toBe('সাইফুলকে খুঁজে শাটারের শব্দের পথটা শেখো।');
+  await expect(chip).toHaveAttribute(
+    'aria-label',
+    'সাইফুলকে খুঁজে শাটারের শব্দের পথটা শেখো।',
+  );
+});

@@ -136,6 +136,23 @@ export function hintModeForPointerType(pointerType: string): HintMode | undefine
   return pointerType === 'touch' || pointerType === 'pen' ? 'touch' : undefined;
 }
 
+/**
+ * Keys that never indicate keyboard gameplay by themselves: modifiers
+ * and lock keys are pressed on the way to something else (or by
+ * accident), so they must not flip a touch player to keyboard hints.
+ */
+const MODIFIER_ONLY_KEYS: ReadonlySet<string> = new Set([
+  'Shift',
+  'Control',
+  'Alt',
+  'Meta',
+  'CapsLock',
+  'NumLock',
+  'ScrollLock',
+  'AltGraph',
+  'ContextMenu',
+]);
+
 export function hintModeForKey(event: {
   key: string;
   metaKey?: boolean;
@@ -145,7 +162,8 @@ export function hintModeForKey(event: {
   // Browser/OS shortcuts (Cmd+R, Ctrl+T…) say nothing about how the
   // player moves the cat; plain keys, arrows and Space do.
   if (event.metaKey || event.ctrlKey || event.altKey) return undefined;
-  return event.key ? 'keyboard' : undefined;
+  if (!event.key || MODIFIER_ONLY_KEYS.has(event.key)) return undefined;
+  return 'keyboard';
 }
 
 let tracking = false;

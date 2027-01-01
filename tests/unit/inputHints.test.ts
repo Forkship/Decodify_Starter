@@ -95,4 +95,11 @@ describe('hint mode switching', () => {
     expect(hintModeForKey({ key: 'r', metaKey: true })).toBeUndefined();
     expect(hintModeForKey({ key: 't', ctrlKey: true })).toBeUndefined();
   });
+
+  it('modifier-only keys never flip the hint mode; gameplay keys do', () => {
+    for (const key of ['Shift', 'Control', 'Alt', 'Meta', 'CapsLock', 'NumLock', 'ScrollLock'])
+      expect(hintModeForKey({ key }), key).toBeUndefined();
+    for (const key of ['ArrowLeft', 'ArrowUp', ' ', 'e', 'q', 'a', 'd', 'Enter', 'Escape'])
+      expect(hintModeForKey({ key }), key).toBe('keyboard');
+  });
 });
