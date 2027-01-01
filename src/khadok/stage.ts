@@ -123,50 +123,115 @@ export function installStageService(): void {
   document.addEventListener('fullscreenchange', schedule);
 }
 
-/**
- * Landscape-first display request, called from a Play tap (user gesture).
- * Android/desktop: fullscreen + landscape lock where supported. iOS Safari
- * on iPhone has neither element fullscreen nor orientation lock, so this
- * resolves false there and the rotate gate takes over. Desktop (fine
- * pointer) is never hijacked into fullscreen.
- */
-export async function requestPlayDisplay(): Promise<boolean> {
-  if (typeof document === 'undefined') return false;
-  if (document.documentElement.dataset.input !== 'coarse') return false;
-  const el = document.documentElement as HTMLElement & {
-    requestFullscreen?: () => Promise<void>;
-  };
-  if (typeof el.requestFullscreen !== 'function') return false;
-  try {
-    if (!document.fullscreenElement) await el.requestFullscreen();
-  } catch {
-    return false;
-  }
-  try {
-    const orientation = screen.orientation as ScreenOrientation & {
-      lock?: (o: string) => Promise<void>;
-    };
-    await orientation.lock?.('landscape');
-  } catch {
-    // Lock is best-effort (unsupported on desktop Safari, needs fullscreen
-    // on Android). Fullscreen alone still removes the browser chrome.
-  }
-  return true;
+export type PlayDisplayOutcome =
+  | 'landscape'
+  | 'fullscreen-portrait'
+  | 'denied'
+  | 'unsupported'
+  | 'not-needed';
+
+export interface PlayDisplayEnv {
+  coarse: boolean;
+  requestFullscreen?: () => Promise<void>;
+  lockLandscape?: () => Promise<void>;
+  isLandscape: () => boolean;
+  /** Resolve true if landscape arrives within ms (lock applies async). */
+  waitForLandscape?: (ms: number) => Promise<boolean>;
+  timeoutMs?: number;
 }
 
-/** True when a portrait phone cannot be rotated for the player by the OS. */
-export function needsRotateGate(): boolean {
-  if (typeof window === 'undefined') return false;
-  const root = document.documentElement;
-  if (root.dataset.input !== 'coarse') return false;
-  if (root.dataset.orientation !== 'portrait') return false;
-  if (document.fullscreenElement) return false;
+function withTimeout(promise: Promise<void>, ms: number): Promise<'ok' | 'timeout'> {
+  return Promise.race([
+    promise.then(() => 'ok' as const),
+    new Promise<'timeout'>((resolve) => setTimeout(() => resolve('timeout'), ms)),
+  ]);
+}
+
+function defaultPlayDisplayEnv(): PlayDisplayEnv {
   const el = document.documentElement as HTMLElement & {
     requestFullscreen?: () => Promise<void>;
   };
-  // Where fullscreen+lock exist, requestPlayDisplay handles rotation; the
-  // gate is for platforms (iPhone Safari) where the player must rotate by hand.
-  return typeof el.requestFullscreen !== 'function';
+  const orientation = screen.orientation as ScreenOrientation & {
+    lock?: (o: string) => Promise<void>;
+  };
+  return {
+    coarse: document.documentElement.dataset.input === 'coarse',
+    requestFullscreen:
+      typeof el.requestFullscreen === 'function' && !document.fullscreenElement
+        ? () => el.requestFullscreen!()
+        : document.fullscreenElement
+          ? () => Promise.resolve()
+          : undefined,
+    lockLandscape:
+      typeof orientation.lock === 'function' ? () => orientation.lock!('landscape') : undefined,
+    isLandscape: () => window.innerWidth > window.innerHeight,
+    waitForLandscape: (ms) =>
+      new Promise((resolve) => {
+        if (window.innerWidth > window.innerHeight) return resolve(true);
+        const timer = setTimeout(() => {
+          window.removeEventListener('resize', check);
+          resolve(window.innerWidth > window.innerHeight);
+        }, ms);
+        const check = () => {
+          if (window.innerWidth > window.innerHeight) {
+            clearTimeout(timer);
+            window.removeEventListener('resize', check);
+            resolve(true);
+          }
+        };
+        window.addEventListener('resize', check);
+      }),
+  };
+}
+
+/**
+ * Landscape-first display request, called from a Play tap (user gesture).
+ * Awaits the *actual* outcome: denied fullscreen, a failed/absent landscape
+ * lock and unsupported APIs (iPhone Safari) are distinct results, and a
+ * hung fullscreen promise times out instead of trapping the player. The
+ * caller decides on the rotate gate from this outcome, never from a
+ * synchronous support guess. Desktop (fine pointer) is never hijacked.
+ */
+export async function requestPlayDisplay(env?: PlayDisplayEnv): Promise<PlayDisplayOutcome> {
+  if (!env && typeof document === 'undefined') return 'unsupported';
+  const e = env ?? defaultPlayDisplayEnv();
+  if (!e.coarse) return 'not-needed';
+  if (e.isLandscape()) return 'landscape';
+  if (!e.requestFullscreen) return 'unsupported';
+  const timeout = e.timeoutMs ?? 1500;
+  try {
+    if ((await withTimeout(e.requestFullscreen(), timeout)) === 'timeout') return 'denied';
+  } catch {
+    return 'denied';
+  }
+  if (e.isLandscape()) return 'landscape';
+  if (e.lockLandscape) {
+    try {
+      await withTimeout(e.lockLandscape(), timeout);
+    } catch {
+      // Lock failed (e.g. not allowed in this context): fall through to the
+      // actual-orientation check below; fullscreen alone removes chrome.
+    }
+  }
+  if (e.isLandscape()) return 'landscape';
+  // The lock can take effect a beat after its promise settles.
+  if (e.waitForLandscape && (await e.waitForLandscape(600))) return 'landscape';
+  return 'fullscreen-portrait';
+}
+
+/**
+ * Rotate gate is needed only when the display request finished and the
+ * player is still in portrait on a touch device with no fullscreen at all
+ * (unsupported API or denied request — iPhone Safari, in-app browsers).
+ * Fullscreen-portrait (lock failed/absent) proceeds straight to the
+ * control deck: the player already got chrome-free play, and gating them
+ * again would be nagging, not help.
+ */
+export function needsRotateGate(outcome: PlayDisplayOutcome): boolean {
+  if (outcome !== 'denied' && outcome !== 'unsupported') return false;
+  if (typeof window === 'undefined') return false;
+  if (document.documentElement.dataset.input !== 'coarse') return false;
+  return window.innerHeight > window.innerWidth;
 }
 
 const GATE_KEY = 'khadok.rotateGate.dismissed.v1';
@@ -181,8 +246,9 @@ export function rotateGateDismissed(): boolean {
 
 /**
  * Designed rotate gate (Bangla + English) with a portrait escape. Shown at
- * most once per session; auto-dismisses if the player rotates to landscape.
- * Calls onContinue exactly once.
+ * most once per session; auto-dismisses if the player rotates to landscape
+ * (resize listener plus a poll, in case a resize event is swallowed).
+ * Calls onContinue exactly once; the escape always works, never traps.
  */
 export function showRotateGate(
   labels: { title: string; body: string; portrait: string },
@@ -197,13 +263,15 @@ export function showRotateGate(
     } catch {
       // Session-only dismissal is fine.
     }
-    window.removeEventListener('resize', onResize);
+    window.removeEventListener('resize', check);
+    clearInterval(poll);
     gate.remove();
     onContinue();
   };
-  const onResize = () => {
+  const check = () => {
     if (window.innerWidth > window.innerHeight) finish();
   };
+  const poll = setInterval(check, 250);
   const gate = document.createElement('div');
   gate.className = 'khadok-rotate-gate';
   gate.setAttribute('role', 'dialog');
@@ -222,31 +290,172 @@ export function showRotateGate(
   escape.addEventListener('click', finish);
   gate.append(phone, title, body, escape);
   document.body.append(gate);
-  window.addEventListener('resize', onResize);
+  window.addEventListener('resize', check);
   escape.focus({ preventScroll: true });
 }
 
 /**
- * Android/browser Back should pause the game, not exit it. Push a guard
- * history entry when play starts; the first Back pops it and pauses (and
- * re-arms the guard), a second Back while paused is left alone so the
- * player can actually leave. Returns a cleanup function.
+ * Android/browser Back should pause the game, not exit it.
+ *
+ * Lifecycle rules (the old version broke all of these):
+ * - One guard total. Installing again (chapter change, runner handoff)
+ *   replaces the callbacks instead of pushing another history entry, and
+ *   the previous owner's cleanup becomes a no-op.
+ * - Back during play pops the guard, pauses, and re-arms.
+ * - Back while paused is left alone so the player can leave — but the
+ *   guard re-arms on the next resume gesture, so Back after resuming
+ *   pauses again instead of exiting.
+ * - Forward back into the guard entry just re-arms; no pause/resume.
+ * - Cleanup (return to menu) consumes the guard entry silently, so menu
+ *   Back behaves normally instead of popping stale guard entries.
+ * - A guard entry surviving a reload is adopted, not duplicated.
  */
-export function installBackGuard(isPaused: () => boolean, pause: () => void): () => void {
-  try {
-    history.pushState({ khadokPlayGuard: true }, '');
-  } catch {
-    return () => {};
-  }
-  const onPop = () => {
-    if (isPaused()) return;
+export interface BackGuardEnv {
+  pushState: (state: unknown) => void;
+  back: () => void;
+  currentState: () => unknown;
+  onPop: (cb: (state: unknown) => void) => () => void;
+  onGesture: (cb: () => void) => () => void;
+}
+
+interface GuardMarker {
+  khadokPlayGuard: true;
+  id: number;
+}
+
+function guardId(state: unknown): number | null {
+  const marker = state as Partial<GuardMarker> | null;
+  return marker?.khadokPlayGuard === true && typeof marker.id === 'number' ? marker.id : null;
+}
+
+export function createBackGuardController(env: BackGuardEnv) {
+  let seq = 0;
+  let owner = 0;
+  let active = false;
+  let id = 0;
+  let armed = false;
+  let consumedWhilePaused = false;
+  let suppressUntil = 0;
+  let isPaused: () => boolean = () => false;
+  let pause: () => void = () => {};
+  let offPop: (() => void) | null = null;
+  let offGesture: (() => void) | null = null;
+
+  const arm = () => {
+    env.pushState({ khadokPlayGuard: true, id } satisfies GuardMarker);
+    armed = true;
+    consumedWhilePaused = false;
+  };
+
+  const onPop = (state: unknown) => {
+    if (!active) return;
+    if (Date.now() < suppressUntil) {
+      suppressUntil = 0;
+      return;
+    }
+    if (guardId(state) === id) {
+      // Forward navigation back into the guard entry.
+      armed = true;
+      consumedWhilePaused = false;
+      return;
+    }
+    armed = false;
+    if (isPaused()) {
+      // Second Back while paused: let the player leave. Re-arm happens on
+      // the resume gesture (see onGesture) if they stay and resume.
+      consumedWhilePaused = true;
+      return;
+    }
     pause();
     try {
-      history.pushState({ khadokPlayGuard: true }, '');
+      arm();
     } catch {
       // History unavailable (sandboxed iframe): Back keeps default behaviour.
     }
   };
-  window.addEventListener('popstate', onPop);
-  return () => window.removeEventListener('popstate', onPop);
+
+  const onGesture = () => {
+    if (!active || !consumedWhilePaused || isPaused()) return;
+    try {
+      arm();
+    } catch {
+      // As above.
+    }
+  };
+
+  return {
+    install(nextIsPaused: () => boolean, nextPause: () => void): () => void {
+      isPaused = nextIsPaused;
+      pause = nextPause;
+      const myOwner = ++owner;
+      if (!active) {
+        active = true;
+        const existing = guardId(env.currentState());
+        try {
+          if (existing !== null) {
+            id = existing;
+            armed = true;
+          } else {
+            id = ++seq;
+            arm();
+          }
+        } catch {
+          active = false;
+          return () => {};
+        }
+        offPop = env.onPop(onPop);
+        offGesture = env.onGesture(onGesture);
+      } else if (consumedWhilePaused && !isPaused()) {
+        // Chapter change while the guard was consumed: re-arm for the new scene.
+        try {
+          arm();
+        } catch {
+          // As above.
+        }
+      }
+      return () => {
+        if (!active || owner !== myOwner) return; // superseded by a newer scene
+        active = false;
+        offPop?.();
+        offGesture?.();
+        offPop = offGesture = null;
+        if (armed && guardId(env.currentState()) === id) {
+          // Consume our entry so menu Back is normal again. The resulting
+          // popstate is suppressed; the timestamp guards against eating a
+          // later, genuine Back if the pop never arrives.
+          armed = false;
+          suppressUntil = Date.now() + 1000;
+          env.back();
+        }
+        consumedWhilePaused = false;
+      };
+    },
+  };
+}
+
+let sharedBackGuard: ReturnType<typeof createBackGuardController> | null = null;
+
+export function installBackGuard(isPaused: () => boolean, pause: () => void): () => void {
+  if (typeof window === 'undefined') return () => {};
+  sharedBackGuard ??= createBackGuardController({
+    pushState: (state) => history.pushState(state, ''),
+    back: () => history.back(),
+    currentState: () => history.state,
+    onPop: (cb) => {
+      const handler = (event: PopStateEvent) => cb(event.state);
+      window.addEventListener('popstate', handler);
+      return () => window.removeEventListener('popstate', handler);
+    },
+    onGesture: (cb) => {
+      // click/keyup fire after the resume control's own handler, so
+      // isPaused() already reflects the resumed state.
+      window.addEventListener('click', cb);
+      window.addEventListener('keyup', cb);
+      return () => {
+        window.removeEventListener('click', cb);
+        window.removeEventListener('keyup', cb);
+      };
+    },
+  });
+  return sharedBackGuard.install(isPaused, pause);
 }

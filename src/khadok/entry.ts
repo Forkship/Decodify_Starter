@@ -47,28 +47,30 @@ export function mountKhadokEntry(title: Phaser.Scene): void {
   menu.lang = language;
   menu.style.setProperty('--khadok-cover', marketCoverBackground);
   let opening = false;
-  let displayGateDone = false;
-  // Landscape-first: on the first Play tap, ask for fullscreen + landscape
-  // lock where the platform supports it; where it cannot rotate for the
-  // player (iPhone Safari portrait), show the designed rotate gate once.
-  // Returns true when launch must wait for the gate.
-  function displayGate(proceed: () => void): boolean {
-    if (displayGateDone) return false;
-    displayGateDone = true;
-    void requestPlayDisplay();
-    if (needsRotateGate() && !rotateGateDismissed()) {
-      showRotateGate(
-        { title: t('rotateTitle'), body: t('rotateBody'), portrait: t('rotatePortrait') },
-        proceed,
-      );
-      return true;
-    }
-    return false;
+  let displayGatePromise: Promise<void> | null = null;
+  // Landscape-first: on the first Play tap, await the actual fullscreen /
+  // landscape-lock outcome before launching, so a late rotation cannot flip
+  // orientation after the scene starts (which pauses it) and a denied or
+  // unsupported request still gets the designed rotate gate once. The gate
+  // always resolves — rotate, or tap the portrait escape — never traps.
+  function displayGate(): Promise<void> {
+    displayGatePromise ??= (async () => {
+      const outcome = await requestPlayDisplay().catch(() => 'denied' as const);
+      if (needsRotateGate(outcome) && !rotateGateDismissed()) {
+        await new Promise<void>((resolve) =>
+          showRotateGate(
+            { title: t('rotateTitle'), body: t('rotateBody'), portrait: t('rotatePortrait') },
+            resolve,
+          ),
+        );
+      }
+    })();
+    return displayGatePromise;
   }
   async function launchPartTwo() {
     if (opening || !khadokProgress.rooftopReached) return;
-    if (displayGate(() => void launchPartTwo())) return;
     opening = true;
+    await displayGate();
     try {
       await enterPartTwo(title);
     } catch (error) {
@@ -102,8 +104,8 @@ export function mountKhadokEntry(title: Phaser.Scene): void {
       (chapter === 5 && !khadokProgress.kitchenUnlocked)
     )
       return;
-    if (displayGate(() => void launch(checkpoint, chapter))) return;
     opening = true;
+    await displayGate();
     loading.lang = language;
     loadingTitle.textContent = t('title');
     loadingChapter.textContent = t(
