@@ -10,6 +10,7 @@ import type { RhythmPhase } from './RhythmLesson';
 import {khadokProgress} from './progress';
 import {getDifficulty} from './difficulty';
 import {installBackGuard} from './stage';
+import {captionAllowed, objectiveChipLabel, objectiveNeedsExpand} from './textSurface';
 
 type TouchIntent = 'left' | 'right' | 'jump';
 
@@ -36,7 +37,9 @@ export class StreetOverlay {
   private talkTarget: string | undefined;
   private readonly streetFeedback = document.createElement('div');
   private readonly caption = document.createElement('p');
-  private readonly objective = document.createElement('p');
+  private readonly objective = document.createElement('button');
+  private objectiveFullText = '';
+  private objectiveExpanded = false;
   private readonly fish = document.createElement('span');
   private readonly lives = document.createElement('p');
   private readonly earnedFish = document.createElement('span');
@@ -100,7 +103,14 @@ export class StreetOverlay {
     const title = document.createElement('h1');
     title.textContent = chapterTitle;
     this.hud.className = 'khadok-hud';
-    this.objective.setAttribute('role', 'status');
+    this.objective.type = 'button';
+    this.objective.className = 'khadok-objective-chip';
+    this.objective.setAttribute('aria-expanded', 'false');
+    this.objective.addEventListener('click', () => {
+      if (!objectiveNeedsExpand(this.objectiveFullText)) return;
+      this.objectiveExpanded = !this.objectiveExpanded;
+      this.renderObjectiveChip();
+    });
     this.caption.className = 'khadok-caption';
     this.caption.setAttribute('role', 'status');
     this.caption.hidden = true;
@@ -407,7 +417,21 @@ export class StreetOverlay {
   }
 
   updateObjective(text: string): void {
+    if (text === this.objectiveFullText) return;
+    this.objectiveFullText = text;
+    this.objectiveExpanded = false;
+    this.renderObjectiveChip();
+  }
+
+  private renderObjectiveChip(): void {
+    const full = this.objectiveFullText;
+    const label = this.objectiveExpanded ? full : objectiveChipLabel(full);
+    const text = full ? '◎ ' + label : '';
     if (this.objective.textContent !== text) this.objective.textContent = text;
+    this.objective.hidden = !full;
+    this.objective.setAttribute('aria-expanded', String(this.objectiveExpanded));
+    this.objective.setAttribute('aria-label', full);
+    this.objective.dataset.expandable = String(objectiveNeedsExpand(full));
   }
 
   updateFish(count: number, total: number): void {
@@ -437,6 +461,9 @@ export class StreetOverlay {
   }
 
   say(text: string, portrait?: string): void {
+    // One-text-surface policy: captions never stack on modal dialogue and
+    // are dropped rather than queued stale behind it.
+    if (!captionAllowed(!this.panel.hidden)) return;
     this.priorityTime = 1600;
     this.ambientTarget = undefined;
     this.captionTime = 6500;
@@ -554,7 +581,10 @@ export class StreetOverlay {
     delete this.panel.dataset.defeat;
     this.clearMovement();
     this.hud.inert = this.touch.inert = this.talkPrompt.inert = true;
-    this.caption.hidden = true;
+    // Dialogue open = panel is the only text surface (chip/caption/prompt
+    // hidden via .khadok-dialogue-open in stage.css).
+    this.root.classList.add('khadok-dialogue-open');
+    this.clearCaption();
     const card = document.createElement('div');
     card.className = 'khadok-card';
     this.panel.dataset.motion = String(!settings.reducedFx);
@@ -719,6 +749,7 @@ export class StreetOverlay {
   hidePanel(canvas: HTMLCanvasElement): void {
     this.exitAction = undefined;
     this.panel.hidden = true;
+    this.root.classList.remove('khadok-dialogue-open');
     this.hud.inert = this.touch.inert = this.talkPrompt.inert = false;
     canvas.tabIndex = -1;
     canvas.focus({ preventScroll: true });
