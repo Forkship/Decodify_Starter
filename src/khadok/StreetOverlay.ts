@@ -124,6 +124,12 @@ export class StreetOverlay {
   // panel or scene.
   private holdSkipTimer?: ReturnType<typeof setTimeout>;
   private holdSkipButtonEl?: HTMLButtonElement;
+  private holdSkipPointerId?: number;
+  // Multi-touch guard: pointers currently down on the dialogue panel.
+  // If a second finger lands while one is down, neither release may
+  // tap-advance (palm/second-finger accidents, double-advance).
+  private readonly panelPointers = new Set<number>();
+  private panelMultiTouch = false;
   // Space pressed to advance dialogue: its release is swallowed at
   // window level even if that press closed the final panel, so the
   // keyup cannot jump or re-activate a control in gameplay.
@@ -896,6 +902,15 @@ export class StreetOverlay {
    */
   private installDialogueAdvance(): void {
     const consume = (event: Event) => {
+      if (event instanceof PointerEvent) {
+        if (event.type === 'pointerdown') {
+          if (this.panelPointers.size > 0 && !this.panelPointers.has(event.pointerId))
+            this.panelMultiTouch = true;
+          this.panelPointers.add(event.pointerId);
+        } else if (event.type === 'pointerup' || event.type === 'pointercancel') {
+          this.panelPointers.delete(event.pointerId);
+        }
+      }
       if (this.panel.hidden || !this.currentPanel || this.currentPanel.advanceIndex < 0) return;
       if ((event.target as HTMLElement).closest('button, input, a, label')) return;
       // stopPropagation only: preventDefault here would suppress the
@@ -906,6 +921,15 @@ export class StreetOverlay {
     for (const type of ['pointerdown', 'pointerup', 'pointercancel', 'touchstart', 'touchend'] as const)
       this.panel.addEventListener(type, consume);
     this.panel.addEventListener('click', (event) => {
+      if (this.panelMultiTouch) {
+        // Multi-touch gesture: no advance and no button activation
+        // from any finger. Reset once every pointer is up so the
+        // next clean single tap works.
+        if (this.panelPointers.size === 0) this.panelMultiTouch = false;
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+      }
       const panel = this.currentPanel;
       if (this.panel.hidden || !panel || panel.advanceIndex < 0) return;
       if ((event.target as HTMLElement).closest('button, input, a, label')) return;
@@ -977,6 +1001,7 @@ export class StreetOverlay {
   private cancelHoldSkip(): void {
     if (this.holdSkipTimer) clearTimeout(this.holdSkipTimer);
     this.holdSkipTimer = undefined;
+    this.holdSkipPointerId = undefined;
     this.holdSkipButtonEl?.classList.remove('khadok-holding');
     this.holdSkipButtonEl = undefined;
   }
@@ -992,9 +1017,13 @@ export class StreetOverlay {
     control.addEventListener('pointerdown', (event) => {
       event.preventDefault();
       event.stopPropagation();
+      // A second finger on the hold button neither restarts nor
+      // owns the hold; only the first pointer can complete/cancel it.
+      if (this.holdSkipTimer) return;
       held = false;
       const panelAtPress = this.currentPanel;
       this.cancelHoldSkip();
+      this.holdSkipPointerId = event.pointerId;
       this.holdSkipButtonEl = control;
       control.classList.add('khadok-holding');
       this.holdSkipTimer = setTimeout(() => {
@@ -1009,7 +1038,9 @@ export class StreetOverlay {
     for (const type of ['pointerup', 'pointercancel', 'pointerleave'] as const)
       control.addEventListener(type, (event) => {
         event.stopPropagation();
-        cancel();
+        // Only the owning pointer's release cancels the hold; a
+        // second finger lifting must not kill the first finger's hold.
+        if (event.pointerId === this.holdSkipPointerId) cancel();
       });
     control.addEventListener('click', (event) => {
       event.preventDefault();
@@ -1109,11 +1140,17 @@ export class StreetOverlay {
       card.append(subtitle);
     }
     if (options?.portrait) card.append(this.portrait(options.portrait));
+    const linesEl = document.createElement('div');
+    linesEl.className = 'khadok-panel-lines';
+    linesEl.id = 'khadok-panel-lines';
     for (const line of lines) {
       const paragraph = document.createElement('p');
       paragraph.textContent = line;
-      (card.querySelector('.khadok-encounter-copy') ?? card).append(paragraph);
+      linesEl.append(paragraph);
     }
+    (card.querySelector('.khadok-encounter-copy') ?? card).append(linesEl);
+    // Screen readers announce title + story lines for the modal.
+    this.panel.setAttribute('aria-describedby', linesEl.id);
     if (options?.beat) {
       this.beatButton.onclick = options.beat;
       this.beatFeedback.textContent = '';

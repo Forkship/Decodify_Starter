@@ -130,6 +130,18 @@ describe('RecapLog', () => {
   });
 });
 
+describe('recap campaign restart scoping', () => {
+  it('clear() drops previous run; recording after clear starts fresh', () => {
+    const log = new RecapLog();
+    log.record('Saiful', ['Old run line'], false);
+    log.clear();
+    expect(log.size).toBe(0);
+    expect(log.displayLines()).toEqual([]);
+    log.record('Mimo', ['New run line'], false);
+    expect(log.displayLines()).toEqual(['Mimo — New run line']);
+  });
+});
+
 describe('recap language re-render', () => {
   it('stores locale keys and re-renders after a language change', () => {
     setLanguage('en');

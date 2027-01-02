@@ -228,3 +228,137 @@ test('untagged panel never tap-advances (safe metadata default)', async ({ page 
   expect(await page.evaluate(() => (window as any).__ran)).toBe(0);
   await expect(page.locator('.khadok-panel')).toContainText('Untagged panel line');
 });
+
+test('multi-touch on dialogue never advances; next clean tap does', async ({ page }) => {
+  await startChapterOneIntro(page);
+  await page.getByRole('button', { name: 'Skip opening' }).tap();
+  await expect(page.locator('.khadok-objective-chip')).toBeVisible();
+  await page.evaluate(() => {
+    const scene = window.__DECODIFY__!.scene.getScene('Khadok') as any;
+    const show = (n: number) =>
+      scene.ui.showPanel('Saiful', [`Multi line ${n}`], [
+        { label: 'Next line', kind: 'advance', run: () => show(n + 1) },
+      ], { kind: 'dialogue' });
+    show(1);
+  });
+  await expect(page.locator('.khadok-panel')).toContainText('Multi line 1');
+  await page.waitForTimeout(400);
+  // Two fingers down together, both released: neither may advance.
+  await page.evaluate(() => {
+    const panel = document.querySelector('.khadok-panel')!;
+    for (const id of [21, 22])
+      panel.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: id }));
+    for (const id of [21, 22]) {
+      panel.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: id }));
+      panel.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+    }
+  });
+  await page.waitForTimeout(300);
+  await expect(page.locator('.khadok-panel')).toContainText('Multi line 1');
+  // Clean single tap still advances exactly once.
+  await page.locator('.khadok-panel').tap({ position: { x: 30, y: 60 } });
+  await expect(page.locator('.khadok-panel')).toContainText('Multi line 2');
+});
+
+test('second finger cannot cancel or restart a hold-to-skip', async ({ page }) => {
+  await startChapterOneIntro(page);
+  await page.getByRole('button', { name: 'Skip opening' }).tap();
+  await expect(page.locator('.khadok-objective-chip')).toBeVisible();
+  await page.evaluate(() => {
+    const scene = window.__DECODIFY__!.scene.getScene('Khadok') as any;
+    const show = (n: number) =>
+      scene.ui.showPanel('Saiful', [`Hold line ${n}`], [
+        { label: n < 3 ? 'Next line' : 'Done', kind: 'advance', run: () => (n < 3 ? show(n + 1) : scene.ui.hidePanel(scene.game.canvas)) },
+      ], { kind: 'dialogue' });
+    show(1);
+  });
+  await expect(page.locator('.khadok-hold-skip')).toBeVisible();
+  await page.evaluate(() => {
+    const el = document.querySelector('.khadok-hold-skip')!;
+    el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 31 }));
+    // Second finger lands and lifts: must not cancel finger one's hold.
+    el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 32 }));
+    el.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 32 }));
+  });
+  await page.waitForTimeout(1000);
+  await expect(page.locator('.khadok-panel')).toBeHidden();
+});
+
+test('hold-skip survives no rapid panel churn or scene-overlay destroy', async ({ page }) => {
+  await startChapterOneIntro(page);
+  await page.getByRole('button', { name: 'Skip opening' }).tap();
+  await expect(page.locator('.khadok-objective-chip')).toBeVisible();
+  await page.evaluate(() => {
+    const scene = window.__DECODIFY__!.scene.getScene('Khadok') as any;
+    const show = (n: number) =>
+      scene.ui.showPanel('Saiful', [`Churn line ${n}`], [
+        { label: 'Next line', kind: 'advance', run: () => show(n + 1) },
+      ], { kind: 'dialogue' });
+    show(1);
+    document.querySelector('.khadok-hold-skip')!
+      .dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 41 }));
+    // Rapid transitions mid-hold: close, reopen, churn panels.
+    scene.ui.hidePanel(scene.game.canvas);
+    show(2);
+    show(3);
+  });
+  await page.waitForTimeout(1000);
+  await expect(page.locator('.khadok-panel')).toBeVisible();
+  await expect(page.locator('.khadok-panel')).toContainText('Churn line 3');
+  await expect(page.locator('.khadok-holding')).toHaveCount(0);
+});
+
+test('dialogue modal semantics: dialog role, labelledby, describedby, focus, live regions', async ({ page }) => {
+  await startChapterOneIntro(page);
+  const panel = page.locator('.khadok-panel');
+  await expect(panel).toHaveAttribute('role', 'dialog');
+  await expect(panel).toHaveAttribute('aria-modal', 'true');
+  await expect(panel).toHaveAttribute('aria-labelledby', 'khadok-panel-title');
+  await expect(panel).toHaveAttribute('aria-describedby', 'khadok-panel-lines');
+  await expect(page.locator('#khadok-panel-lines p').first()).toBeVisible();
+  // Focus lands inside the modal on a real button (SR/keyboard entry).
+  const focused = await page.evaluate(() => document.activeElement?.tagName);
+  expect(focused).toBe('BUTTON');
+  await page.getByRole('button', { name: 'Skip opening' }).tap();
+  await expect(page.locator('.khadok-objective-chip')).toBeVisible();
+  // Objective announcer + caption are polite live regions.
+  await expect(page.locator('.khadok-visually-hidden[aria-live="polite"]')).toHaveAttribute('aria-live', 'polite');
+  await expect(page.locator('.khadok-caption')).toHaveAttribute('role', 'status');
+  // Hold-skip exposes an accessible name.
+  await page.evaluate(() => {
+    const scene = window.__DECODIFY__!.scene.getScene('Khadok') as any;
+    scene.ui.showPanel('Saiful', ['Aria line'], [
+      { label: 'Next line', kind: 'advance', run: () => scene.ui.hidePanel(scene.game.canvas) },
+    ], { kind: 'dialogue' });
+  });
+  await expect(page.getByRole('button', { name: /hold/i })).toBeVisible();
+});
+
+test('restarting campaign without refresh clears previous run recap', async ({ page }) => {
+  await startChapterOneIntro(page);
+  await page.getByRole('button', { name: 'Skip opening' }).tap();
+  await expect(page.locator('.khadok-objective-chip')).toBeVisible();
+  await page.evaluate(() => {
+    const scene = window.__DECODIFY__!.scene.getScene('Khadok') as any;
+    scene.ui.showPanel('Saiful', ['Previous run unique line'], [
+      { label: 'Done', kind: 'advance', run: () => scene.ui.hidePanel(scene.game.canvas) },
+    ], { kind: 'dialogue' });
+  });
+  await page.getByRole('button', { name: 'Done' }).tap();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Recap', exact: true }).tap();
+  await expect(page.locator('.khadok-panel')).toContainText('Previous run unique line');
+  await page.getByRole('button', { name: 'Back to pause' }).tap();
+  await page.getByRole('button', { name: 'Return to main menu' }).tap();
+  await page.getByRole('button', { name: 'New Game', exact: true }).tap();
+  await page.getByRole('button', { name: /Start over|Play Chapter 1/ }).first().tap();
+  const portraitEscape = page.getByRole('button', { name: /Play in portrait/ });
+  if (await portraitEscape.isVisible().catch(() => false)) await portraitEscape.tap();
+  await expect(page.locator('.khadok-panel')).toBeVisible();
+  await page.getByRole('button', { name: 'Skip opening' }).tap();
+  await expect(page.locator('.khadok-objective-chip')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Recap', exact: true }).tap();
+  await expect(page.locator('.khadok-panel')).not.toContainText('Previous run unique line');
+  await expect(page.locator('.khadok-panel')).toContainText('Follow the scent');
+});

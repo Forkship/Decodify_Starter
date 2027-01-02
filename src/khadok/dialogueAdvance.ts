@@ -143,6 +143,11 @@ export class RecapLog {
     this.entries.push(entry);
   }
 
+  /** New campaign/start-over: previous run's dialogue must not leak. */
+  clear(): void {
+    this.entries = [];
+  }
+
   get size(): number {
     return this.entries.length;
   }
