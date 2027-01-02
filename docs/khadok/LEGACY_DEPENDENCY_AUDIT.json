@@ -1,0 +1,72 @@
+{
+  "rationale": "Retire playable predecessor while retaining shared-system assertions in an e2e-only harness.",
+  "productionWorld": [
+    "groups",
+    "level",
+    "player",
+    "levelDef",
+    "finished",
+    "stepRemainder",
+    "dying",
+    "platformPrev",
+    "constructor",
+    "resetWorld",
+    "buildWorld",
+    "createWorldPlayer",
+    "advanceWorld",
+    "setupCamera",
+    "lookAhead",
+    "carryRiders",
+    "burst"
+  ],
+  "movedToTestOnly": {
+    "src/scenes/HudScene.ts": "tests/harness/scenes/HudScene.ts",
+    "src/scenes/LevelSelectScene.ts": "tests/harness/scenes/LevelSelectScene.ts",
+    "src/scenes/PauseScene.ts": "tests/harness/scenes/PauseScene.ts",
+    "src/scenes/ResultScene.ts": "tests/harness/scenes/ResultScene.ts",
+    "src/systems/GuideSystem.ts": "tests/harness/systems/GuideSystem.ts",
+    "src/systems/SignalSystem.ts": "tests/harness/systems/SignalSystem.ts",
+    "src/systems/GameState.ts": "tests/harness/systems/GameState.ts",
+    "src/entities/SignalBridge.ts": "tests/harness/entities/SignalBridge.ts",
+    "src/entities/SignalRelay.ts": "tests/harness/entities/SignalRelay.ts",
+    "src/guide/guide.ts": "tests/harness/guide/guide.ts",
+    "src/guide/sections.ts": "tests/harness/guide/sections.ts",
+    "src/levels/worlds.ts": "tests/harness/worlds.ts",
+    "src/levels/world1/1-1.json": "tests/harness/world1/1-1.json",
+    "src/levels/world1/1-2.json": "tests/harness/world1/1-2.json",
+    "src/levels/world1/1-3.json": "tests/harness/world1/1-3.json",
+    "src/levels/world1/1-4.json": "tests/harness/world1/1-4.json",
+    "src/levels/world1/_template.json": "tests/harness/world1/_template.json",
+    "server/hintHandler.ts": "tests/harness/server/hintHandler.ts",
+    "api/hint.ts": "tests/harness/api/hint.ts",
+    "src/ai/hintClient.ts": "tests/harness/ai/hintClient.ts",
+    "public/assets/demo-hero.png": "tests/harness/assets/demo-hero.png",
+    "public/assets/demo-enemy.png": "tests/harness/assets/demo-enemy.png",
+    "public/assets/demo-npc.png": "tests/harness/assets/demo-npc.png",
+    "public/assets/README.md": "tests/harness/assets/README.md"
+  },
+  "retained": [
+    "Player/controller",
+    "fixed-step GameScene world methods",
+    "LevelManager",
+    "input",
+    "settings",
+    "audio",
+    "save infrastructure",
+    "generic entity/texture toolkit"
+  ],
+  "removedProductionRegistration": [
+    "Game",
+    "Hud",
+    "LevelSelect",
+    "Pause",
+    "Result",
+    "signal.*",
+    "npc.keeper",
+    "enemy.walker",
+    "coin"
+  ],
+  "archived": {
+    "src/ai/client.ts": "docs/archive/starter/optional-ai-client.ts.txt"
+  }
+}

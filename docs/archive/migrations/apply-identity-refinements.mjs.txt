@@ -1,0 +1,64 @@
+import fs from 'node:fs';
+const edit=(file,fn)=>fs.writeFileSync(file,fn(fs.readFileSync(file,'utf8')));
+edit('src/khadok/artAssets.ts',s=>s.replace('market-opening.webp','mimo-genuine-cover.webp'));
+edit('src/khadok/castAssets.ts',s=>s.replace('mimo-photo-atlas.webp','mimo-identity-atlas.webp').replace('saiful-market.webp','saiful-identity-body.webp').replace('saiful-refined.webp','saiful-identity-portrait-0.webp')+`\n${Array.from({length:6},(_,i)=>`import saiful${i} from './art/saiful-identity-portrait-${i}.webp';`).join('\n')}\nexport const saifulExpressions = [saiful0,saiful1,saiful2,saiful3,saiful4,saiful5];\n`);
+edit('src/khadok/entry.ts',s=>s.replace("import { language", "import { readLobbyCheckpoint } from './lobbyState';\nimport { language").replace("    const content = document.createElement('div');\n    content.className", "    menu.dataset.section = section;\n    const content = document.createElement('div');\n    content.className").replace("        if (checkpoint) void launch(checkpoint);", "        if (khadokProgress.echoMeow && readLobbyCheckpoint()) void launch(undefined, 2);\n        else if (checkpoint) void launch(checkpoint);"));
+for(const lang of ['en','bn'])edit(`src/khadok/locales/${lang}.json`,s=>{const v=JSON.parse(s);delete v.creditText;Object.assign(v,lang==='bn'?{
+ rhythmIntro:'সাইফুল: তিন পর্বে তাল মেলাই। আগে শোনো, ‘এখন’ দেখলে চাপো।',rhythmInstructions:'ভুল হলে ওই তালটা আবার দাও। চাইলে সময়ের চাপ ছাড়াই খেলো।',rhythmMiss:'আগে পড়ে গেছে। পরের ইশারাটা দেখো।',rhythmNext:'বেশ! এবার নতুন ছন্দ।',rhythmGood:'তালটা মিলেছে!',rhythmEarly:'একটু আগে। ইশারার জন্য অপেক্ষা করো।',rhythmLate:'একটু পরে হয়েছে। আবার শোনো।',
+ catLine:'মিউ! সামনে সাইফুলের দোকান। শাটারটা আজও আটকে আছে।',saifulGreets:'আরে মিমো! খিদের গন্ধে এদিকে?',mimoReplies:'মিউ! আগে দেখি পথটা খোলে কি না।',saifulExplains:'শাটারটা তালে খোলে। আমি বাজাই, তুমি মিলাও।',mimoAccepts:'মিউ! শুরু করা যাক।',saifulSeesWin:'বাহ! তোমার ডাকেও এখন ঝংকার আছে।',mimoSeesWin:'মিউ! ওই পিতলের গেটেও ডেকে দেখি।',saifulAmbient:'মিমো, পিতলের গেটের কাছে গিয়ে ডাক দাও।',lobbyAmbient:'ধীরে সুস্থে করো মিমো। যতটুকু করেছ, রাখা আছে।',exitChallenge:'এখন থাক, বাইরে যাই',
+ }:{rhythmIntro:'Saiful: Three rounds. Listen first; tap when you see Now.',rhythmInstructions:'A miss retries this beat. You can play without timing pressure.',rhythmGood:'Right on the beat!',rhythmEarly:'A little early. Wait for the cue.',rhythmLate:'A little late. Listen again.',saifulAmbient:'Try your call beside the brass gate, Mimo.',lobbyAmbient:'Take your time, Mimo. Your progress is safe.',exitChallenge:'Leave for now'});return JSON.stringify(v,null,2)+'\n';});
+edit('src/khadok/streetState.ts',s=>s.replace('  bells?: number;','  bells?: number;\n  rhythm?: { round: number; hits: number; misses: number; assisted: boolean };').replace('  reachCheckpoint(tile: TilePoint): boolean {','  saveRhythm(rhythm: StreetCheckpoint[\'rhythm\']): void { this.saved = { ...this.saved, rhythm, helpedLocalCat: this.helpedLocalCat }; }\n\n  reachCheckpoint(tile: TilePoint): boolean {').replace('      tile: { ...tile },','      ...this.saved,\n      tile: { ...tile },').replace('normal: [[460, 460, 460], [320, 730, 410, 580]],','normal: [[460, 460, 460], [320, 730, 410, 580], [480, 290, 720, 360, 540]],').replace("constructor(mode: Difficulty = 'normal') {", "constructor(mode: Difficulty = 'normal', saved?: StreetCheckpoint['rhythm']) {").replace('    this.window = baseWindows[mode];','    this.window = baseWindows[mode];\n    if (saved && Number.isInteger(saved.round) && saved.round >= 0 && saved.round < this.rounds.length && Number.isInteger(saved.hits) && saved.hits >= 0 && saved.hits < this.rounds[saved.round].length) { this.round = saved.round; this.hits = saved.hits; this.misses = Math.max(0, saved.misses || 0); }').replace('  get totalRounds(): number',"  get timing(): 'early' | 'late' { const lead = this.rounds[this.round]?.[this.hits] ?? 0; const length = this.round === 0 ? this.window : this.window * .78; return this.elapsed % (lead + length + 150) < lead ? 'early' : 'late'; }\n  get totalRounds(): number").replace('      tile, fish:','      rhythm: raw.rhythm && typeof raw.rhythm === \'object\' ? raw.rhythm : undefined,\n      tile, fish:'));
+edit('src/khadok/KhadokScene.ts',s=>{
+ s=s.replace("import Phaser from 'phaser';","import Phaser from 'phaser';\nimport { catPose } from './catPose';\nimport { ProximityDialogue } from './proximity';").replace('castAssets, castPortraits','castAssets, castPortraits, saifulExpressions').replace('  private detailedCat', '  private proximity = new ProximityDialogue();\n  private detailedCat');
+ s=s.replace('    for (const asset of [saiful, localCat]) {','    if (!this.textures.exists(saiful.key)) this.load.spritesheet(saiful.key, saiful.url, { frameWidth: 128, frameHeight: 192 });\n    for (const asset of [localCat]) {');
+ s=s.replace('this.rhythm = new StreetRhythm(getDifficulty());','this.rhythm = new StreetRhythm(getDifficulty(), data.checkpoint?.rhythm);').replace('    this.usedUntimed = false;','    this.usedUntimed = data.checkpoint?.rhythm?.assisted === true;\n    this.proximity = new ProximityDialogue();');
+ s=s.replace("    this.streetAudio.sync(this.mode);","    this.ui?.tick(delta);\n    this.streetAudio.sync(this.mode);").replace("      if (this.shopkeeper && !settings.reducedFx) this.shopkeeper.setRotation(this.rhythm.cueOpen ? -0.035 : 0);","      this.setSaifulMood(open ? 2 : 1);");
+ s=s.replace('    this.ui.setTalkTarget(talkTarget);',`    this.ui.setTalkTarget(talkTarget);
+    this.ui.setAmbientTarget(talkTarget);
+    if (talkTarget && this.proximity.canSpeak(talkTarget, time)) {
+      this.ui.sayAmbient(t(talkTarget === 'cat' ? 'catLine' : this.run.solvedRhythm ? 'saifulAmbient' : 'saifulGreets'), talkTarget, talkTarget === 'cat' ? castPortraits.localCat : saifulExpressions[0]);
+    }`);
+ const start=s.indexOf('      const pose = this.detailedCat'); const end=s.indexOf('      this.shadow.setPosition',start);
+ s=s.slice(0,start)+`      const pose = this.detailedCat ? catPose(grounded, this.player.body.velocity.x, this.player.body.velocity.y, this.gaitDistance, time, (this.player as KhadokPlayer).pounce.active) : frame;
+      const scale = this.detailedCat ? 0.60 : 0.53;
+      this.cat.setPosition(this.player.x, this.player.y + 13).setFrame(pose).setFlipX(this.player.flipX).setScale(scale).setAngle(0);
+`+s.slice(end);
+ s=s.replace("      if (hasSaiful) this.shopkeeper.setScale(0.53);","      if (hasSaiful) this.shopkeeper.setScale(0.60);");
+ const a=s.indexOf("    if (this.near(this.level.tileToWorld(saifulTile.x",s.indexOf('  private nearbySpeaker'));const b=s.indexOf('\n  private interact',a);
+ s=s.slice(0,a)+`    return this.proximity.update([{id:'saiful',distance:Phaser.Math.Distance.Between(this.player.x,this.player.y,...Object.values(this.level.tileToWorld(saifulTile.x,saifulTile.y)) as [number,number])},{id:'cat',distance:Phaser.Math.Distance.Between(this.player.x,this.player.y,...Object.values(this.level.tileToWorld(localCatTile.x,localCatTile.y)) as [number,number])}]) as 'saiful' | 'cat' | undefined;
+  }
+`+s.slice(b);
+ s=s.replace("this.ui.say(t('catLine'), castPortraits.localCat);","this.ui.sayAmbient(t('catLine'), 'cat', castPortraits.localCat);").replace("      this.startMarketTalk(!this.run.solvedRhythm ? 'greeting' : this.run.bellsRung === yardBells.length ? 'farewell' : 'success');","      if (this.run.solvedRhythm) this.ui.sayAmbient(t('saifulAmbient'), 'saiful', saifulExpressions[4]);\n      else this.startMarketTalk('greeting');");
+ s=s.replace("    ], { speaker: turn.speaker });","    ], { speaker: turn.speaker, expression: conversation.name === 'success' ? 5 : conversation.index < 2 ? 0 : 1 });\n    this.setSaifulMood(conversation.name === 'success' ? 5 : conversation.index < 2 ? 0 : 1);");
+ s=s.replace("        this.rhythm = new StreetRhythm(getDifficulty(), data.checkpoint?.rhythm);","        this.saveRhythm();").replace('        this.usedUntimed = this.untimed;','        this.usedUntimed ||= this.untimed;').replace("], { beat: () => this.tapBeat(), portrait: castPortraits.saiful });","], { beat: () => this.tapBeat(), portrait: saifulExpressions[1] });");
+ s=s.replace("    if (!this.rhythm.tap(this.untimed)) {\n      this.ui.updateRhythmFeedback(t('rhythmMiss'));", "    const timing = this.rhythm.timing;\n    if (!this.rhythm.tap(this.untimed)) {\n      this.setSaifulMood(3);\n      this.ui.setPanelPortrait(saifulExpressions[3]);\n      this.ui.updateRhythmFeedback(t(timing === 'early' ? 'rhythmEarly' : 'rhythmLate'));\n      this.saveRhythm();");
+ s=s.replace('    this.streetAudio.rhythmReply(round, hits);',"    this.streetAudio.rhythmReply(round, hits);\n    this.saveRhythm();\n    this.setSaifulMood(4);\n    this.ui.setPanelPortrait(saifulExpressions[4]);\n    this.ui.updateRhythmFeedback(t('rhythmGood'));");
+ s=s.replace('  private paintBeat(): void {',`  private setSaifulMood(frame: number): void { this.shopkeeper?.setFrame(frame).setRotation(0); }
+  private saveRhythm(): void {
+    const { round, hits, misses } = this.rhythm;
+    this.run.saveRhythm({ round, hits, misses, assisted: this.usedUntimed });
+    this.run.reachCheckpoint(streetCheckpoints[2]);
+    writeStreetCheckpoint(this.run.checkpoint);
+  }
+  private paintBeat(): void {`);
+ return s;
+});
+edit('src/khadok/LobbyScene.ts',s=>{
+ s=s.replace("import Phaser from 'phaser';","import Phaser from 'phaser';\nimport { catPose } from './catPose';");
+ for(const [name,kind] of [['keeper','keeper'],['ifti','ifti']]){
+ for(const [mood,n] of [['welcome',0],['thinking',1],['proud',2]])s=s.replace(`lobby-${name}-${mood}.webp`,`${kind}-identity-portrait-${n}.webp`);
+ s=s.replace(`lobby-${name}.webp`,`${kind}-identity-body.webp`);
+ }
+ s=s.replace("      else this.load.image(key, url);","      else if (name === 'keeper' || name === 'ifti') this.load.spritesheet(key, url, { frameWidth: 128, frameHeight: 192 });\n      else this.load.image(key, url);");
+ s=s.replace('    this.streetAudio.sync(this.paused', '    this.ui?.tick(delta);\n    this.streetAudio.sync(this.paused');
+ const a=s.indexOf('    const frame = pounce.active');const b=s.indexOf('    this.shadow.setPosition',a);
+ s=s.slice(0,a)+`    const frame = catPose(grounded, this.player.body.velocity.x, this.player.body.velocity.y, this.player.x, time, pounce.active);
+    this.cat.setPosition(this.player.x, this.player.y + 13).setFrame(frame).setFlipX(this.player.flipX).setScale(.60);
+`+s.slice(b);
+ s=s.replace("this.npcs.forEach((npc, index) => npc.setAngle(settings.reducedFx ? 0 : Math.sin(time * .0015 + index) * .65));","this.npcs.forEach(npc => npc.setAngle(0));");
+ s=s.replace("    const step = this.puzzles.formStep;","    const step = this.puzzles.formStep;\n    this.npcs[0]?.setFrame(step >= 2 ? 2 : step);\n    this.ui.setExitAction(() => this.closePanel());");
+ s=s.replace('    this.ui.showPanel(t(\'tryAgain\')',"    this.ui.setExitAction(() => this.closePanel());\n    this.ui.showPanel(t('tryAgain')");
+ s=s.replace('  private inspect(): void {',"  private inspect(): void {\n    this.npcs[1]?.setFrame(this.puzzles.inspectionRound >= 3 ? 2 : 1);\n    this.ui.setExitAction(() => this.closePanel());");
+ return s;
+});
+fs.writeFileSync('vercel.json','{}\n');

@@ -1,7 +1,7 @@
 /**
  * Pre-submission verification script (`npm run check`).
  *
- * Checks the "Keep the name: Decodify" rule, warns on leaked keys or `.env.local`,
+ * Checks the "Keep the name: Khadok" rule, warns on leaked keys or `.env.local`,
  * and runs validate -> typecheck -> test -> build in order.
  */
 import { spawnSync } from 'node:child_process';
@@ -18,25 +18,25 @@ function checkIdentity(): string[] {
   const errors: string[] = [];
 
   const pkg = JSON.parse(readText('package.json')) as { name?: string };
-  if (!pkg.name || !pkg.name.toLowerCase().includes('decodify')) {
-    errors.push('package.json "name" must keep "decodify".');
+  if (!pkg.name || !pkg.name.toLowerCase().includes('khadok')) {
+    errors.push('package.json "name" must keep "khadok".');
   }
 
   const indexHtml = readText('index.html');
   const titleMatch = /<title>(.*?)<\/title>/is.exec(indexHtml);
-  if (!titleMatch || !titleMatch[1].toLowerCase().includes('decodify')) {
-    errors.push('index.html <title> must keep "Decodify".');
+  if (!titleMatch || !titleMatch[1].toLowerCase().includes('khadok')) {
+    errors.push('index.html <title> must keep "Khadok".');
   }
 
   const readme = readText('README.md');
   const firstHeading = readme.split(/\r?\n/).find((line) => line.trim().startsWith('#'));
-  if (!firstHeading || !firstHeading.toLowerCase().includes('decodify')) {
-    errors.push('README.md top heading must keep "Decodify".');
+  if (!firstHeading || !firstHeading.toLowerCase().includes('khadok')) {
+    errors.push('README.md top heading must keep "Khadok".');
   }
 
   const bootScene = readText('src/scenes/BootScene.ts');
-  if (!bootScene.includes('DECODIFY')) {
-    errors.push('src/scenes/BootScene.ts TitleScene must keep "DECODIFY".');
+  if (!bootScene.includes('mountKhadokEntry')) {
+    errors.push('src/scenes/BootScene.ts TitleScene must keep "mountKhadokEntry".');
   }
 
   return errors;
@@ -80,17 +80,19 @@ function runNpmScript(script: string): void {
 
 const identityErrors = checkIdentity();
 if (identityErrors.length > 0) {
-  console.error('[FAIL] Decodify naming rule check failed:');
+  console.error('[FAIL] Khadok naming rule check failed:');
   for (const err of identityErrors) console.error(`  - ${err}`);
   process.exit(1);
 }
-console.log('[PASS] Identity check passed ("Decodify" preserved).');
+console.log('[PASS] Identity check passed ("Khadok" preserved).');
 
 if (fs.existsSync(path.join(ROOT, '.env.local'))) {
   console.warn('[WARN] .env.local exists locally. Do not include secrets in your submission.');
 }
 
-const secretHits = scanForSecrets(path.join(ROOT, 'src'));
+const secretHits = ['src', 'server', 'api'].flatMap((dir) =>
+  fs.existsSync(path.join(ROOT, dir)) ? scanForSecrets(path.join(ROOT, dir)) : [],
+);
 if (secretHits.length > 0) {
   console.error(`[FAIL] Possible hardcoded API key found in: ${secretHits.join(', ')}`);
   process.exit(1);

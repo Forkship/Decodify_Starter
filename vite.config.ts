@@ -1,35 +1,41 @@
 import { fileURLToPath, URL } from 'node:url';
-import { defineConfig, loadEnv } from 'vite';
+import { defineConfig } from 'vite';
 
-export default defineConfig(({ mode }) => {
-  const env = loadEnv(mode, process.cwd(), '');
+
+export default defineConfig(() => {
 
   return {
-    // Relative base keeps the build portable: Vercel, Netlify, GitHub Pages,
-    // or even opening `dist/index.html` from disk all work.
+    // Relative asset URLs keep hosted local previews portable.
     base: './',
+    plugins: [],
     resolve: {
       alias: {
-        '@': fileURLToPath(new URL('./src', import.meta.url)),
+        '@': fileURLToPath(new URL('./src', import.meta.url)), '~fixtures': fileURLToPath(new URL('./tests/harness', import.meta.url)),
       },
     },
     server: {
-      port: 5173,
+      host: 'localhost',
+      port: 5210,
+      strictPort: true,
       open: false,
-      proxy: {
-        // Optional AI track: lets the browser reach a local OpenAI-compatible
-        // gateway (FreeLLMAPI) without CORS. The base game never calls it.
-        // Set FREELLMAPI_URL in `.env.local` to point at your gateway.
-        '/llm': {
-          target: env.FREELLMAPI_URL || 'http://localhost:3001',
-          changeOrigin: true,
-          rewrite: (path) => path.replace(/^\/llm/, ''),
-        },
+      fs: {
+        // Retain Vite's defaults and block the local reference assets.
+        deny: [
+          '.env',
+          '.env.*',
+          '*.{crt,pem,key,p12,pfx,cer,der}',
+          '.npmrc',
+          '.yarnrc.yml',
+          '**/.git/**',
+          '**/.khadok-references/**',
+          '**/reference_contact_sheet.jpg',
+        ],
       },
     },
     build: {
       target: 'es2022',
       assetsInlineLimit: 0,
     },
+    preview: { host: 'localhost', port: 5210, strictPort: true },
   };
 });

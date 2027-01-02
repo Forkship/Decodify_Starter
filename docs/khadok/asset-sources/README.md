@@ -1,0 +1,15 @@
+# Definitive Edition raster sources
+
+These are original outputs from the built-in imagegen tool. The PNG masters are unlayered raster assets. No private images were passed to image generation.
+
+## Market elevation
+
+Original game artwork, stylized-concept. Wide landscape cinematic 2.5D hand-painted side-scroller background of a fictional Bangladesh neighborhood, straight-on side-on elevation at street level, far skyline and sky in top quarter, continuous horizontal row of closely joined buildings from edge to edge. Cream concrete four-storey building with green metal window grilles adjacent to a rough ongoing brick and rebar construction bay, corrugated tin canopy, recessed teal rolling shutters, small rust-orange shop awnings, low concrete boundary wall and plantain leaves. Layered visible concrete pores, chipped plaster, stained shutters and soft afternoon light from upper left. Clear continuous straight shop threshold at 82 percent of image height, foreground pavement in bottom fifth, lateral camera sweet spot. Premium digitally painted game environment, semi-realistic, airy atmosphere, restrained ochre and muted teal palette. Completely invented composition. No cats, people, logos, recognizable addresses, readable writing, UI or watermark.
+
+## Title and opening
+
+Original game illustration for an adventure game title and opening shot, wide cinematic landscape. A small lean adult short-haired apricot orange tabby house cat with a pale cream rounded muzzle and chin, brick pink nose, expressive olive amber eyes, large upright pink-lined triangular ears, clear darker orange forehead M and delicate bands on legs and a long ringed tail, narrow emerald green collar and small brass bell. Three-quarter side view on the right foreground, crouched and attentive to a subtle cooking scent hanging over a fictional Bangladesh market lane. Warm limewashed concrete balconies, green steel window grilles, orange and teal awnings, rusted corrugated tin, leaf filtered light and loose rebar silhouettes. Painted semi-realistic 2.5D storyboard illustration, layered hazy depth and rich but quiet colors. Clear dark tonal space on the left for title UI, warm rim light on fur, natural contact shadow. No people, no text, no logo, no watermark. Invented scene, no exact address.
+
+## Mimo turnaround
+
+Use case stylized-concept. One original character turnaround concept sheet for an adventure game's pet cat, widescreen. Three separated full-body standing views of the SAME lean adult orange tabby cat across a plain warm gray backdrop, front three-quarter at left, clean right-facing side profile in middle, rear three-quarter at right. Keep distinctive identical warm honey ginger short fur, rust forehead M, soft ringed long tail, broad cream muzzle and bib, pale toes, pink nose, large upright pink-lined ears, olive yellow eyes, thin bottle-green collar and tiny brass bell. Hand-painted semi-realistic game preproduction rendering with soft directional light. Preserve cat anatomy and consistent proportions, simple grounded poses, no labels, no text, no people. Original asset based entirely on this written description.
